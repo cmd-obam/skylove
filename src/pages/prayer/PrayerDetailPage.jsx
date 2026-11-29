@@ -4,8 +4,8 @@ import Modal from '@/components/common/Modal'
 import NewPostBadge from '@/components/board/NewPostBadge'
 import PrayerCopyGuard from '@/components/prayer/PrayerCopyGuard'
 import PrayerHero from '@/components/prayer/PrayerHero'
-import { PRAYER_PATH, prayerEditPath } from '@/data/prayerMenu'
-import { formatPrayerDate, prayerAuthorLabel } from '@/services/prayer/present'
+import { prayerEditPath } from '@/data/prayerMenu'
+import { formatPrayerDate, prayerAuthorLabel, prayerBoardPath } from '@/services/prayer/present'
 import {
   deletePrayerComment,
   deletePrayerRequest,
@@ -320,7 +320,7 @@ function PrayerDetailPage() {
       return
     }
 
-    navigate(PRAYER_PATH, { replace: true })
+    navigate(prayerBoardPath(prayer), { replace: true })
   }
 
   const noteKind = prayerNoteKind(prayer?.category)
@@ -354,7 +354,7 @@ function PrayerDetailPage() {
                       수정
                     </Link>
                   ) : null}
-                  <Link className="prayer-detail__tool" to={PRAYER_PATH}>
+                  <Link className="prayer-detail__tool" to={prayerBoardPath(prayer)}>
                     목록
                   </Link>
                   {prayer.canDelete ? (

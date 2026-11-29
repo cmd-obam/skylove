@@ -1,3 +1,5 @@
+import { PRAYER_PATH } from '../../data/prayerMenu.js'
+
 export const PRAYER_TITLE_MAX = 120
 export const PRAYER_CONTENT_MAX = 4000
 
@@ -303,6 +305,16 @@ export function prayerListStat(status, _withParticipants, category) {
   }
 
   return 'all'
+}
+
+export function prayerBoardPath(prayer) {
+  const stat = prayerListStat(prayer?.status, false, prayer?.category)
+
+  if (stat === 'together' || stat === 'answered') {
+    return `${PRAYER_PATH}?board=${stat}`
+  }
+
+  return PRAYER_PATH
 }
 
 export function filtersForStat(stat) {

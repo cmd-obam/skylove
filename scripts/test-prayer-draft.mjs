@@ -5,6 +5,7 @@ import {
   formatPrayerDate,
   draftForPrayerBoard,
   prayerAuthorLabel,
+  prayerBoardPath,
   resolvePrayerWriteBoard,
   prayerCardTitle,
   prayerListStat,
@@ -98,6 +99,13 @@ test('통계 카드는 중보기도와 개인기도 목록으로 나뉜다', () 
     category: '',
     withParticipants: false,
   })
+})
+
+test('목록은 글이 속한 게시판으로 돌아간다', () => {
+  assert.equal(prayerBoardPath({ status: 'praying', category: 'intercession' }), '/prayer?board=together')
+  assert.equal(prayerBoardPath({ status: 'praying', category: 'health' }), '/prayer')
+  assert.equal(prayerBoardPath({ status: 'answered', category: 'intercession' }), '/prayer?board=answered')
+  assert.equal(prayerBoardPath({ status: 'answered', category: 'personal' }), '/prayer?board=answered')
 })
 
 test('작성 화면은 주소의 게시판을 우선해서 저장 위치를 정한다', () => {
