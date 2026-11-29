@@ -12,6 +12,7 @@ import {
   fetchPrayerParticipants,
   fetchPrayerRequest,
   savePrayerParticipation,
+  setPrayerStatus,
   togglePrayerParticipation,
   updatePrayerComment,
 } from '@/services/prayer/requests'
@@ -115,6 +116,7 @@ function PrayerDetailPage() {
   const [status, setStatus] = useState('loading')
   const [message, setMessage] = useState('')
   const [joining, setJoining] = useState(false)
+  const [completing, setCompleting] = useState(false)
   const joiningRef = useRef(false)
   const [participants, setParticipants] = useState([])
   const [participantMessage, setParticipantMessage] = useState('')
@@ -312,6 +314,24 @@ function PrayerDetailPage() {
     })
   }
 
+  const handleComplete = async () => {
+    if (!prayer || completing || prayer.status === 'answered' || !prayer.isOwner) {
+      return
+    }
+
+    setCompleting(true)
+    const result = await setPrayerStatus(prayer.id, 'answered')
+    setCompleting(false)
+
+    if (!result.success) {
+      setMessage(result.message)
+      return
+    }
+
+    setPrayer((current) => (current ? { ...current, status: 'answered' } : current))
+    setMessage('')
+  }
+
   const handleDelete = async () => {
     const result = await deletePrayerRequest(prayer.id)
 
@@ -364,6 +384,16 @@ function PrayerDetailPage() {
                       onClick={() => setConfirmDelete(true)}
                     >
                       삭제
+                    </button>
+                  ) : null}
+                  {prayer.isOwner && prayer.status !== 'answered' ? (
+                    <button
+                      type="button"
+                      className="prayer-detail__tool prayer-detail__tool--complete"
+                      onClick={handleComplete}
+                      disabled={completing}
+                    >
+                      {completing ? '처리 중' : '기도완료'}
                     </button>
                   ) : null}
                 </div>

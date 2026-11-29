@@ -1256,6 +1256,23 @@
   color: #8a3030;
 }
 
+.prayer-detail__tool--complete {
+  border-color: #b9dcff;
+  color: #2f86d6;
+}
+
+.prayer-detail__tool--complete:hover,
+.prayer-detail__tool--complete:focus-visible {
+  border-color: #4da6ff;
+  background: #f4f9ff;
+  color: #1f6fbf;
+}
+
+.prayer-detail__tool:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
 .prayer-detail__answer {
   display: flex;
   justify-content: flex-end;
