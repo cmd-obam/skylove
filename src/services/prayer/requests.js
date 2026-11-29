@@ -226,6 +226,31 @@ export async function togglePrayerParticipation(id) {
   return { success: true, participating: Boolean(data) }
 }
 
+export async function updatePrayerComment(commentId, message) {
+  const { error } = await supabase.rpc('update_prayer_comment', {
+    p_comment_id: commentId,
+    p_message: message.trim(),
+  })
+
+  if (error) {
+    return fail(error)
+  }
+
+  return { success: true }
+}
+
+export async function deletePrayerComment(commentId) {
+  const { error } = await supabase.rpc('delete_prayer_comment', {
+    p_comment_id: commentId,
+  })
+
+  if (error) {
+    return fail(error)
+  }
+
+  return { success: true }
+}
+
 export async function deletePrayerParticipation(prayerId, userId) {
   const { error } = await supabase.rpc('delete_prayer_participation', {
     p_id: prayerId,
@@ -262,12 +287,13 @@ export async function fetchPrayerParticipants(id) {
   return {
     success: true,
     participants: (data ?? []).map((row) => ({
+      id: row.id,
       userId: row.user_id,
       displayName: row.display_name || '회원',
       createdAt: row.created_at,
       message: row.message || '',
-      isMine: Boolean(row.is_mine),
-      edited: Boolean(row.is_edited),
+      isMine: row.is_mine === true,
+      edited: row.is_edited === true,
       staffLabel: row.staff_label || '',
     })),
   }

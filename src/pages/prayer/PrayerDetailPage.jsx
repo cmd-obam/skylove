@@ -7,12 +7,13 @@ import PrayerHero from '@/components/prayer/PrayerHero'
 import { PRAYER_PATH, prayerEditPath } from '@/data/prayerMenu'
 import { formatPrayerDate, prayerAuthorLabel } from '@/services/prayer/present'
 import {
-  deletePrayerParticipation,
+  deletePrayerComment,
   deletePrayerRequest,
   fetchPrayerParticipants,
   fetchPrayerRequest,
   savePrayerParticipation,
   togglePrayerParticipation,
+  updatePrayerComment,
 } from '@/services/prayer/requests'
 import './Prayer.css'
 
@@ -26,6 +27,74 @@ const TOGETHER_CATEGORIES = new Set([
   'family',
   'other',
 ])
+
+function PrayerCommentList({ notes, prayer, menuCommentId, setMenuCommentId, menuRef, onEdit, onDelete }) {
+  if (notes.length === 0) {
+    return null
+  }
+
+  return (
+    <ul className="prayer-notes__list">
+      {notes.map((person) => {
+        const commentKey = person.id || `${person.userId}:${person.createdAt}`
+        const canEdit = Boolean(person.id) && person.isMine && prayer.status !== 'answered'
+        const canRemove = Boolean(person.id) && (person.isMine || prayer.canDelete) && prayer.status !== 'answered'
+        const menuOpen = menuCommentId === commentKey
+
+        return (
+          <li key={commentKey} className="prayer-note">
+            <div className="prayer-note__head">
+              <span className="prayer-note__name">{person.displayName}</span>
+              <span className="prayer-note__date">
+                {formatPrayerDate(person.createdAt)}
+                {person.edited ? ' (수정됨)' : ''}
+              </span>
+              {canEdit || canRemove ? (
+                <div className="prayer-note__menu" ref={menuOpen ? menuRef : null}>
+                  <button
+                    type="button"
+                    className="prayer-note__more"
+                    aria-label="댓글 메뉴"
+                    aria-expanded={menuOpen}
+                    onClick={() => setMenuCommentId(menuOpen ? null : commentKey)}
+                  >
+                    ···
+                  </button>
+                  {menuOpen ? (
+                    <div className="prayer-note__popover" role="menu">
+                      {canEdit ? (
+                        <button type="button" role="menuitem" onClick={() => onEdit(person)}>
+                          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+                            <path fill="none" stroke="currentColor" strokeWidth="1.8" d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5z" />
+                          </svg>
+                          수정
+                        </button>
+                      ) : null}
+                      {canRemove ? (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="is-danger"
+                          onClick={() => onDelete(person)}
+                        >
+                          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+                            <path fill="none" stroke="currentColor" strokeWidth="1.8" d="M5 7h14M9 7V5h6v2m-7 0 1 12h6l1-12" />
+                          </svg>
+                          삭제
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+            <p className="prayer-note__body">{person.message}</p>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
 function prayerNoteKind(category) {
   if (TOGETHER_CATEGORIES.has(category)) {
@@ -52,8 +121,8 @@ function PrayerDetailPage() {
   const [note, setNote] = useState('')
   const [savingNote, setSavingNote] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [menuUserId, setMenuUserId] = useState(null)
-  const [editingNote, setEditingNote] = useState(false)
+  const [menuCommentId, setMenuCommentId] = useState(null)
+  const [editingCommentId, setEditingCommentId] = useState(null)
   const [noteToDelete, setNoteToDelete] = useState(null)
   const noteRef = useRef(null)
   const menuRef = useRef(null)
@@ -103,35 +172,43 @@ function PrayerDetailPage() {
   }, [prayerId])
 
   const openComposer = () => {
-    const mine = participants.find((person) => person.isMine)
-    setNote(mine?.message || '')
+    setEditingCommentId(null)
+    setNote('')
+    setParticipantMessage('')
+    setComposing(true)
+  }
+
+  const startEditComment = (person) => {
+    setEditingCommentId(person.id)
+    setNote(person.message)
+    setMenuCommentId(null)
     setParticipantMessage('')
     setComposing(true)
   }
 
   useEffect(() => {
-    if (!composing && !editingNote) {
+    if (!composing && !editingCommentId) {
       return
     }
 
     noteRef.current?.focus()
     noteRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [composing, editingNote])
+  }, [composing, editingCommentId])
 
   useEffect(() => {
-    if (!menuUserId) {
+    if (!menuCommentId) {
       return undefined
     }
 
     const close = (event) => {
       if (!menuRef.current?.contains(event.target)) {
-        setMenuUserId(null)
+        setMenuCommentId(null)
       }
     }
 
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
-  }, [menuUserId])
+  }, [menuCommentId])
 
   const handlePray = async (event) => {
     event.preventDefault()
@@ -143,7 +220,9 @@ function PrayerDetailPage() {
     }
 
     setSavingNote(true)
-    const result = await savePrayerParticipation(prayer.id, text)
+    const result = editingCommentId
+      ? await updatePrayerComment(editingCommentId, text)
+      : await savePrayerParticipation(prayer.id, text)
     setSavingNote(false)
 
     if (!result.success) {
@@ -160,7 +239,7 @@ function PrayerDetailPage() {
 
     setParticipants(people.participants)
     setComposing(false)
-    setEditingNote(false)
+    setEditingCommentId(null)
     setNote('')
     setParticipantMessage('')
   }
@@ -171,7 +250,7 @@ function PrayerDetailPage() {
     }
 
     setSavingNote(true)
-    const result = await deletePrayerParticipation(prayer.id, noteToDelete.userId)
+    const result = await deletePrayerComment(noteToDelete.id)
     setSavingNote(false)
 
     if (!result.success) {
@@ -186,7 +265,7 @@ function PrayerDetailPage() {
     }
     if (noteToDelete.isMine) {
       setNote('')
-      setEditingNote(false)
+      setEditingCommentId(null)
     }
     setNoteToDelete(null)
     setParticipantMessage('')
@@ -317,88 +396,30 @@ function PrayerDetailPage() {
                           className="prayer-note-button"
                           onClick={() => {
                             setNote('')
-                            setEditingNote(false)
+                            setEditingCommentId(null)
                           }}
                         >
                           취소
                         </button>
                         <button type="submit" className="prayer-note-button prayer-note-button--submit" disabled={savingNote}>
-                          {savingNote ? '남기는 중' : editingNote ? '수정하기' : '기도 남기기'}
+                          {savingNote ? '남기는 중' : editingCommentId ? '수정하기' : '기도 남기기'}
                         </button>
                       </div>
                     </form>
                   ) : null}
                   {participantMessage ? <p className="prayer-status prayer-status--error">{participantMessage}</p> : null}
-                  {notes.length > 0 ? (
-                    <ul className="prayer-notes__list">
-                      {notes.map((person) => {
-                        const canEdit = person.isMine && prayer.status !== 'answered'
-                        const canRemove = (person.isMine || prayer.canDelete) && prayer.status !== 'answered'
-                        return (
-                          <li key={person.userId} className="prayer-note">
-                            <div className="prayer-note__head">
-                              <span className="prayer-note__name">{person.displayName}</span>
-                              <span className="prayer-note__date">
-                                {formatPrayerDate(person.createdAt)}
-                                {person.edited ? ' (수정됨)' : ''}
-                              </span>
-                              {canEdit || canRemove ? (
-                                <div className="prayer-note__menu" ref={menuUserId === person.userId ? menuRef : null}>
-                                  <button
-                                    type="button"
-                                    className="prayer-note__more"
-                                    aria-label="기도 글 메뉴"
-                                    aria-expanded={menuUserId === person.userId}
-                                    onClick={() => setMenuUserId((current) => (current === person.userId ? null : person.userId))}
-                                  >
-                                    ···
-                                  </button>
-                                  {menuUserId === person.userId ? (
-                                    <div className="prayer-note__popover" role="menu">
-                                      {canEdit ? (
-                                        <button
-                                          type="button"
-                                          role="menuitem"
-                                          onClick={() => {
-                                            setNote(person.message)
-                                            setEditingNote(true)
-                                            setMenuUserId(null)
-                                            setParticipantMessage('')
-                                          }}
-                                        >
-                                          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-                                            <path fill="none" stroke="currentColor" strokeWidth="1.8" d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5z" />
-                                          </svg>
-                                          수정
-                                        </button>
-                                      ) : null}
-                                      {canRemove ? (
-                                        <button
-                                          type="button"
-                                          role="menuitem"
-                                          className="is-danger"
-                                          onClick={() => {
-                                            setMenuUserId(null)
-                                            setNoteToDelete(person)
-                                          }}
-                                        >
-                                          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-                                            <path fill="none" stroke="currentColor" strokeWidth="1.8" d="M5 7h14M9 7V5h6v2m-7 0 1 12h6l1-12" />
-                                          </svg>
-                                          삭제
-                                        </button>
-                                      ) : null}
-                                    </div>
-                                  ) : null}
-                                </div>
-                              ) : null}
-                            </div>
-                            <p className="prayer-note__body">{person.message}</p>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  ) : null}
+                  <PrayerCommentList
+                    notes={notes}
+                    prayer={prayer}
+                    menuCommentId={menuCommentId}
+                    setMenuCommentId={setMenuCommentId}
+                    menuRef={menuRef}
+                    onEdit={startEditComment}
+                    onDelete={(person) => {
+                      setMenuCommentId(null)
+                      setNoteToDelete(person)
+                    }}
+                  />
                 </section>
               ) : null}
               {isComment || (prayer.canDelete && noteKind !== 'together') ? (
@@ -423,13 +444,14 @@ function PrayerDetailPage() {
                           className="prayer-button prayer-button--ghost"
                           onClick={() => {
                             setComposing(false)
+                            setEditingCommentId(null)
                             setNote('')
                           }}
                         >
                           취소
                         </button>
                         <button type="submit" className="prayer-button" disabled={savingNote}>
-                          {savingNote ? '남기는 중' : '댓글 남기기'}
+                          {savingNote ? '남기는 중' : editingCommentId ? '수정하기' : '댓글 남기기'}
                         </button>
                       </div>
                     </form>
@@ -438,26 +460,25 @@ function PrayerDetailPage() {
                     <p className="prayer-status prayer-status--error">{participantMessage}</p>
                   ) : null}
                   {notes.length === 0 && !composing ? <p className="prayer-status">아직 댓글이 없습니다.</p> : null}
-                  {notes.length > 0 ? (
-                    <ul className="prayer-participants">
-                      {notes.map((person) => (
-                        <li key={person.userId}>
-                          <div className="prayer-participants__meta">
-                            <span>{person.displayName}</span>
-                            <span>{formatPrayerDate(person.createdAt)}</span>
-                          </div>
-                          {person.message ? <p className="prayer-participants__message">{person.message}</p> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
+                  <PrayerCommentList
+                    notes={notes}
+                    prayer={prayer}
+                    menuCommentId={menuCommentId}
+                    setMenuCommentId={setMenuCommentId}
+                    menuRef={menuRef}
+                    onEdit={startEditComment}
+                    onDelete={(person) => {
+                      setMenuCommentId(null)
+                      setNoteToDelete(person)
+                    }}
+                  />
                 </section>
               ) : null}
             </article>
           ) : null}
         </div>
-        <Modal isOpen={Boolean(noteToDelete)} title="남긴 기도를 삭제할까요?" align="center" onClose={() => setNoteToDelete(null)}>
-          <p>삭제하면 이 기도 글은 참여 내역에서 사라집니다.</p>
+        <Modal isOpen={Boolean(noteToDelete)} title="댓글을 삭제할까요?" align="center" onClose={() => setNoteToDelete(null)}>
+          <p>삭제하면 이 댓글은 목록에서 사라집니다.</p>
           <div className="prayer-inline-actions">
             <button type="button" className="prayer-button prayer-button--danger" onClick={handleDeleteNote} disabled={savingNote}>
               삭제
