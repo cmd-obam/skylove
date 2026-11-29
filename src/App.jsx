@@ -133,6 +133,7 @@ function App() {
             <Route element={<MemberRoute />}>
               <Route path="/prayer" element={<PrayerListPage />} />
               <Route path="/prayer/write" element={<PrayerWritePage />} />
+              <Route path="/prayer/write/:board" element={<PrayerWritePage />} />
               <Route
                 path="/prayer/manage"
                 element={

@@ -5,6 +5,7 @@ import {
   formatPrayerDate,
   draftForPrayerBoard,
   prayerAuthorLabel,
+  resolvePrayerWriteBoard,
   prayerCardTitle,
   prayerListStat,
   prayerMatchesCard,
@@ -97,6 +98,14 @@ test('통계 카드는 중보기도와 개인기도 목록으로 나뉜다', () 
     category: '',
     withParticipants: false,
   })
+})
+
+test('작성 화면은 주소의 게시판을 우선해서 저장 위치를 정한다', () => {
+  assert.equal(resolvePrayerWriteBoard({ param: 'together', stored: 'praying' }), 'together')
+  assert.equal(resolvePrayerWriteBoard({ param: 'praying', search: '?board=together' }), 'praying')
+  assert.equal(resolvePrayerWriteBoard({ search: '?board=together', stored: 'praying' }), 'together')
+  assert.equal(resolvePrayerWriteBoard({ stored: 'praying' }), 'praying')
+  assert.equal(resolvePrayerWriteBoard({}), 'praying')
 })
 
 test('기도 작성 게시판에 따라 저장 위치가 달라진다', () => {

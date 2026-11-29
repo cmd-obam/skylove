@@ -1,28 +1,35 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Modal from '@/components/common/Modal'
 import PrayerCopyGuard from '@/components/prayer/PrayerCopyGuard'
 import PrayerForm from '@/components/prayer/PrayerForm'
 import PrayerHero from '@/components/prayer/PrayerHero'
 import { PRAYER_PATH, prayerDetailPath } from '@/data/prayerMenu'
-import { draftForPrayerBoard, EMPTY_PRAYER_DRAFT, validatePrayerDraft } from '@/services/prayer/present'
+import {
+  draftForPrayerBoard,
+  EMPTY_PRAYER_DRAFT,
+  PRAYER_WRITE_BOARD_KEY,
+  resolvePrayerWriteBoard,
+  validatePrayerDraft,
+} from '@/services/prayer/present'
 import { createPrayerRequest } from '@/services/prayer/requests'
 import './Prayer.css'
 
-function prayerWriteBoard(location) {
-  const queryBoard = new URLSearchParams(location.search).get('board')
-
-  if (queryBoard === 'together' || queryBoard === 'praying') {
-    return queryBoard
+function storedWriteBoard() {
+  try {
+    return sessionStorage.getItem(PRAYER_WRITE_BOARD_KEY)
+  } catch {
+    return null
   }
+}
 
-  const stateBoard = location.state?.board
-
-  if (stateBoard === 'together' || stateBoard === 'praying') {
-    return stateBoard
-  }
-
-  return 'praying'
+function prayerWriteBoard(param, location) {
+  return resolvePrayerWriteBoard({
+    param,
+    search: location.search,
+    stateBoard: location.state?.board,
+    stored: storedWriteBoard(),
+  })
 }
 
 function leavePrayerWrite(navigate, board) {
@@ -42,6 +49,8 @@ function leavePrayerWrite(navigate, board) {
 function PrayerWritePage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { board: boardParam } = useParams()
+  const board = prayerWriteBoard(boardParam, location)
   const [draft, setDraft] = useState(EMPTY_PRAYER_DRAFT)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -52,7 +61,7 @@ function PrayerWritePage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const nextDraft = draftForPrayerBoard(draft, prayerWriteBoard(location))
+    const nextDraft = draftForPrayerBoard(draft, board)
     const validation = validatePrayerDraft(nextDraft)
 
     if (validation) {
@@ -79,7 +88,7 @@ function PrayerWritePage() {
       return
     }
 
-    leavePrayerWrite(navigate, prayerWriteBoard(location))
+    leavePrayerWrite(navigate, board)
   }
 
   return (
@@ -101,7 +110,7 @@ function PrayerWritePage() {
         <Modal isOpen={confirmLeave} title="이전 페이지로 돌아갈까요?" align="center" onClose={() => setConfirmLeave(false)}>
           <p>이전 페이지로 이동하면 작성된 내용은 사라집니다.</p>
           <div className="prayer-inline-actions">
-            <button type="button" className="prayer-button" onClick={() => leavePrayerWrite(navigate, prayerWriteBoard(location))}>
+            <button type="button" className="prayer-button" onClick={() => leavePrayerWrite(navigate, board)}>
               확인
             </button>
             <button type="button" className="prayer-button prayer-button--ghost" onClick={() => setConfirmLeave(false)}>

@@ -214,6 +214,21 @@ export function applyPrayerCardTitle(draft) {
   }
 }
 
+export const PRAYER_WRITE_BOARD_KEY = 'prayer-write-board'
+
+export function resolvePrayerWriteBoard({ param, search, stateBoard, stored } = {}) {
+  const queryBoard = new URLSearchParams(search || '').get('board')
+  const candidates = [param, queryBoard, stateBoard, stored]
+
+  for (const value of candidates) {
+    if (value === 'together' || value === 'praying') {
+      return value
+    }
+  }
+
+  return 'praying'
+}
+
 export function draftForPrayerBoard(draft, board) {
   const titled = applyPrayerCardTitle(draft)
 

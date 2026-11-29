@@ -10,6 +10,7 @@ import {
   PRAYER_CARD_CATEGORIES,
   filtersForStat,
   formatPrayerDate,
+  PRAYER_WRITE_BOARD_KEY,
   prayerAuthorLabel,
   prayerListStat,
   prayerMatchesCard,
@@ -34,11 +35,7 @@ const BOARD_TITLES = {
 }
 
 function prayerWriteTo(board) {
-  if (board === 'together') {
-    return { pathname: PRAYER_WRITE_PATH, search: '?board=together', state: { board: 'together' } }
-  }
-
-  return { pathname: PRAYER_WRITE_PATH, state: { board: 'praying' } }
+  return board === 'together' ? `${PRAYER_WRITE_PATH}/together` : `${PRAYER_WRITE_PATH}/praying`
 }
 
 function getVisiblePageNumbers(currentPage, totalPages, windowSize = PAGE_BUTTON_WINDOW) {
@@ -115,6 +112,18 @@ function PrayerListPage({ mode = 'board' }) {
 
   const activeStat = prayerListStat(status, false, category)
   const boardTitle = BOARD_TITLES[activeStat] ?? '개인기도 게시판'
+
+  useEffect(() => {
+    if (activeStat !== 'together' && activeStat !== 'praying') {
+      return
+    }
+
+    try {
+      sessionStorage.setItem(PRAYER_WRITE_BOARD_KEY, activeStat)
+    } catch {
+      // 저장을 못 해도 작성 주소의 게시판 값이 우선한다.
+    }
+  }, [activeStat])
   const bucketCount =
     activeStat === 'together'
       ? stats?.togetherCount
