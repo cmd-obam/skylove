@@ -4,7 +4,7 @@ import PrayerCopyGuard from '@/components/prayer/PrayerCopyGuard'
 import PrayerForm from '@/components/prayer/PrayerForm'
 import PrayerHero from '@/components/prayer/PrayerHero'
 import { prayerDetailPath } from '@/data/prayerMenu'
-import { applyPrayerCardTitle, parsePrayerCardSelection, validatePrayerDraft } from '@/services/prayer/present'
+import { draftForPrayerBoard, parsePrayerCardSelection, validatePrayerDraft } from '@/services/prayer/present'
 import { fetchPrayerRequest, updatePrayerRequest } from '@/services/prayer/requests'
 import './Prayer.css'
 
@@ -12,6 +12,7 @@ function PrayerEditPage() {
   const { prayerId } = useParams()
   const navigate = useNavigate()
   const [draft, setDraft] = useState(null)
+  const [sourceBoard, setSourceBoard] = useState('praying')
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -41,6 +42,7 @@ function PrayerEditPage() {
 
       const selection = parsePrayerCardSelection(result.prayer.title, result.prayer.category)
 
+      setSourceBoard(result.prayer.category === 'intercession' ? 'together' : 'praying')
       setDraft({
         category: result.prayer.category,
         ...(selection.cardIds.length ? { cardIds: selection.cardIds } : {}),
@@ -64,7 +66,7 @@ function PrayerEditPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const nextDraft = applyPrayerCardTitle(draft)
+    const nextDraft = draftForPrayerBoard(draft, sourceBoard)
     const validation = validatePrayerDraft(nextDraft)
 
     if (validation) {

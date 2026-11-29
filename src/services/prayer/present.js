@@ -214,6 +214,16 @@ export function applyPrayerCardTitle(draft) {
   }
 }
 
+export function draftForPrayerBoard(draft, board) {
+  const titled = applyPrayerCardTitle(draft)
+
+  if (board === 'together') {
+    return { ...titled, category: 'intercession' }
+  }
+
+  return titled
+}
+
 export function validatePrayerDraft(draft) {
   const cardIds = Array.isArray(draft?.cardIds) ? draft.cardIds : null
 

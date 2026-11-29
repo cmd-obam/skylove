@@ -32,6 +32,14 @@ const BOARD_TITLES = {
   answered: '기도응답 완료 게시판',
 }
 
+function prayerWriteTo(board) {
+  if (board === 'together') {
+    return { pathname: PRAYER_WRITE_PATH, search: '?board=together', state: { board: 'together' } }
+  }
+
+  return { pathname: PRAYER_WRITE_PATH, state: { board: 'praying' } }
+}
+
 function getVisiblePageNumbers(currentPage, totalPages, windowSize = PAGE_BUTTON_WINDOW) {
   if (totalPages <= windowSize) {
     return Array.from({ length: totalPages }, (_, index) => index + 1)
@@ -310,7 +318,7 @@ function PrayerListPage({ mode = 'board' }) {
                 {boardTitle}
               </h2>
               {canWriteBoard ? (
-                <Link className="prayer-button prayer-button--board" to={PRAYER_WRITE_PATH} state={{ board: activeStat }}>
+                <Link className="prayer-button prayer-button--board" to={prayerWriteTo(activeStat)}>
                   기도 작성하기
                 </Link>
               ) : null}
@@ -384,7 +392,7 @@ function PrayerListPage({ mode = 'board' }) {
                     <tr>
                       <td colSpan={4} className="prayer-table__empty">
                         <p>현재 작성된 기도가 없습니다.</p>
-                        <Link className="prayer-button" to={PRAYER_WRITE_PATH} state={{ board: activeStat }}>
+                        <Link className="prayer-button" to={prayerWriteTo(activeStat)}>
                           기도 제목 작성하기
                         </Link>
                       </td>
@@ -435,7 +443,7 @@ function PrayerListPage({ mode = 'board' }) {
                 {showWriteEmpty ? (
                   <div className="prayer-gallery__status">
                     <p>현재 작성된 기도가 없습니다.</p>
-                    <Link className="prayer-button" to={PRAYER_WRITE_PATH} state={{ board: activeStat }}>
+                    <Link className="prayer-button" to={prayerWriteTo(activeStat)}>
                       기도 제목 작성하기
                     </Link>
                   </div>

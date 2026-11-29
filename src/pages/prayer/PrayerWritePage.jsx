@@ -5,9 +5,25 @@ import PrayerCopyGuard from '@/components/prayer/PrayerCopyGuard'
 import PrayerForm from '@/components/prayer/PrayerForm'
 import PrayerHero from '@/components/prayer/PrayerHero'
 import { PRAYER_PATH, prayerDetailPath } from '@/data/prayerMenu'
-import { applyPrayerCardTitle, EMPTY_PRAYER_DRAFT, validatePrayerDraft } from '@/services/prayer/present'
+import { draftForPrayerBoard, EMPTY_PRAYER_DRAFT, validatePrayerDraft } from '@/services/prayer/present'
 import { createPrayerRequest } from '@/services/prayer/requests'
 import './Prayer.css'
+
+function prayerWriteBoard(location) {
+  const queryBoard = new URLSearchParams(location.search).get('board')
+
+  if (queryBoard === 'together' || queryBoard === 'praying') {
+    return queryBoard
+  }
+
+  const stateBoard = location.state?.board
+
+  if (stateBoard === 'together' || stateBoard === 'praying') {
+    return stateBoard
+  }
+
+  return 'praying'
+}
 
 function leavePrayerWrite(navigate, board) {
   if (board === 'together' || board === 'answered') {
@@ -36,7 +52,7 @@ function PrayerWritePage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const nextDraft = applyPrayerCardTitle(draft)
+    const nextDraft = draftForPrayerBoard(draft, prayerWriteBoard(location))
     const validation = validatePrayerDraft(nextDraft)
 
     if (validation) {
@@ -63,7 +79,7 @@ function PrayerWritePage() {
       return
     }
 
-    leavePrayerWrite(navigate, location.state?.board)
+    leavePrayerWrite(navigate, prayerWriteBoard(location))
   }
 
   return (
@@ -85,7 +101,7 @@ function PrayerWritePage() {
         <Modal isOpen={confirmLeave} title="이전 페이지로 돌아갈까요?" align="center" onClose={() => setConfirmLeave(false)}>
           <p>이전 페이지로 이동하면 작성된 내용은 사라집니다.</p>
           <div className="prayer-inline-actions">
-            <button type="button" className="prayer-button" onClick={() => leavePrayerWrite(navigate, location.state?.board)}>
+            <button type="button" className="prayer-button" onClick={() => leavePrayerWrite(navigate, prayerWriteBoard(location))}>
               확인
             </button>
             <button type="button" className="prayer-button prayer-button--ghost" onClick={() => setConfirmLeave(false)}>

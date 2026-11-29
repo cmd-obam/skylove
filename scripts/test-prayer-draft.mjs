@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   filtersForStat,
   formatPrayerDate,
+  draftForPrayerBoard,
   prayerAuthorLabel,
   prayerCardTitle,
   prayerListStat,
@@ -96,6 +97,15 @@ test('통계 카드는 중보기도와 개인기도 목록으로 나뉜다', () 
     category: '',
     withParticipants: false,
   })
+})
+
+test('기도 작성 게시판에 따라 저장 위치가 달라진다', () => {
+  const cards = { ...validDraft, cardIds: ['health'], category: '' }
+
+  assert.equal(draftForPrayerBoard(cards, 'together').category, 'intercession')
+  assert.equal(draftForPrayerBoard(cards, 'together').title, '건강을 위한 기도')
+  assert.equal(draftForPrayerBoard(cards, 'praying').category, 'health')
+  assert.equal(draftForPrayerBoard(cards, 'praying').title, '건강을 위한 기도')
 })
 
 test('중보기도 분류 필터는 제목의 기도카드를 가린다', () => {
