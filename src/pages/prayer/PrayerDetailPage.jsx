@@ -5,14 +5,7 @@ import NewPostBadge from '@/components/board/NewPostBadge'
 import PrayerCopyGuard from '@/components/prayer/PrayerCopyGuard'
 import PrayerHero from '@/components/prayer/PrayerHero'
 import { PRAYER_PATH, prayerEditPath } from '@/data/prayerMenu'
-import {
-  formatPrayerDate,
-  parsePrayerCardSelection,
-  prayerAuthorLabel,
-  prayerCategoryLabel,
-  prayerStatusLabel,
-  prayerVisibilityLabel,
-} from '@/services/prayer/present'
+import { formatPrayerDate, prayerAuthorLabel } from '@/services/prayer/present'
 import {
   deletePrayerParticipation,
   deletePrayerRequest,
@@ -233,19 +226,6 @@ function PrayerDetailPage() {
 
   const noteKind = prayerNoteKind(prayer?.category)
   const isComment = noteKind === 'comment'
-  const categoryBadges = prayer
-    ? (() => {
-        const selection = parsePrayerCardSelection(prayer.title, prayer.category)
-
-        if (selection.cardIds.length === 0) {
-          return [prayerCategoryLabel(prayer.category)]
-        }
-
-        return selection.cardIds.map((id) =>
-          id === 'other' && selection.otherText ? selection.otherText : prayerCategoryLabel(id),
-        )
-      })()
-    : []
   const notes = participants.filter((person) => person.message)
   const showTogetherForm = noteKind === 'together' && prayer && prayer.status !== 'answered'
 
@@ -258,17 +238,6 @@ function PrayerDetailPage() {
           {status === 'error' ? <p className="prayer-status prayer-status--error">{message}</p> : null}
           {status === 'ready' && prayer ? (
             <article className={`prayer-detail${prayer.status === 'answered' ? ' prayer-card--answered' : ''}`}>
-              <div className="prayer-detail__tags">
-                {categoryBadges.map((label, index) => (
-                  <span key={`${label}-${index}`} className="prayer-tag">{label}</span>
-                ))}
-                <span className={`prayer-tag prayer-tag--${prayer.status}`}>
-                  {prayerStatusLabel(prayer.status)}
-                </span>
-                <span className={`prayer-tag${prayer.visibility === 'private' ? ' prayer-tag--private' : ''}`}>
-                  {prayerVisibilityLabel(prayer.visibility)}
-                </span>
-              </div>
               <div className="prayer-detail__title-row">
                 <div className="prayer-detail__heading">
                   <h2 className="prayer-detail__title">
