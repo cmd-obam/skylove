@@ -66,6 +66,10 @@ export const SUNDAY_BULLETIN_ONE_TIME_BY_POST_ID = {
   'f11f0942-e778-46cc-8193-16ebd0bd6fcd': {
     seasonWeek: '성령강림절 후\n마지막주일',
   },
+  // 2026.11.29 주일예배 주보 — 절기만 1회성
+  '048ea2c1-4e1e-4da3-978d-e62d438ee1c6': {
+    seasonWeek: '대림절\n제 1 주',
+  },
 }
 
 export const EMPTY_SUNDAY_BULLETIN_WEEKLY = {
@@ -390,22 +394,23 @@ export function isSundayBulletinWeeklyEmpty(weekly) {
  * 주차 숫자만 있어도 절기 문구 / "제 N 주"로 표시합니다.
  */
 export function formatSeasonWeekLines(seasonWeek, seasonPrefix) {
-  const prefix = String(seasonPrefix ?? SUNDAY_BULLETIN_FIXED.seasonPrefix).trim()
-  const weekNumber = extractSeasonWeekNumber(seasonWeek)
-  if (weekNumber) {
-    return [prefix || SUNDAY_BULLETIN_FIXED.seasonPrefix, `제 ${weekNumber} 주`]
-  }
-
   const text = String(seasonWeek ?? '').trim()
-  if (!text) {
-    return []
-  }
-
+  // 줄바꿈이 있으면 1회성 문구 그대로 표시합니다. "제 1 주"가 있어도 기본 절기로 바꾸지 않습니다.
   if (text.includes('\n')) {
     return text
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean)
+  }
+
+  const prefix = String(seasonPrefix ?? SUNDAY_BULLETIN_FIXED.seasonPrefix).trim()
+  const weekNumber = extractSeasonWeekNumber(text)
+  if (weekNumber) {
+    return [prefix || SUNDAY_BULLETIN_FIXED.seasonPrefix, `제 ${weekNumber} 주`]
+  }
+
+  if (!text) {
+    return []
   }
 
   return [text]
