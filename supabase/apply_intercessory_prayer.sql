@@ -181,7 +181,7 @@ ALTER TABLE public.prayer_participants
   ADD COLUMN IF NOT EXISTS edited_at timestamptz;
 
 INSERT INTO public.prayer_comments (prayer_id, user_id, message, created_at, edited_at)
-SELECT pp.prayer_id, pp.user_id, btrim(pp.message), pp.created_at, NULL
+SELECT pp.prayer_id, pp.user_id, left(btrim(pp.message), 500), pp.created_at, NULL
 FROM public.prayer_participants AS pp
 WHERE pp.message IS NOT NULL
   AND btrim(pp.message) <> ''
@@ -190,7 +190,7 @@ WHERE pp.message IS NOT NULL
     FROM public.prayer_comments AS existing
     WHERE existing.prayer_id = pp.prayer_id
       AND existing.user_id = pp.user_id
-      AND existing.message = btrim(pp.message)
+      AND existing.message = left(btrim(pp.message), 500)
       AND existing.created_at = pp.created_at
   );
 

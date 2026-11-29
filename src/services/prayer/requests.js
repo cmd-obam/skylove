@@ -293,7 +293,7 @@ export async function fetchPrayerParticipants(id) {
       createdAt: row.created_at,
       message: row.message || '',
       isMine: row.is_mine === true,
-      edited: row.is_edited === true,
+      edited: Boolean(row.id) && row.is_edited === true,
       staffLabel: row.staff_label || '',
     })),
   }
