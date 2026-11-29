@@ -319,7 +319,7 @@ AS $$
     r.created_at,
     r.updated_at,
     (
-      SELECT count(*)::bigint
+      SELECT count(DISTINCT public.resolve_primary_user_id(pp.user_id))::bigint
       FROM public.prayer_participants AS pp
       WHERE pp.prayer_id = r.id
         AND pp.prayed
@@ -328,8 +328,8 @@ AS $$
       SELECT 1
       FROM public.prayer_participants AS pp
       WHERE pp.prayer_id = r.id
-        AND pp.user_id = public.effective_user_id()
         AND pp.prayed
+        AND public.resolve_primary_user_id(pp.user_id) = public.effective_user_id()
     ) AS viewer_participating,
     CASE
       WHEN r.is_anonymous THEN public.prayer_author_label(r.user_id, true)
@@ -710,31 +710,27 @@ BEGIN
     RAISE EXCEPTION '기도 제목을 찾을 수 없거나 볼 수 없습니다.';
   END IF;
 
-  IF EXISTS (
-    SELECT 1
-    FROM public.prayer_participants
-    WHERE prayer_id = p_id
-      AND user_id = v_actor
-      AND prayed
-  ) THEN
-    UPDATE public.prayer_participants
-    SET prayed = false
-    WHERE prayer_id = p_id
-      AND user_id = v_actor;
+  UPDATE public.prayer_participants
+  SET prayed = true,
+      updated_at = now()
+  WHERE prayer_id = p_id
+    AND public.resolve_primary_user_id(user_id) = v_actor;
 
-    DELETE FROM public.prayer_participants
-    WHERE prayer_id = p_id
-      AND user_id = v_actor
-      AND prayed = false
-      AND message IS NULL;
-
-    RETURN false;
+  IF FOUND THEN
+    RETURN true;
   END IF;
 
-  INSERT INTO public.prayer_participants (prayer_id, user_id, prayed)
-  VALUES (p_id, v_actor, true)
-  ON CONFLICT (prayer_id, user_id) DO UPDATE
-  SET prayed = true;
+  BEGIN
+    INSERT INTO public.prayer_participants (prayer_id, user_id, prayed)
+    VALUES (p_id, v_actor, true);
+  EXCEPTION
+    WHEN unique_violation THEN
+      UPDATE public.prayer_participants
+      SET prayed = true,
+          updated_at = now()
+      WHERE prayer_id = p_id
+        AND user_id = v_actor;
+  END;
 
   RETURN true;
 END;
@@ -1062,7 +1058,7 @@ BEGIN
     r.created_at,
     r.updated_at,
     (
-      SELECT count(*)::bigint
+      SELECT count(DISTINCT public.resolve_primary_user_id(pp.user_id))::bigint
       FROM public.prayer_participants AS pp
       WHERE pp.prayer_id = r.id
         AND pp.prayed
@@ -1071,8 +1067,8 @@ BEGIN
       SELECT 1
       FROM public.prayer_participants AS pp
       WHERE pp.prayer_id = r.id
-        AND pp.user_id = public.effective_user_id()
         AND pp.prayed
+        AND public.resolve_primary_user_id(pp.user_id) = public.effective_user_id()
     ) AS viewer_participating,
     CASE
       WHEN r.is_anonymous THEN public.prayer_author_label(r.user_id, true)

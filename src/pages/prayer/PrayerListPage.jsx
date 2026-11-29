@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { FiChevronLeft, FiChevronRight, FiSearch } from 'react-icons/fi'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import NewPostBadge from '@/components/board/NewPostBadge'
@@ -17,6 +17,7 @@ import {
 import {
   PRAYER_PAGE_SIZE,
   fetchPrayerFeed,
+  fetchPrayerRequest,
   fetchPrayerStats,
   togglePrayerParticipation,
 } from '@/services/prayer/requests'
@@ -109,6 +110,7 @@ function PrayerListPage({ mode = 'board' }) {
   const [cardFilter, setCardFilter] = useState('')
   const [filteredCount, setFilteredCount] = useState(null)
   const [joiningId, setJoiningId] = useState('')
+  const joiningRef = useRef('')
   const pageSize = manage ? PRAYER_PAGE_SIZE : CARD_PAGE_SIZE
 
   const activeStat = prayerListStat(status, false, category)
@@ -258,17 +260,28 @@ function PrayerListPage({ mode = 'board' }) {
   }
 
   const handleJoin = async (prayer) => {
-    if (joiningId || prayer.status === 'answered') {
+    if (joiningRef.current || prayer.status === 'answered') {
       return
     }
 
+    joiningRef.current = prayer.id
     setJoiningId(prayer.id)
     const result = await togglePrayerParticipation(prayer.id)
-    setJoiningId('')
 
     if (!result.success) {
+      joiningRef.current = ''
+      setJoiningId('')
       setListMessage(result.message)
       setListStatus('error')
+      return
+    }
+
+    const fresh = await fetchPrayerRequest(prayer.id)
+    joiningRef.current = ''
+    setJoiningId('')
+
+    if (fresh.success) {
+      setRows((current) => current.map((row) => (row.id === prayer.id ? fresh.prayer : row)))
       return
     }
 
@@ -278,10 +291,12 @@ function PrayerListPage({ mode = 'board' }) {
           return row
         }
 
+        const joined = result.participating && !row.viewerParticipating
+
         return {
           ...row,
-          viewerParticipating: result.participating,
-          participantCount: Math.max(0, row.participantCount + (result.participating ? 1 : -1)),
+          viewerParticipating: result.participating || row.viewerParticipating,
+          participantCount: row.participantCount + (joined ? 1 : 0),
         }
       }),
     )

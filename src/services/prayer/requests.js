@@ -44,7 +44,7 @@ export function mapPrayerRow(row) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     participantCount: Number(row.participant_count ?? 0),
-    viewerParticipating: Boolean(row.viewer_participating),
+    viewerParticipating: row.viewer_participating === true,
     authorLabel: row.author_label || '회원',
     authorUserId: row.author_user_id || null,
     isOwner: Boolean(row.is_owner),
@@ -223,7 +223,7 @@ export async function togglePrayerParticipation(id) {
     return fail(error)
   }
 
-  return { success: true, participating: Boolean(data) }
+  return { success: true, participating: data === true }
 }
 
 export async function updatePrayerComment(commentId, message) {

@@ -115,6 +115,7 @@ function PrayerDetailPage() {
   const [status, setStatus] = useState('loading')
   const [message, setMessage] = useState('')
   const [joining, setJoining] = useState(false)
+  const joiningRef = useRef(false)
   const [participants, setParticipants] = useState([])
   const [participantMessage, setParticipantMessage] = useState('')
   const [composing, setComposing] = useState(false)
@@ -272,24 +273,43 @@ function PrayerDetailPage() {
   }
 
   const handleJoin = async () => {
+    if (joiningRef.current || prayer.status === 'answered') {
+      return
+    }
+
+    joiningRef.current = true
     setJoining(true)
     const result = await togglePrayerParticipation(prayer.id)
-    setJoining(false)
 
     if (!result.success) {
+      joiningRef.current = false
+      setJoining(false)
       setMessage(result.message)
       return
     }
 
-    setPrayer((current) =>
-      current
-        ? {
-            ...current,
-            viewerParticipating: result.participating,
-            participantCount: Math.max(0, current.participantCount + (result.participating ? 1 : -1)),
-          }
-        : current,
-    )
+    const fresh = await fetchPrayerRequest(prayer.id)
+    joiningRef.current = false
+    setJoining(false)
+
+    if (fresh.success) {
+      setPrayer(fresh.prayer)
+      return
+    }
+
+    setPrayer((current) => {
+      if (!current) {
+        return current
+      }
+
+      const joined = result.participating && !current.viewerParticipating
+
+      return {
+        ...current,
+        viewerParticipating: result.participating || current.viewerParticipating,
+        participantCount: current.participantCount + (joined ? 1 : 0),
+      }
+    })
   }
 
   const handleDelete = async () => {
