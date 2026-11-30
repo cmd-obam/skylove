@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { coinTrail, sampleJump, wantsDoubleJump } from '../src/games/giftThief/coins.js'
-import { ALLEY_CONFIG, FEVER_COIN_GOAL, jumpSpeed, pixelsPerMeter } from '../src/games/giftThief/config.js'
+import { ALLEY_CONFIG, FEVER_COIN_GOAL, RUNNER_COLORS, jumpSpeed, pixelsPerMeter, runSpeed, runnerCoat } from '../src/games/giftThief/config.js'
 import { applyKey, applyPointer } from '../src/games/giftThief/input.js'
 import {
   boxesOverlap,
   characterBox,
   createWorld,
   obstacleHitbox,
+  isProjectileKind,
   resolveHazard,
   stepWorld,
 } from '../src/games/giftThief/physics.js'
@@ -531,6 +532,115 @@ test('피버는 투사체 피해만 막고 낭떠러지와 일반 장애물은 �
     0.016,
   )
   assert.ok(bumped.hits >= 1)
-  assert.equal(bumped.hearts, 3)
+  assert.equal(bumped.hearts, 2)
   assert.equal(bumped.gameOver, false)
+  assert.ok(bumped.invulnerableTime > 0)
+})
+
+test('달리기와 점프와 슬라이딩은 같은 옷 색을 쓴다', () => {
+  assert.equal(runnerCoat(), RUNNER_COLORS.coat)
+  assert.equal(runnerCoat(), '#d64545')
+  for (const pose of ['run', 'jump', 'double', 'slide']) {
+    assert.equal(runnerCoat(pose), RUNNER_COLORS.coat)
+  }
+})
+
+test('피버는 이동 속도를 배율만큼 올리고 끝나면 6m/s로 돌아오며 타이머는 실제 시간이다', () => {
+  assert.equal(runSpeed(ALLEY_CONFIG, false), 6)
+  assert.equal(runSpeed(ALLEY_CONFIG, true), 6 * ALLEY_CONFIG.feverSpeedMultiplier)
+
+  let fever = quietWorld({
+    feverActive: true,
+    projectileImmune: true,
+    feverCharge: FEVER_COIN_GOAL,
+    feverTimeLeft: 10,
+  })
+  fever = run(fever, empty, 0.05, 20)
+  assert.ok(Math.abs(fever.distance - 6 * ALLEY_CONFIG.feverSpeedMultiplier) < 0.001)
+  assert.equal(fever.feverActive, true)
+  assert.ok(Math.abs(fever.feverTimeLeft - 9) < 0.001)
+
+  fever = run(fever, empty, 0.05, 180)
+  assert.equal(fever.feverActive, false)
+  assert.equal(fever.feverTimeLeft, 0)
+  const endedAt = fever.distance
+  const slowed = run(fever, empty, 0.05, 20)
+  assert.ok(Math.abs(slowed.distance - endedAt - 6) < 0.001)
+})
+
+test('장애물 충돌은 하트 1개만 깎고 무적 뒤에는 다시 깎이며 3개면 게임 오버다', () => {
+  const lead = ALLEY_CONFIG.characterLead
+  const first = createObstacle('trash', lead, 1)
+  const second = createObstacle('recycling', lead + 0.05, 2)
+  const overlapped = stepWorld(quietWorld({ obstacles: [first, second] }), empty, 0.016)
+  assert.equal(overlapped.hearts, 2)
+  assert.equal(overlapped.hits, 1)
+
+  const held = run(overlapped, empty, 0.016, 8)
+  assert.equal(held.hearts, 2)
+  assert.ok(held.invulnerableTime > 0)
+
+  let open = run(held, empty, 0.05, 30)
+  assert.equal(open.invulnerableTime, 0)
+  open = stepWorld(
+    { ...open, obstacles: [createObstacle('trash', open.distance + lead, 3)] },
+    empty,
+    0.016,
+  )
+  assert.equal(open.hearts, 1)
+
+  open = stepWorld(
+    { ...open, invulnerableTime: 0, obstacles: [createObstacle('clothing', open.distance + lead, 4)] },
+    empty,
+    0.016,
+  )
+  assert.equal(open.hearts, 0)
+  assert.equal(open.gameOver, true)
+  assert.equal(open.gameOverReason, 'hearts')
+  const frozen = stepWorld(open, empty, 0.2)
+  assert.equal(frozen.distance, open.distance)
+
+  const crow = {
+    id: 8,
+    type: 'crow',
+    kind: 'crow',
+    x: lead,
+    y: 0.4,
+    w: 0.4,
+    h: 0.4,
+    struck: false,
+  }
+  assert.equal(isProjectileKind('crow'), true)
+  const pecked = stepWorld(quietWorld({ hearts: 3, obstacles: [crow] }), empty, 0.016)
+  assert.equal(pecked.hearts, 2)
+  const spared = stepWorld(
+    quietWorld({ hearts: 3, feverActive: true, projectileImmune: true, obstacles: [{ ...crow, id: 9 }] }),
+    empty,
+    0.016,
+  )
+  assert.equal(spared.hearts, 3)
+
+  const pitDuringIframe = stepWorld(
+    quietWorld({
+      hearts: 2,
+      invulnerableTime: 1,
+      feverActive: true,
+      projectileImmune: true,
+      obstacles: [{
+        id: 10,
+        type: 'pit',
+        kind: 'pit',
+        x: lead,
+        y: 0,
+        w: 1.2,
+        h: 0.4,
+        struck: false,
+      }],
+    }),
+    empty,
+    0.016,
+  )
+  assert.equal(pitDuringIframe.gameOver, true)
+  assert.equal(pitDuringIframe.gameOverReason, 'pit')
+  assert.equal(pitDuringIframe.hearts, 2)
 })

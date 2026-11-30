@@ -1,4 +1,4 @@
-import { ALLEY_CONFIG, pixelsPerMeter } from './config.js'
+import { ALLEY_CONFIG, RUNNER_COLORS, pixelsPerMeter, runnerCoat } from './config.js'
 import { characterBox } from './physics.js'
 
 export function createView(width, height, config = ALLEY_CONFIG, groundRatio = 0.84) {
@@ -181,37 +181,39 @@ function drawRunner(ctx, world, view) {
   const box = characterBox(world, ALLEY_CONFIG)
   const rect = worldBoxToScreen(box, world.distance, view)
   const sliding = world.pose === 'slide'
+  const coat = runnerCoat()
   ctx.save()
   ctx.translate(rect.x, rect.y + rect.h)
+  if (world.invulnerableTime > 0 && Math.floor(world.elapsed * 14) % 2 === 0) {
+    ctx.globalAlpha = 0.28
+  }
 
   if (world.hitFlash > 0) {
     ctx.fillStyle = `rgba(255, 90, 90, ${Math.min(0.45, world.hitFlash)})`
     ctx.fillRect(-6, -rect.h - 8, rect.w + 12, rect.h + 16)
   }
 
-  const coat = world.pose === 'double' ? '#9d2d4a' : '#d64545'
-
   if (sliding) {
     ctx.fillStyle = coat
     roundRect(ctx, 0, -rect.h, rect.w, rect.h, 8)
     ctx.fill()
-    ctx.fillStyle = '#f0c9a0'
+    ctx.fillStyle = RUNNER_COLORS.skin
     ctx.beginPath()
     ctx.arc(rect.w * 0.78, -rect.h * 0.55, Math.min(rect.h * 0.34, rect.w * 0.22), 0, Math.PI * 2)
     ctx.fill()
   } else {
     const stride = world.onGround ? Math.sin(world.distance * 7) * rect.h * 0.05 : 0
-    ctx.fillStyle = '#243044'
+    ctx.fillStyle = RUNNER_COLORS.legs
     ctx.fillRect(rect.w * 0.18, -rect.h * 0.46, rect.w * 0.22, rect.h * 0.46 + stride)
     ctx.fillRect(rect.w * 0.58, -rect.h * 0.46, rect.w * 0.22, rect.h * 0.46 - stride)
     ctx.fillStyle = coat
     roundRect(ctx, rect.w * 0.08, -rect.h * 0.92, rect.w * 0.84, rect.h * 0.52, 8)
     ctx.fill()
-    ctx.fillStyle = '#f0c9a0'
+    ctx.fillStyle = RUNNER_COLORS.skin
     ctx.beginPath()
     ctx.arc(rect.w * 0.5, -rect.h + rect.w * 0.34, rect.w * 0.32, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = '#f4f7fb'
+    ctx.fillStyle = RUNNER_COLORS.hat
     ctx.fillRect(rect.w * 0.16, -rect.h - rect.w * 0.08, rect.w * 0.68, rect.h * 0.08)
   }
 
@@ -219,7 +221,7 @@ function drawRunner(ctx, world, view) {
 
   if (world.hitFlash > 0.05) {
     ctx.fillStyle = '#ffd0d0'
-    ctx.font = '700 22px sans-serif'
+    ctx.font = `700 ${Math.max(26, rect.h * 0.2)}px sans-serif`
     ctx.textAlign = 'left'
     ctx.fillText('충돌', rect.x + rect.w + 8, rect.y)
   }

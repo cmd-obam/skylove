@@ -47,6 +47,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     paused: false,
     suspended: false,
     hearts: ALLEY_CONFIG.hearts,
+    invulnerable: false,
     feverActive: false,
     feverCharge: 0,
     feverLeft: 0,
@@ -133,6 +134,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
         paused: pausedRef.current,
         suspended: suspendedRef.current,
         hearts: world.hearts,
+        invulnerable: world.invulnerableTime > 0,
         feverActive: world.feverActive,
         feverCharge: world.feverCharge,
         feverLeft: Math.round(world.feverTimeLeft * 10) / 10,
@@ -147,6 +149,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
         current.paused === nextHud.paused &&
         current.suspended === nextHud.suspended &&
         current.hearts === nextHud.hearts &&
+        current.invulnerable === nextHud.invulnerable &&
         current.feverActive === nextHud.feverActive &&
         current.feverCharge === nextHud.feverCharge &&
         current.feverLeft === nextHud.feverLeft &&
@@ -191,6 +194,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       data-hit={hud.hit ? 'true' : 'false'}
       data-suspended={hud.suspended ? 'true' : 'false'}
       data-hearts={hud.hearts}
+      data-invulnerable={hud.invulnerable ? 'true' : 'false'}
       data-fever={hud.feverActive ? 'true' : 'false'}
       data-fever-charge={hud.feverCharge}
       data-fever-left={hud.feverLeft}
@@ -198,13 +202,19 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       data-game-over={hud.gameOver ? 'true' : 'false'}
     >
       <canvas ref={canvasRef} className="alley-run__canvas" aria-label="골목길 러닝" />
-      <div className="alley-run__top">
-        <div className="alley-run__hearts" aria-label={`하트 ${hud.hearts}개`}>
-          {Array.from({ length: ALLEY_CONFIG.hearts }, (_, index) => (
-            <span key={index} className={index < hud.hearts ? 'is-full' : 'is-empty'}>
-              ♥
-            </span>
-          ))}
+      <div className="alley-run__hud">
+        <div className="alley-run__status">
+          <div className="alley-run__hearts" aria-label={`하트 ${hud.hearts}개`}>
+            {Array.from({ length: ALLEY_CONFIG.hearts }, (_, index) => (
+              <span key={index} className={index < hud.hearts ? 'is-full' : 'is-empty'}>
+                ♥
+              </span>
+            ))}
+          </div>
+          <p className="alley-run__coins">
+            <span className="alley-run__coin-icon" aria-hidden="true" />
+            <span>{hud.coins}</span>
+          </p>
         </div>
         <div className="alley-run__center">
           <p className="alley-run__distance">{hud.distance} m</p>
@@ -226,7 +236,6 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
             </div>
           )}
         </div>
-        <p className="alley-run__coins">동전 {hud.coins}</p>
         <div className="alley-run__actions">
           <button type="button" className="alley-run__pause" onClick={togglePause}>
             {hud.paused ? '계속' : '일시정지'}

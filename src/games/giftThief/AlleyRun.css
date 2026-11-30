@@ -15,23 +15,27 @@
   touch-action: none;
 }
 
-.alley-run__top {
+.alley-run__hud {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  inset: 0;
   z-index: 3;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: 0.25rem 0.55rem;
-  align-items: center;
-  padding: 0.4rem 0.55rem 0;
   pointer-events: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
+.alley-run__status {
+  position: absolute;
+  top: clamp(0.35rem, 1.5vh, 0.75rem);
+  left: clamp(0.45rem, 1.6vw, 0.9rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
 .alley-run__hearts {
-  font-size: 1.15rem;
+  font-size: clamp(1.7rem, 4.6vh, 2.7rem);
+  line-height: 1;
   letter-spacing: 0.08em;
   color: #ff8d8d;
 }
@@ -41,8 +45,14 @@
 }
 
 .alley-run__center {
-  text-align: center;
-  min-width: 0;
+  position: absolute;
+  top: clamp(0.28rem, 1.2vh, 0.65rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
 }
 
 .alley-run__distance,
@@ -51,28 +61,39 @@
 .alley-run__gauge {
   margin: 0;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .alley-run__distance {
-  font-size: 1.25rem;
+  font-size: clamp(1.9rem, 5vh, 3rem);
 }
 
 .alley-run__coins {
-  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: clamp(1.15rem, 3vh, 1.7rem);
+}
+
+.alley-run__coin-icon {
+  width: 0.95em;
+  height: 0.95em;
+  border-radius: 50%;
+  background: #f0c14a;
+  box-shadow: inset 0 0 0 2px #a97812;
 }
 
 .alley-run__fever {
   color: #ffe28a;
-  font-size: 0.95rem;
+  font-size: clamp(1.05rem, 2.8vh, 1.55rem);
   letter-spacing: 0.04em;
 }
 
 .alley-run__gauge {
   position: relative;
-  width: min(11rem, 34vw);
-  height: 0.95rem;
-  margin: 0.15rem auto 0;
+  width: clamp(9.5rem, 30vw, 15rem);
+  height: clamp(1rem, 2.4vh, 1.4rem);
+  margin-top: 0.2rem;
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.22);
   overflow: hidden;
@@ -91,35 +112,39 @@
   align-items: center;
   justify-content: center;
   font-style: normal;
-  font-size: 0.68rem;
+  font-size: clamp(0.8rem, 2vh, 1.05rem);
   color: #17324d;
 }
 
 .alley-run__actions {
+  position: absolute;
+  top: clamp(0.28rem, 1.2vh, 0.6rem);
+  right: clamp(0.4rem, 1.4vw, 0.8rem);
   pointer-events: auto;
   display: flex;
-  gap: 0.35rem;
+  gap: clamp(0.35rem, 1vw, 0.6rem);
 }
 
 .alley-run__pause,
 .alley-run__home {
-  min-height: 2.15rem;
-  padding: 0 0.6rem;
+  min-height: clamp(2.5rem, 6vh, 3.25rem);
+  padding: 0 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.7);
   background: rgba(12, 28, 46, 0.45);
   color: inherit;
   font: inherit;
+  font-size: clamp(1rem, 2.5vh, 1.25rem);
   font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .alley-run__pause {
-  min-width: 5.1rem;
+  min-width: clamp(5.6rem, 12vw, 7.2rem);
 }
 
 .alley-run__home {
-  min-width: 3rem;
+  min-width: clamp(3.4rem, 8vw, 4.4rem);
 }
 
 .alley-run__controls {
@@ -131,7 +156,7 @@
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.75rem 0.85rem calc(0.75rem + env(safe-area-inset-bottom));
+  padding: clamp(0.7rem, 2vh, 1rem) clamp(0.75rem, 2vw, 1.1rem) calc(clamp(0.7rem, 2vh, 1rem) + env(safe-area-inset-bottom));
   pointer-events: none;
 }
 
@@ -139,9 +164,11 @@
 .alley-run__jump {
   pointer-events: auto;
   flex: 1 1 42%;
-  min-height: 4.25rem;
+  min-height: clamp(4.8rem, 18vh, 6.4rem);
   border: 0;
+  border-radius: 0.85rem;
   font: inherit;
+  font-size: clamp(1.25rem, 3.4vh, 1.8rem);
   font-weight: 800;
   color: #17324d;
   touch-action: none;

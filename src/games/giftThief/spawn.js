@@ -1,5 +1,5 @@
 import { coinTrail } from './coins.js'
-import { ALLEY_CONFIG } from './config.js'
+import { ALLEY_CONFIG, runSpeed } from './config.js'
 
 export function requiredGap(lastType, nextType, config = ALLEY_CONFIG) {
   const next = config.obstacles[nextType]
@@ -95,7 +95,11 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
     const x = world.tailX + gap
     world.nextId += 1
     const obstacle = createObstacle(choice.type, x, world.nextId, config)
-    const trail = coinTrail(obstacle, config, { minX: world.tailX })
+    const trail = coinTrail(
+      obstacle,
+      { ...config, speed: runSpeed(config, world.feverActive) },
+      { minX: world.tailX },
+    )
     for (const point of trail.coins) {
       world.nextId += 1
       world.coinItems.push({

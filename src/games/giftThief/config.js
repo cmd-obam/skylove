@@ -24,6 +24,8 @@ export const ALLEY_CONFIG = {
   groundInset: 0.04,
   hearts: 3,
   feverDuration: 10,
+  feverSpeedMultiplier: 1.6,
+  invulnerableTime: 1.2,
   coinSpacing: 0.7,
   coinApproach: 2.8,
   coinLanding: 1.4,
@@ -46,13 +48,30 @@ export function jumpSpeed(height, gravity = ALLEY_CONFIG.gravity) {
   return Math.sqrt(2 * gravity * height)
 }
 
+/** One coat for running, jumping, double jumping, and sliding. */
+export const RUNNER_COLORS = {
+  coat: '#d64545',
+  skin: '#f0c9a0',
+  legs: '#243044',
+  hat: '#f4f7fb',
+}
+
+export function runnerCoat() {
+  return RUNNER_COLORS.coat
+}
+
+/** World speed. Fever multiplies every scrolling element; the timer stays on real time. */
+export function runSpeed(config = ALLEY_CONFIG, feverActive = false) {
+  return config.speed * (feverActive ? config.feverSpeedMultiplier : 1)
+}
+
 /**
  * Keep the runner on the left and inside the sky.
  * A tall window must not enlarge the world until the runner sits in the middle
  * and obstacles pass through a few meters of view.
  */
 export function pixelsPerMeter(viewWidth, viewHeight = viewWidth, config = ALLEY_CONFIG) {
-  const byHeight = (viewHeight * 0.34) / config.runBox.h
-  const byLead = (viewWidth * 0.18) / config.characterLead
+  const byHeight = (viewHeight * 0.48) / config.runBox.h
+  const byLead = (viewWidth * 0.24) / config.characterLead
   return Math.min(byHeight, byLead)
 }

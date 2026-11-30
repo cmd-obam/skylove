@@ -1,4 +1,4 @@
-import { ALLEY_CONFIG, FEVER_COIN_GOAL, jumpSpeed } from './config.js'
+import { ALLEY_CONFIG, FEVER_COIN_GOAL, jumpSpeed, runSpeed } from './config.js'
 import { spawnAhead } from './spawn.js'
 
 export function createWorld({
@@ -14,6 +14,7 @@ export function createWorld({
   feverCharge = 0,
   feverTimeLeft = 0,
   projectileImmune = false,
+  invulnerableTime = 0,
   gameOver = false,
   gameOverReason = '',
 } = {}) {
@@ -31,6 +32,7 @@ export function createWorld({
     feverCharge,
     feverTimeLeft,
     projectileImmune,
+    invulnerableTime,
     gameOver,
     gameOverReason,
     hitFlash: 0,
@@ -44,12 +46,17 @@ export function createWorld({
   }
 }
 
+export function isProjectileKind(kind) {
+  return kind === 'projectile' || kind === 'crow' || kind === 'snowball'
+}
+
 /**
- * Projectile hits check `projectileImmune` on their own.
- * Fever turns that flag on, but a pit is still an immediate game over.
- * Ground obstacles do not come through here.
+ * Pits end the run immediately.
+ * Projectiles and crows use projectileImmune, which fever turns on.
+ * Ground obstacles still cost a heart during fever.
+ * An active invulnerability window swallows extra hits so one overlap cannot empty the hearts.
  */
-export function resolveHazard(world, hazard) {
+export function resolveHazard(world, hazard, config = ALLEY_CONFIG) {
   if (!hazard || world.gameOver) {
     return world
   }
@@ -58,21 +65,29 @@ export function resolveHazard(world, hazard) {
     return { ...world, gameOver: true, gameOverReason: 'pit' }
   }
 
-  if (hazard.kind === 'projectile') {
-    if (world.projectileImmune) {
-      return world
-    }
-
-    const hearts = Math.max(0, world.hearts - 1)
-    return {
-      ...world,
-      hearts,
-      gameOver: hearts <= 0,
-      gameOverReason: hearts <= 0 ? 'hearts' : world.gameOverReason,
-    }
+  const hurts = isProjectileKind(hazard.kind) || hazard.kind === 'ground' || hazard.kind === 'overhead'
+  if (!hurts) {
+    return world
   }
 
-  return world
+  if (isProjectileKind(hazard.kind) && world.projectileImmune) {
+    return world
+  }
+
+  if (world.invulnerableTime > 0) {
+    return world
+  }
+
+  const hearts = Math.max(0, world.hearts - 1)
+  return {
+    ...world,
+    hearts,
+    hits: world.hits + 1,
+    hitFlash: config.hitFlash,
+    invulnerableTime: config.invulnerableTime,
+    gameOver: hearts <= 0,
+    gameOverReason: hearts <= 0 ? 'hearts' : world.gameOverReason,
+  }
 }
 
 export function boxesOverlap(a, b) {
@@ -161,9 +176,10 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
     next.pose = 'run'
   }
 
-  next.distance += config.speed * safeDt
+  next.distance += runSpeed(config, feverWasActive) * safeDt
   next.elapsed += safeDt
   next.hitFlash = Math.max(0, next.hitFlash - safeDt)
+  next.invulnerableTime = Math.max(0, next.invulnerableTime - safeDt)
 
   spawnAhead(next, next.distance, config)
 
@@ -174,29 +190,21 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
       continue
     }
 
-    const hitbox = obstacle.kind === 'projectile' || obstacle.kind === 'pit'
-      ? obstacle
-      : obstacleHitbox(obstacle, config)
+    const direct = obstacle.kind === 'pit' || isProjectileKind(obstacle.kind)
+    const hitbox = direct ? obstacle : obstacleHitbox(obstacle, config)
 
     if (!boxesOverlap(body, hitbox)) {
       continue
     }
 
-    if (obstacle.kind === 'projectile' || obstacle.kind === 'pit') {
-      obstacle.struck = true
-      const resolved = resolveHazard(next, { kind: obstacle.kind })
-      next.hearts = resolved.hearts
-      next.gameOver = resolved.gameOver
-      next.gameOverReason = resolved.gameOverReason
-      if (obstacle.kind === 'projectile' && !next.projectileImmune && resolved.hearts !== world.hearts) {
-        next.hitFlash = config.hitFlash
-      }
-      continue
-    }
-
     obstacle.struck = true
-    next.hits += 1
-    next.hitFlash = config.hitFlash
+    const resolved = resolveHazard(next, { kind: obstacle.kind }, config)
+    next.hearts = resolved.hearts
+    next.hits = resolved.hits
+    next.hitFlash = resolved.hitFlash
+    next.invulnerableTime = resolved.invulnerableTime
+    next.gameOver = resolved.gameOver
+    next.gameOverReason = resolved.gameOverReason
   }
 
   for (const coin of next.coinItems) {
