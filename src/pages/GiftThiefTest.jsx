@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import AlleyRun from '@/games/giftThief/AlleyRun'
 import {
   PAUSE_MESSAGE,
   ROTATE_MESSAGE,
@@ -123,26 +124,6 @@ async function exitDocumentFullscreen() {
   }
 }
 
-function lockLabel(lockInfo, handheld) {
-  if (!lockInfo.supported) {
-    return '미지원 · 회전 안내 유지'
-  }
-
-  if (lockInfo.locked) {
-    return '가로 잠금됨'
-  }
-
-  if (!handheld || lockInfo.reason === 'desktop') {
-    return '데스크톱에서는 요청하지 않음'
-  }
-
-  if (lockInfo.reason === 'skipped') {
-    return '전체 화면 실패로 요청하지 않음'
-  }
-
-  return '잠금 실패 · 회전 안내 유지'
-}
-
 function lockGuide(lockInfo) {
   if (!lockInfo.supported) {
     return '이 브라우저는 가로 방향 잠금을 지원하지 않습니다. 기기를 직접 돌려 주세요.'
@@ -157,12 +138,6 @@ function lockGuide(lockInfo) {
   }
 
   return '가로 방향 잠금이 허용되지 않았습니다. 기기를 직접 돌려 주세요.'
-}
-
-function fullscreenLabel(mode) {
-  if (mode === 'native') return '진입함'
-  if (mode === 'fallback') return '진입 실패 · 대체 화면'
-  return '대기'
 }
 
 function GiftThiefTest() {
@@ -259,15 +234,8 @@ function GiftThiefTest() {
         return
       }
 
-      const elapsed = Date.now() - (enteredAtRef.current || Date.now())
-      if (elapsed < 700) {
-        modeRef.current = 'fallback'
-        setFullscreenMode('fallback')
-        setNotice('전체 화면이 바로 종료되어 화면을 채운 대체 모드로 전환했습니다.')
-        return
-      }
-
-      resetToPage('전체 화면을 해제하고 페이지로 돌아왔습니다.')
+      modeRef.current = 'fallback'
+      setFullscreenMode('fallback')
     }
 
     document.addEventListener('fullscreenchange', onFullscreenChange)
@@ -279,27 +247,19 @@ function GiftThiefTest() {
   }, [resetToPage])
 
   useEffect(() => {
-    if (fullscreenMode !== 'fallback') {
+    if (phase !== 'session') {
       return undefined
     }
 
     const previousOverflow = document.body.style.overflow
+    document.body.classList.add('gt-game-active')
     document.body.style.overflow = 'hidden'
 
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        userExitRef.current = true
-        resetToPage('전체 화면을 해제하고 페이지로 돌아왔습니다.')
-        userExitRef.current = false
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
     return () => {
+      document.body.classList.remove('gt-game-active')
       document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
     }
-  }, [fullscreenMode, resetToPage])
+  }, [phase])
 
   const handleStart = async () => {
     const stage = stageRef.current
@@ -373,7 +333,7 @@ function GiftThiefTest() {
         <p className="gt-kicker">이벤트 · 테스트</p>
         <h1 className="gt-title">선물도둑 잡기</h1>
         <p className="gt-lead">
-          성탄절 게임의 실행 환경만 확인하는 화면입니다. 게임 플레이와 점수 저장은 포함되지 않습니다.
+          골목길 1단계입니다. 캐릭터는 스스로 달리며, 점프와 슬라이딩으로 장애물을 넘습니다.
         </p>
         {notice ? (
           <p className="gt-notice" role="status">
@@ -398,34 +358,23 @@ function GiftThiefTest() {
             <button type="button" className="gt-button gt-button--primary" onClick={handleStart}>
               게임 시작
             </button>
-            <p className="gt-ready__hint">시작을 누르면 전체 화면 전환을 요청합니다.</p>
+            <p className="gt-ready__hint">
+              {handheld
+                ? '시작을 누르면 전체 화면으로 전환됩니다. 아래 버튼으로 점프와 슬라이딩을 합니다.'
+                : '위 방향키 또는 Space로 점프, 아래 방향키로 슬라이딩, Esc로 일시정지합니다.'}
+            </p>
           </div>
+        ) : null}
+
+        {phase === 'session' ? (
+          <AlleyRun suspended={showRotate} showTouchControls={handheld} onExit={handleExit} />
         ) : null}
 
         {showRotate ? (
-          <div className="gt-gate" role="status" aria-live="polite">
+          <div className="gt-gate gt-gate--cover" role="status" aria-live="polite">
             <p className="gt-gate__message">{showPause ? PAUSE_MESSAGE : ROTATE_MESSAGE}</p>
             <p className="gt-gate__note">{lockGuide(lockInfo)}</p>
             {fullscreenMode === 'fallback' && notice ? <p className="gt-gate__note">{notice}</p> : null}
-            <button type="button" className="gt-button gt-button--ghost" onClick={handleExit}>
-              전체 화면 해제
-            </button>
-          </div>
-        ) : null}
-
-        {phase === 'session' && !showRotate ? (
-          <div className="gt-test">
-            <p className="gt-test__badge">테스트 화면</p>
-            <h2 className="gt-test__title">가로 실행 환경</h2>
-            <p className="gt-test__copy">화면 방향과 전체 화면 전환을 확인하는 자리입니다.</p>
-            <ul className="gt-status">
-              <li>전체 화면: {fullscreenLabel(fullscreenMode)}</li>
-              <li>방향 잠금: {lockLabel(lockInfo, handheld)}</li>
-              <li>화면 방향: {handheld ? (portrait ? '세로' : '가로') : '가로(데스크톱)'}</li>
-            </ul>
-            {fullscreenMode === 'fallback' ? (
-              <p className="gt-test__fallback">{notice}</p>
-            ) : null}
             <button type="button" className="gt-button gt-button--ghost" onClick={handleExit}>
               전체 화면 해제
             </button>

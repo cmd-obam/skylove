@@ -75,8 +75,34 @@
 .gt-stage--session,
 .gt-stage--session.gt-stage--desktop,
 .gt-stage--session.gt-stage--handheld {
+  position: relative;
   background: #12324d;
   color: #f7fbff;
+}
+
+body.gt-game-active .site-header-wrap,
+body.gt-game-active .footer {
+  display: none;
+}
+
+body.gt-game-active .gt-page {
+  padding: 0;
+}
+
+body.gt-game-active .gt-page__intro {
+  display: none;
+}
+
+body.gt-game-active .gt-stage--session {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  aspect-ratio: auto;
 }
 
 .gt-stage:fullscreen,
@@ -103,6 +129,15 @@
   aspect-ratio: auto;
   background: #12324d;
   color: #f7fbff;
+}
+
+.gt-gate--cover {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: auto;
+  max-width: none;
+  background: rgba(8, 20, 36, 0.94);
 }
 
 .gt-ready,
