@@ -48,6 +48,8 @@ const EXACT_PATH_LABELS = {
   '/pastor-story/write': '담임목사 이야기 글쓰기',
   '/album/write': '교회앨범 등록',
   '/new-family': '새가족 안내',
+  '/thanksgiving-game': '추수게임',
+  '/gift-thief': '선물도둑 잡기',
   '/education': '교육&양육',
   '/mission': '전도&선교',
   '/fellowship': '나눔&교제',

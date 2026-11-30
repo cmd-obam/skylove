@@ -54,6 +54,8 @@ import MemberRoute from '@/components/auth/MemberRoute'
 import SuperAdminRoute from '@/components/auth/SuperAdminRoute'
 import NewFamilyGuide from '@/pages/NewFamilyGuide'
 import ThanksgivingGame from '@/pages/ThanksgivingGame'
+import GiftThiefTest from '@/pages/GiftThiefTest'
+import { GIFT_THIEF_PATH, THANKSGIVING_GAME_PATH } from '@/data/eventMenu'
 import PrayerListPage from '@/pages/prayer/PrayerListPage'
 import PrayerDetailPage from '@/pages/prayer/PrayerDetailPage'
 import PrayerWritePage from '@/pages/prayer/PrayerWritePage'
@@ -123,10 +125,18 @@ function App() {
           <Route element={<SiteShell />}>
             <Route path="/" element={<Home />} />
             <Route
-              path="/thanksgiving-game"
+              path={THANKSGIVING_GAME_PATH}
               element={
                 <SuperAdminRoute>
                   <ThanksgivingGame />
+                </SuperAdminRoute>
+              }
+            />
+            <Route
+              path={GIFT_THIEF_PATH}
+              element={
+                <SuperAdminRoute>
+                  <GiftThiefTest />
                 </SuperAdminRoute>
               }
             />

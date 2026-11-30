@@ -1,0 +1,184 @@
+.gt-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 1.25rem clamp(0.75rem, 2vw, 1.5rem) 2rem;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.gt-page__intro {
+  width: min(100%, 960px);
+  margin: 0 auto;
+}
+
+.gt-kicker {
+  margin: 0 0 0.35rem;
+  color: var(--color-text-muted);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.04em;
+}
+
+.gt-title {
+  margin: 0;
+  font-family: var(--font-family-brand);
+  font-size: var(--fs-page-title);
+  font-weight: var(--fw-page-title);
+  line-height: var(--lh-page-title);
+  letter-spacing: var(--ls-page-title);
+}
+
+.gt-lead,
+.gt-notice,
+.gt-support {
+  margin: 0.75rem 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.gt-notice {
+  color: var(--color-text);
+}
+
+.gt-support {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.gt-stage {
+  width: min(100%, 960px);
+  margin: 1rem auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: var(--color-white);
+  color: var(--color-text);
+}
+
+.gt-stage--desktop {
+  aspect-ratio: 16 / 9;
+  background:
+    linear-gradient(#d7ecff 0%, #f4faff 58%, #e7f6ea 58%, #d7eedb 100%);
+}
+
+.gt-stage--handheld {
+  min-height: 11rem;
+}
+
+.gt-stage--session,
+.gt-stage--session.gt-stage--desktop,
+.gt-stage--session.gt-stage--handheld {
+  background: #12324d;
+  color: #f7fbff;
+}
+
+.gt-stage:fullscreen,
+.gt-stage:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  aspect-ratio: auto;
+  background: #12324d;
+  color: #f7fbff;
+}
+
+.gt-stage--fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  aspect-ratio: auto;
+  background: #12324d;
+  color: #f7fbff;
+}
+
+.gt-ready,
+.gt-gate,
+.gt-test {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  width: min(100%, 40rem);
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.gt-ready__label,
+.gt-test__badge {
+  margin: 0;
+  font-size: var(--fs-meta);
+  letter-spacing: 0.08em;
+}
+
+.gt-ready__hint,
+.gt-gate__note,
+.gt-test__copy,
+.gt-test__fallback {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.gt-gate__message,
+.gt-test__title {
+  margin: 0;
+  white-space: pre-line;
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.gt-status {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.gt-button {
+  min-width: 9.5rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 1.2rem;
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.gt-button--primary {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+.gt-button--primary:hover,
+.gt-button--primary:focus-visible {
+  background: var(--color-primary-dark);
+}
+
+.gt-button--ghost {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+}
+
+.gt-button--ghost:hover,
+.gt-button--ghost:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+}
