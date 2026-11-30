@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ALLEY_CONFIG, FEVER_COIN_GOAL } from './config.js'
 import { applyKey, applyPointer, createInput, isJumpKey, isSlideKey } from './input.js'
 import { createWorld, stepWorld } from './physics.js'
 import { createView, drawAlley } from './render.js'
@@ -45,6 +46,12 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     hit: false,
     paused: false,
     suspended: false,
+    hearts: ALLEY_CONFIG.hearts,
+    feverActive: false,
+    feverCharge: 0,
+    feverLeft: 0,
+    immune: false,
+    gameOver: false,
   })
 
   if (worldRef.current == null) {
@@ -125,6 +132,12 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
         hit: world.hitFlash > 0,
         paused: pausedRef.current,
         suspended: suspendedRef.current,
+        hearts: world.hearts,
+        feverActive: world.feverActive,
+        feverCharge: world.feverCharge,
+        feverLeft: Math.round(world.feverTimeLeft * 10) / 10,
+        immune: world.projectileImmune,
+        gameOver: world.gameOver,
       }
       setHud((current) =>
         current.distance === nextHud.distance &&
@@ -132,7 +145,13 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
         current.pose === nextHud.pose &&
         current.hit === nextHud.hit &&
         current.paused === nextHud.paused &&
-        current.suspended === nextHud.suspended
+        current.suspended === nextHud.suspended &&
+        current.hearts === nextHud.hearts &&
+        current.feverActive === nextHud.feverActive &&
+        current.feverCharge === nextHud.feverCharge &&
+        current.feverLeft === nextHud.feverLeft &&
+        current.immune === nextHud.immune &&
+        current.gameOver === nextHud.gameOver
           ? current
           : nextHud,
       )
@@ -171,15 +190,52 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       data-paused={hud.paused ? 'true' : 'false'}
       data-hit={hud.hit ? 'true' : 'false'}
       data-suspended={hud.suspended ? 'true' : 'false'}
+      data-hearts={hud.hearts}
+      data-fever={hud.feverActive ? 'true' : 'false'}
+      data-fever-charge={hud.feverCharge}
+      data-fever-left={hud.feverLeft}
+      data-immune={hud.immune ? 'true' : 'false'}
+      data-game-over={hud.gameOver ? 'true' : 'false'}
     >
       <canvas ref={canvasRef} className="alley-run__canvas" aria-label="골목길 러닝" />
-      <div className="alley-run__hud">
-        <p className="alley-run__distance">{hud.distance} m</p>
+      <div className="alley-run__top">
+        <div className="alley-run__hearts" aria-label={`하트 ${hud.hearts}개`}>
+          {Array.from({ length: ALLEY_CONFIG.hearts }, (_, index) => (
+            <span key={index} className={index < hud.hearts ? 'is-full' : 'is-empty'}>
+              ♥
+            </span>
+          ))}
+        </div>
+        <div className="alley-run__center">
+          <p className="alley-run__distance">{hud.distance} m</p>
+          {hud.feverActive ? (
+            <p className="alley-run__fever">FEVER TIME {hud.feverLeft.toFixed(1)}</p>
+          ) : (
+            <div
+              className="alley-run__gauge"
+              role="meter"
+              aria-label="피버 게이지"
+              aria-valuemin={0}
+              aria-valuemax={FEVER_COIN_GOAL}
+              aria-valuenow={hud.feverCharge}
+            >
+              <span style={{ width: `${(hud.feverCharge / FEVER_COIN_GOAL) * 100}%` }} />
+              <em>
+                {hud.feverCharge}/{FEVER_COIN_GOAL}
+              </em>
+            </div>
+          )}
+        </div>
         <p className="alley-run__coins">동전 {hud.coins}</p>
+        <div className="alley-run__actions">
+          <button type="button" className="alley-run__pause" onClick={togglePause}>
+            {hud.paused ? '계속' : '일시정지'}
+          </button>
+          <button type="button" className="alley-run__home" onClick={onExit}>
+            홈
+          </button>
+        </div>
       </div>
-      <button type="button" className="alley-run__pause" onClick={togglePause}>
-        {hud.paused ? '계속' : '일시정지'}
-      </button>
       {showTouchControls ? (
         <div className="alley-run__controls">
           <HoldButton
@@ -202,7 +258,15 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
           />
         </div>
       ) : null}
-      {hud.paused && !hud.suspended ? (
+      {hud.gameOver ? (
+        <div className="alley-run__menu" role="dialog" aria-label="게임 오버">
+          <p className="alley-run__menu-title">게임 오버</p>
+          <button type="button" className="alley-run__menu-exit" onClick={onExit}>
+            홈
+          </button>
+        </div>
+      ) : null}
+      {hud.paused && !hud.suspended && !hud.gameOver ? (
         <div className="alley-run__menu" role="dialog" aria-label="일시정지">
           <p className="alley-run__menu-title">일시정지</p>
           <button type="button" className="alley-run__menu-resume" onClick={togglePause}>

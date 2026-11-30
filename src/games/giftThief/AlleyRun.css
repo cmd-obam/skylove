@@ -15,37 +15,96 @@
   touch-action: none;
 }
 
-.alley-run__hud {
+.alley-run__top {
   position: absolute;
-  top: 0.75rem;
-  left: 0.85rem;
-  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 0.25rem 0.55rem;
+  align-items: center;
+  padding: 0.4rem 0.55rem 0;
   pointer-events: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
+.alley-run__hearts {
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  color: #ff8d8d;
+}
+
+.alley-run__hearts .is-empty {
+  opacity: 0.28;
+}
+
+.alley-run__center {
+  text-align: center;
+  min-width: 0;
+}
+
 .alley-run__distance,
-.alley-run__coins {
+.alley-run__coins,
+.alley-run__fever,
+.alley-run__gauge {
   margin: 0;
   font-weight: 800;
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
 .alley-run__distance {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
 }
 
 .alley-run__coins {
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 
-.alley-run__pause {
+.alley-run__fever {
+  color: #ffe28a;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.alley-run__gauge {
+  position: relative;
+  width: min(11rem, 34vw);
+  height: 0.95rem;
+  margin: 0.15rem auto 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.alley-run__gauge span {
+  display: block;
+  height: 100%;
+  background: #f0c14a;
+}
+
+.alley-run__gauge em {
   position: absolute;
-  top: 0.7rem;
-  right: 0.7rem;
-  z-index: 3;
-  min-width: 5.5rem;
-  min-height: 2.75rem;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 0.68rem;
+  color: #17324d;
+}
+
+.alley-run__actions {
+  pointer-events: auto;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.alley-run__pause,
+.alley-run__home {
+  min-height: 2.15rem;
+  padding: 0 0.6rem;
   border: 1px solid rgba(255, 255, 255, 0.7);
   background: rgba(12, 28, 46, 0.45);
   color: inherit;
@@ -53,6 +112,14 @@
   font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.alley-run__pause {
+  min-width: 5.1rem;
+}
+
+.alley-run__home {
+  min-width: 3rem;
 }
 
 .alley-run__controls {

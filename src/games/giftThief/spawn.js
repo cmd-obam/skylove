@@ -1,3 +1,4 @@
+import { coinTrail } from './coins.js'
 import { ALLEY_CONFIG } from './config.js'
 
 export function requiredGap(lastType, nextType, config = ALLEY_CONFIG) {
@@ -76,26 +77,6 @@ export function createCoin(x, y, id, config = ALLEY_CONFIG) {
   }
 }
 
-function coinsBetween(fromX, toX, world, config) {
-  const spanStart = fromX + 0.6
-  const spanEnd = toX - 0.9
-  if (spanEnd - spanStart < 2.2) {
-    return []
-  }
-
-  const count = 1 + Math.floor(world.rng() * 3)
-  const coins = []
-
-  for (let index = 0; index < count; index += 1) {
-    const t = (index + 1) / (count + 1)
-    const height = config.coinHeights[Math.floor(world.rng() * config.coinHeights.length)]
-    world.nextId += 1
-    coins.push(createCoin(spanStart + (spanEnd - spanStart) * t, height, world.nextId, config))
-  }
-
-  return coins
-}
-
 /** Fill the track ahead of the runner. Spacing uses the last spawned edge, not live objects. */
 export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
   let guard = 0
@@ -114,9 +95,15 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
     const x = world.tailX + gap
     world.nextId += 1
     const obstacle = createObstacle(choice.type, x, world.nextId, config)
-    const coins = coinsBetween(world.tailX, x, world, config)
+    const trail = coinTrail(obstacle, config, { minX: world.tailX })
+    for (const point of trail.coins) {
+      world.nextId += 1
+      world.coinItems.push({
+        ...createCoin(point.x, point.y, world.nextId, config),
+        pattern: point.pattern,
+      })
+    }
     world.obstacles.push(obstacle)
-    world.coinItems.push(...coins)
     world.tailX = x + obstacle.w
     world.lastType = choice.type
   }

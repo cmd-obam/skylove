@@ -1,12 +1,12 @@
 /**
  * Stage 1 alley, in meters and seconds.
- * Jump heights are independent so the first hop and the double hop can be tuned apart.
- * `coins` is reserved for a later fever; reaching 30 does not start one in this stage.
+ * Jump heights stay independent of run speed.
+ * Coin trails follow these jump values; fever starts at FEVER_COIN_GOAL.
  */
 export const FEVER_COIN_GOAL = 30
 
 export const ALLEY_CONFIG = {
-  speed: 10,
+  speed: 6,
   gravity: 22,
   firstJumpHeight: 1.2,
   secondJumpHeight: 0.85,
@@ -14,14 +14,25 @@ export const ALLEY_CONFIG = {
   runBox: { w: 0.46, h: 1.5 },
   slideBox: { w: 0.78, h: 0.52 },
   maxDt: 0.05,
-  lookahead: 28,
-  firstObstacleAt: 14,
-  minGap: 8,
-  tallGap: 11,
-  mixedGap: 9.5,
-  gapJitter: 3.2,
+  lookahead: 42,
+  firstObstacleAt: 16,
+  minGap: 12,
+  tallGap: 17,
+  mixedGap: 14.5,
+  gapJitter: 2.2,
   hitFlash: 0.4,
   groundInset: 0.04,
+  hearts: 3,
+  feverDuration: 10,
+  coinSpacing: 0.7,
+  coinApproach: 2.8,
+  coinLanding: 1.4,
+  coinLift: 0.5,
+  slideCoinY: 0.08,
+  slideLead: 2.8,
+  slideTail: 1.4,
+  slideRise: 2.1,
+  runCoinY: 0.5,
   obstacles: {
     trash: { kind: 'ground', w: 0.62, h: 0.7, y: 0 },
     recycling: { kind: 'ground', w: 0.78, h: 0.98, y: 0 },
@@ -29,7 +40,6 @@ export const ALLEY_CONFIG = {
     wire: { kind: 'overhead', w: 1.55, h: 6, y: 1.05 },
   },
   coin: { w: 0.32, h: 0.32 },
-  coinHeights: [0.42, 1.62, 2.9],
 }
 
 export function jumpSpeed(height, gravity = ALLEY_CONFIG.gravity) {

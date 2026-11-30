@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ALLEY_CONFIG, jumpSpeed, pixelsPerMeter } from '../src/games/giftThief/config.js'
+import { coinTrail, sampleJump, wantsDoubleJump } from '../src/games/giftThief/coins.js'
+import { ALLEY_CONFIG, FEVER_COIN_GOAL, jumpSpeed, pixelsPerMeter } from '../src/games/giftThief/config.js'
 import { applyKey, applyPointer } from '../src/games/giftThief/input.js'
 import {
   boxesOverlap,
   characterBox,
   createWorld,
   obstacleHitbox,
+  resolveHazard,
   stepWorld,
 } from '../src/games/giftThief/physics.js'
 import { createObstacle, isSpawnAllowed, spawnAhead } from '../src/games/giftThief/spawn.js'
@@ -36,20 +38,42 @@ function run(world, input, dt, steps) {
   return next
 }
 
-test('자동 달리기는 초당 10m이고 일시정지 중에는 멈추며 피버는 시작하지 않는다', () => {
+test('자동 달리기는 초당 6m이고 일시정지 중에는 멈추며 점프 높이는 속도와 분리된다', () => {
+  assert.equal(ALLEY_CONFIG.speed, 6)
+  assert.equal(ALLEY_CONFIG.gravity, 22)
+  assert.equal(ALLEY_CONFIG.firstJumpHeight, 1.2)
+  assert.equal(ALLEY_CONFIG.secondJumpHeight, 0.85)
+  assert.ok(ALLEY_CONFIG.minGap / ALLEY_CONFIG.speed >= 2)
+
   const started = quietWorld()
   const moved = run(started, empty, 0.05, 20)
-  assert.ok(Math.abs(moved.distance - 10) < 0.001)
+  assert.ok(Math.abs(moved.distance - 6) < 0.001)
   const paused = stepWorld(moved, { ...empty, paused: true }, 0.05)
   assert.equal(paused.distance, moved.distance)
   assert.equal(paused.elapsed, moved.elapsed)
 
-  let rich = quietWorld()
-  rich.coins = ALLEY_CONFIG.coin ? 29 : 29
-  rich.coinItems = [{ id: 1, type: 'coin', x: 2.2, y: 0.4, w: 0.32, h: 0.32, collected: false }]
-  rich = stepWorld(rich, empty, 0.016)
-  assert.equal(rich.coins, 30)
-  assert.equal(rich.feverActive, false)
+  function peak(speed) {
+    const config = { ...ALLEY_CONFIG, speed }
+    let world = stepWorld(quietWorld(), jump, 1 / 60, config)
+    let best = world.y
+    let guard = 0
+    while (!world.onGround && guard < 400) {
+      world = stepWorld(world, empty, 1 / 60, config)
+      if (world.y > best) best = world.y
+      guard += 1
+    }
+    return best
+  }
+
+  assert.ok(Math.abs(peak(6) - peak(10)) < 1e-9)
+})
+
+test('PC와 모바일은 같은 경과 시간에 같은 거리를 이동한다', () => {
+  const dt = 1 / 60
+  const desktop = run(quietWorld(), empty, dt, 180)
+  const mobile = run(quietWorld(), empty, dt, 180)
+  assert.equal(desktop.distance, mobile.distance)
+  assert.ok(Math.abs(desktop.distance - 18) < 0.001)
 })
 
 test('1단 점프와 2단 점프 높이는 따로 두고, 공중 어디서든 한 번만 추가 점프한다', () => {
@@ -264,4 +288,249 @@ test('세로로 긴 화면에서도 주자는 왼쪽 구간에 남는다', () =>
   const ppm = pixelsPerMeter(800, 1200)
   assert.ok(ALLEY_CONFIG.characterLead * ppm < 800 * 0.25)
   assert.ok(ALLEY_CONFIG.runBox.h * ppm < 1200 * 0.4)
+})
+
+function coinItem(point, id) {
+  return {
+    id,
+    type: 'coin',
+    x: point.x,
+    y: point.y,
+    w: ALLEY_CONFIG.coin.w,
+    h: ALLEY_CONFIG.coin.h,
+    collected: false,
+    pattern: point.pattern,
+  }
+}
+
+function playTrail(type, { doubleJump = false, slideMode = false, dt = 1 / 60 } = {}) {
+  const obstacle = createObstacle(type, 40, 1)
+  const trail = coinTrail(obstacle, ALLEY_CONFIG)
+  const firstX = trail.coins[0]?.x ?? obstacle.x
+  let world = quietWorld({
+    distance: Math.max(0, firstX - ALLEY_CONFIG.characterLead - 0.8),
+    obstacles: [obstacle],
+    coinItems: trail.coins.map(coinItem),
+  })
+  let jumped = false
+  let doubled = false
+  let guard = 0
+  const end = Math.max(obstacle.x + obstacle.w + 6, trail.coins.at(-1)?.x ?? obstacle.x) + 1
+
+  while (world.distance < end && !world.gameOver && guard < 5000) {
+    guard += 1
+    let input = empty
+    if (slideMode) {
+      const pastWire = world.distance + ALLEY_CONFIG.characterLead > obstacle.x + obstacle.w + 0.2
+      input = pastWire ? empty : slide
+    } else if (
+      typeof trail.takeoffDistance === 'number' &&
+      !jumped &&
+      world.onGround &&
+      world.distance + ALLEY_CONFIG.speed * dt >= trail.takeoffDistance
+    ) {
+      input = jump
+      jumped = true
+    } else if (
+      doubleJump &&
+      !doubled &&
+      !world.onGround &&
+      wantsDoubleJump(world.vy, ALLEY_CONFIG.gravity, dt)
+    ) {
+      input = jump
+      doubled = true
+    }
+    world = stepWorld(world, input, dt)
+  }
+
+  return { world, trail, jumped, doubled }
+}
+
+test('동전 경로는 실제 점프 적분과 같은 궤적이고 장애물 밖에 일정 간격으로 놓인다', () => {
+  const dt = 1 / 60
+  let world = stepWorld(quietWorld(), jump, dt)
+  const air = sampleJump(ALLEY_CONFIG, { doubleJump: false, dt })
+  let index = 0
+  while (!world.onGround && index < air.length) {
+    assert.ok(Math.abs(world.y - air[index].y) < 1e-8)
+    assert.ok(Math.abs(world.distance - air[index].s) < 1e-8)
+    world = stepWorld(world, empty, dt)
+    index += 1
+  }
+  assert.ok(index > 10)
+
+  for (const type of ['trash', 'recycling', 'clothing', 'wire']) {
+    const obstacle = createObstacle(type, 40, 1)
+    const trail = coinTrail(obstacle, ALLEY_CONFIG)
+    assert.ok(trail.coins.length >= 6, type)
+    const hit = obstacleHitbox(obstacle)
+    for (const coin of trail.coins) {
+      assert.equal(boxesOverlap({ ...coin, w: ALLEY_CONFIG.coin.w, h: ALLEY_CONFIG.coin.h }, hit), false, type)
+    }
+    const gaps = []
+    for (let cursor = 1; cursor < trail.coins.length; cursor += 1) {
+      gaps.push(trail.coins[cursor].x - trail.coins[cursor - 1].x)
+    }
+    assert.ok(gaps.every((gap) => gap > ALLEY_CONFIG.coinSpacing * 0.9 && gap < ALLEY_CONFIG.coinSpacing * 2.05), type)
+  }
+})
+
+test('쓰레기통과 분리수거함 점프 경로의 동전을 연속으로 모은다', () => {
+  for (const type of ['trash', 'recycling']) {
+    const played = playTrail(type)
+    const ratio = played.world.coins / played.trail.coins.length
+    assert.equal(played.world.hits, 0, type)
+    assert.ok(ratio >= 0.85, `${type} ${played.world.coins}/${played.trail.coins.length}`)
+    const highest = played.trail.coins.reduce((best, coin) => (coin.y > best.y ? coin : best))
+    const missed = stepWorld(
+      quietWorld({
+        distance: highest.x - ALLEY_CONFIG.characterLead - 0.2,
+        coinItems: [coinItem(highest, 1)],
+      }),
+      empty,
+      0.05,
+    )
+    assert.equal(missed.coins, 0, type)
+  }
+})
+
+test('의류 수거함은 2단 점프 경로로 동전을 모으고 1단 점프는 그 일부를 놓친다', () => {
+  const doubled = playTrail('clothing', { doubleJump: true })
+  const single = playTrail('clothing', { doubleJump: false })
+  const ratio = doubled.world.coins / doubled.trail.coins.length
+  assert.equal(doubled.world.hits, 0)
+  assert.equal(doubled.doubled, true)
+  assert.ok(ratio >= 0.85, `${doubled.world.coins}/${doubled.trail.coins.length}`)
+  assert.ok(single.world.coins < doubled.world.coins)
+  assert.ok(doubled.trail.coins.some((coin) => coin.y > ALLEY_CONFIG.obstacles.trash.h + 0.8))
+})
+
+test('철조망 슬라이딩 경로의 낮은 동전을 연속으로 모은다', () => {
+  const slid = playTrail('wire', { slideMode: true })
+  const ratio = slid.world.coins / slid.trail.coins.length
+  assert.equal(slid.world.hits, 0)
+  assert.equal(slid.world.pose, 'run')
+  assert.ok(ratio >= 0.85, `${slid.world.coins}/${slid.trail.coins.length}`)
+  const under = slid.trail.coins.filter((coin) => coin.x >= 40 && coin.x <= 40 + ALLEY_CONFIG.obstacles.wire.w)
+  assert.ok(under.length >= 2)
+  assert.ok(under.every((coin) => coin.y < 0.2))
+
+  const running = playTrail('wire', { slideMode: false })
+  assert.ok(running.world.hits >= 1)
+})
+
+test('동전 30개에 피버가 10초 켜지고, 동안에는 게이지가 멈추며 끝나면 0이 된다', () => {
+  const coin = { id: 1, type: 'coin', x: 2.2, y: 0.4, w: 0.32, h: 0.32, collected: false }
+  const started = stepWorld(quietWorld({ feverCharge: FEVER_COIN_GOAL - 1, coinItems: [{ ...coin }] }), empty, 0.016)
+  assert.equal(started.coins, 1)
+  assert.equal(started.feverActive, true)
+  assert.equal(started.projectileImmune, true)
+  assert.equal(started.feverCharge, FEVER_COIN_GOAL)
+  assert.equal(started.feverTimeLeft, ALLEY_CONFIG.feverDuration)
+
+  const during = stepWorld(
+    quietWorld({
+      coins: 1,
+      feverActive: true,
+      projectileImmune: true,
+      feverCharge: FEVER_COIN_GOAL,
+      feverTimeLeft: 10,
+      coinItems: [{ ...coin, id: 2 }],
+    }),
+    empty,
+    0.016,
+  )
+  assert.equal(during.coins, 2)
+  assert.equal(during.feverCharge, FEVER_COIN_GOAL)
+  assert.equal(during.feverActive, true)
+
+  let ticking = quietWorld({
+    feverActive: true,
+    projectileImmune: true,
+    feverCharge: FEVER_COIN_GOAL,
+    feverTimeLeft: 10,
+    coins: 2,
+  })
+  ticking = run(ticking, empty, 0.05, 180)
+  assert.equal(ticking.feverActive, true)
+  assert.ok(ticking.feverTimeLeft < 1.05 && ticking.feverTimeLeft > 0.9)
+  const frozen = stepWorld(ticking, { ...empty, paused: true }, 0.05)
+  assert.equal(frozen.feverTimeLeft, ticking.feverTimeLeft)
+  ticking = run(ticking, empty, 0.05, 20)
+  assert.equal(ticking.feverActive, false)
+  assert.equal(ticking.projectileImmune, false)
+  assert.equal(ticking.feverCharge, 0)
+  assert.equal(ticking.feverTimeLeft, 0)
+  assert.equal(ticking.coins, 2)
+
+  const again = stepWorld(
+    quietWorld({ feverCharge: FEVER_COIN_GOAL - 1, coins: 2, coinItems: [{ ...coin, id: 3 }] }),
+    empty,
+    0.016,
+  )
+  assert.equal(again.feverActive, true)
+  assert.equal(again.coins, 3)
+})
+
+test('피버는 투사체 피해만 막고 낭떠러지와 일반 장애물은 그대로다', () => {
+  const shielded = resolveHazard(
+    { hearts: 3, gameOver: false, gameOverReason: '', projectileImmune: true, feverActive: false },
+    { kind: 'projectile' },
+  )
+  assert.equal(shielded.hearts, 3)
+  assert.equal(shielded.gameOver, false)
+
+  const projectile = {
+    id: 1,
+    type: 'snowball',
+    kind: 'projectile',
+    x: ALLEY_CONFIG.characterLead,
+    y: 0.4,
+    w: 0.3,
+    h: 0.3,
+    struck: false,
+  }
+  const safe = stepWorld(
+    quietWorld({ feverActive: true, projectileImmune: true, hearts: 3, obstacles: [{ ...projectile }] }),
+    empty,
+    0.016,
+  )
+  assert.equal(safe.hearts, 3)
+  assert.equal(safe.gameOver, false)
+  assert.equal(safe.hits, 0)
+
+  const hurt = stepWorld(quietWorld({ hearts: 3, obstacles: [{ ...projectile, struck: false }] }), empty, 0.016)
+  assert.equal(hurt.hearts, 2)
+  assert.equal(hurt.gameOver, false)
+
+  const pit = {
+    id: 2,
+    type: 'pit',
+    kind: 'pit',
+    x: ALLEY_CONFIG.characterLead,
+    y: 0,
+    w: 1.2,
+    h: 0.4,
+    struck: false,
+  }
+  const fell = stepWorld(
+    quietWorld({ feverActive: true, projectileImmune: true, hearts: 3, obstacles: [pit] }),
+    empty,
+    0.016,
+  )
+  assert.equal(fell.gameOver, true)
+  assert.equal(fell.gameOverReason, 'pit')
+  assert.equal(fell.hearts, 3)
+  const stayed = stepWorld(fell, empty, 0.2)
+  assert.equal(stayed.distance, fell.distance)
+
+  const trash = createObstacle('trash', ALLEY_CONFIG.characterLead, 9)
+  const bumped = stepWorld(
+    quietWorld({ feverActive: true, projectileImmune: true, hearts: 3, obstacles: [trash] }),
+    empty,
+    0.016,
+  )
+  assert.ok(bumped.hits >= 1)
+  assert.equal(bumped.hearts, 3)
+  assert.equal(bumped.gameOver, false)
 })
