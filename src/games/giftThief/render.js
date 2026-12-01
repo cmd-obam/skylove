@@ -12,6 +12,7 @@ import jump2Url from './jump2.png'
 import petUrl from './pet.png'
 import canUrl from './can.png'
 import clothingUrl from './Clothing.png'
+import slidingUrl from './Sliding.png'
 import footrestUrl from './Footrest.png'
 import footrest2Url from './Footrest2.png'
 
@@ -30,6 +31,7 @@ const jump2Sprite = loadSprite(jump2Url)
 const petSprite = loadSprite(petUrl)
 const canSprite = loadSprite(canUrl)
 const clothingSprite = loadSprite(clothingUrl)
+const slideSprite = loadSprite(slidingUrl)
 const footrestSprite = loadSprite(footrestUrl)
 const footrest2Sprite = loadSprite(footrest2Url)
 
@@ -66,10 +68,25 @@ const DOUBLE_JUMP_FRAME = 0.06
 const PET_CROP = { x: 227, y: 101, w: 865, h: 999 }
 const CAN_CROP = { x: 226, y: 96, w: 862, h: 1011 }
 const CLOTHING_CROP = { x: 218, y: 84, w: 867, h: 993 }
+const SLIDE_FRAMES = [
+  { x: 12, y: 183, w: 331, h: 342 },
+  { x: 356, y: 183, w: 313, h: 342 },
+  { x: 708, y: 183, w: 345, h: 342 },
+  { x: 1080, y: 183, w: 374, h: 342 },
+  { x: 1480, y: 183, w: 321, h: 342 },
+  { x: 1826, y: 183, w: 331, h: 342 },
+]
+const SLIDE_ENTER = [0, 1]
+const SLIDE_HOLD = [2, 3, 4]
+const SLIDE_EXIT_FRAME = 5
+const SLIDE_FRAME_TIME = 0.07
 const FOOTREST_CROP = { x: 118, y: 251, w: 1538, h: 496 }
 const FOOTREST2_CROP = { x: 155, y: 260, w: 1463, h: 470 }
 
 let doubleJumpStarted = null
+let slideAnimStarted = null
+let slideExitStarted = null
+let slideWasActive = false
 
 const coinSprite = new Image()
 coinSprite.decoding = 'async'
@@ -260,9 +277,46 @@ function drawCoin(ctx, coin, distance, view, time) {
   ctx.restore()
 }
 
-function santaFrame(world) {
-  if (world.pose === 'slide') {
+function slideSantaFrame(world) {
+  if (!spriteReady(slideSprite)) {
     return null
+  }
+  if (world.pose === 'slide') {
+    slideWasActive = true
+    slideExitStarted = null
+    if (slideAnimStarted == null || world.elapsed < slideAnimStarted) {
+      slideAnimStarted = world.elapsed
+    }
+    const elapsed = world.elapsed - slideAnimStarted
+    const enterEnd = SLIDE_ENTER.length * SLIDE_FRAME_TIME
+    let frameIndex
+    if (elapsed < enterEnd) {
+      frameIndex = SLIDE_ENTER[Math.min(SLIDE_ENTER.length - 1, Math.floor(elapsed / SLIDE_FRAME_TIME))]
+    } else {
+      const holdElapsed = elapsed - enterEnd
+      frameIndex = SLIDE_HOLD[Math.floor(holdElapsed / SLIDE_FRAME_TIME) % SLIDE_HOLD.length]
+    }
+    return { image: slideSprite, crop: SLIDE_FRAMES[frameIndex] }
+  }
+  if (slideWasActive) {
+    if (slideExitStarted == null || world.elapsed < slideExitStarted) {
+      slideExitStarted = world.elapsed
+    }
+    const exitElapsed = world.elapsed - slideExitStarted
+    if (exitElapsed < SLIDE_FRAME_TIME) {
+      return { image: slideSprite, crop: SLIDE_FRAMES[SLIDE_EXIT_FRAME] }
+    }
+    slideWasActive = false
+    slideAnimStarted = null
+    slideExitStarted = null
+  }
+  return null
+}
+
+function santaFrame(world) {
+  const sliding = slideSantaFrame(world)
+  if (sliding) {
+    return sliding
   }
   if (world.pose !== 'double') {
     doubleJumpStarted = null
