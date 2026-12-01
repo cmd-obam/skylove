@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AlleyRun from '@/games/giftThief/AlleyRun'
+import mainScreenUrl from '@/games/giftThief/Main Screen.png'
 import {
   PAUSE_MESSAGE,
   ROTATE_MESSAGE,
@@ -354,15 +355,17 @@ function GiftThiefTest() {
       >
         {phase === 'ready' ? (
           <div className="gt-ready">
-            <p className="gt-ready__label">{handheld ? '세로 화면' : '가로 테스트 영역'}</p>
-            <button type="button" className="gt-button gt-button--primary" onClick={handleStart}>
-              게임 시작
-            </button>
-            <p className="gt-ready__hint">
-              {handheld
-                ? '시작을 누르면 전체 화면으로 전환됩니다. 아래 버튼으로 점프와 슬라이딩을 합니다.'
-                : '위 방향키 또는 Space로 점프, 아래 방향키로 슬라이딩, Esc로 일시정지합니다.'}
-            </p>
+            <img className="gt-ready__art" src={mainScreenUrl} alt="선물도둑 잡기" />
+            <div className="gt-ready__actions">
+              <button type="button" className="gt-start" onClick={handleStart}>
+                게임 시작
+              </button>
+              <p className="gt-ready__hint">
+                {handheld
+                  ? '시작을 누르면 전체 화면으로 전환됩니다.'
+                  : '위 방향키 또는 Space로 점프, 아래 방향키로 슬라이딩, Esc로 일시정지합니다.'}
+              </p>
+            </div>
           </div>
         ) : null}
 

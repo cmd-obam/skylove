@@ -68,8 +68,8 @@
     linear-gradient(#d7ecff 0%, #f4faff 58%, #e7f6ea 58%, #d7eedb 100%);
 }
 
-.gt-stage--handheld {
-  min-height: 11rem;
+.gt-stage--handheld:not(.gt-stage--session) {
+  aspect-ratio: 16 / 9;
 }
 
 .gt-stage--session,
@@ -140,7 +140,69 @@ body.gt-game-active .gt-stage--session {
   background: rgba(8, 20, 36, 0.94);
 }
 
-.gt-ready,
+.gt-ready {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+
+.gt-ready__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.gt-ready__actions {
+  position: absolute;
+  left: 50%;
+  bottom: 6.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: min(88%, 28rem);
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.gt-start {
+  min-width: 11.5rem;
+  min-height: 3.1rem;
+  padding: 0.7rem 1.8rem;
+  border: 3px solid #ffe7a3;
+  border-radius: 14px;
+  background:
+    linear-gradient(#f0b15a 0%, #d4842d 42%, #a85a1c 100%);
+  box-shadow:
+    0 4px 0 #6a3412,
+    0 8px 16px rgba(48, 22, 8, 0.35),
+    inset 0 1px 0 rgba(255, 244, 214, 0.75);
+  color: #fff8e8;
+  font: inherit;
+  font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 0 #7a3d12;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.gt-start:hover,
+.gt-start:focus-visible {
+  background: linear-gradient(#ffc56d 0%, #e09234 42%, #b86420 100%);
+}
+
+.gt-start:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #6a3412,
+    0 4px 10px rgba(48, 22, 8, 0.28),
+    inset 0 1px 0 rgba(255, 244, 214, 0.75);
+}
+
 .gt-gate,
 .gt-test {
   display: flex;
@@ -160,7 +222,16 @@ body.gt-game-active .gt-stage--session {
   letter-spacing: 0.08em;
 }
 
-.gt-ready__hint,
+.gt-ready__hint {
+  margin: 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(42, 24, 12, 0.55);
+  color: #fff6e4;
+  font-size: clamp(0.72rem, 1.6vw, 0.9rem);
+  line-height: 1.45;
+}
+
 .gt-gate__note,
 .gt-test__copy,
 .gt-test__fallback {
