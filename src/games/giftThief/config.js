@@ -73,7 +73,10 @@ export const ALLEY_CONFIG = {
         [0.29, 0.71, 0.78],
       ],
     },
-    wire: { kind: 'overhead', w: 1.55, h: 6, y: 0.5 },
+    // Only slide-under structure. Bar bottom is y; posts still meet the ground.
+    // Crawl hold frames put the pom-pom at 0.553m, so 0.60m clears the tip
+    // and stays under the standing hit box (0.6375m).
+    wire: { kind: 'overhead', w: 1.55, h: 6, y: 0.6 },
   },
   coin: { w: 0.32, h: 0.32 },
 }

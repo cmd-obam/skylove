@@ -505,6 +505,11 @@ test('철조망은 달리면 닿고 슬라이딩하면 머리 아래로 통과�
   assert.ok(running.hits >= 1)
   assert.ok(ALLEY_CONFIG.slideBox.h < ALLEY_CONFIG.obstacles.wire.y)
   assert.ok(ALLEY_CONFIG.runBox.h > ALLEY_CONFIG.obstacles.wire.y)
+  // Tallest crawl hold frame (Sliding.png pom-pom) is 0.553m. The bar clears it
+  // without rising past a standing runner.
+  const crawlHatM = 256 * (SPRITE_BODY_M / 342)
+  assert.ok(ALLEY_CONFIG.obstacles.wire.y > crawlHatM + 0.03)
+  assert.ok(ALLEY_CONFIG.obstacles.wire.y < ALLEY_CONFIG.runBox.h)
 
   const sliding = stepWorld(quietWorld({ obstacles: [{ ...wire }] }), slide, 0.016)
   assert.equal(sliding.hits, 0)
