@@ -41,8 +41,8 @@ function run(world, input, dt, steps) {
   return next
 }
 
-test('자동 달리기는 초당 4.8m이고 일시정지 중에는 멈추며 점프 높이는 속도와 분리된다', () => {
-  assert.equal(ALLEY_CONFIG.speed, 4.8)
+test('자동 달리기는 초당 2.4m이고 일시정지 중에는 멈추며 점프 높이는 속도와 분리된다', () => {
+  assert.equal(ALLEY_CONFIG.speed, 2.4)
   assert.equal(ALLEY_CONFIG.gravity, 22)
   assert.equal(ALLEY_CONFIG.firstJumpHeight, 0.75)
   assert.equal(ALLEY_CONFIG.secondJumpHeight, 1.05)
@@ -50,7 +50,7 @@ test('자동 달리기는 초당 4.8m이고 일시정지 중에는 멈추며 점
 
   const started = quietWorld()
   const moved = run(started, empty, 0.05, 20)
-  assert.ok(Math.abs(moved.distance - 4.8) < 0.001)
+  assert.ok(Math.abs(moved.distance - 2.4) < 0.001)
   const paused = stepWorld(moved, { ...empty, paused: true }, 0.05)
   assert.equal(paused.distance, moved.distance)
   assert.equal(paused.elapsed, moved.elapsed)
@@ -76,7 +76,7 @@ test('PC와 모바일은 같은 경과 시간에 같은 거리를 이동한다',
   const desktop = run(quietWorld(), empty, dt, 180)
   const mobile = run(quietWorld(), empty, dt, 180)
   assert.equal(desktop.distance, mobile.distance)
-  assert.ok(Math.abs(desktop.distance - 14.4) < 0.001)
+  assert.ok(Math.abs(desktop.distance - 7.2) < 0.001)
 })
 
 test('1단 점프는 0.75이고 최고점의 2단 점프는 지면에서 1.8까지 올라간다', () => {
@@ -180,6 +180,56 @@ test('착지하면 점프 횟수가 초기화되고 다시 점프할 수 있다'
   assert.equal(world.pose, 'jump')
 })
 
+test('슬라이딩 중 키보드와 터치 점프는 버려지고 끝난 직후 자동으로 뛰지 않는다', () => {
+  const dt = 1 / 60
+  const sliding = stepWorld(quietWorld(), slide, dt)
+  assert.equal(sliding.pose, 'slide')
+  const held = { jumpPressed: true, slideHeld: true, paused: false }
+
+  for (const input of [
+    held,
+    applyKey(held, ' ', true, false),
+    applyKey(held, 'ArrowUp', true, false),
+    applyPointer(held, 'jump', true),
+  ]) {
+    const blocked = stepWorld(sliding, input, dt)
+    assert.equal(blocked.pose, 'slide')
+    assert.equal(blocked.onGround, true)
+    assert.equal(blocked.y, 0)
+    assert.equal(blocked.vy, 0)
+    assert.equal(blocked.doubleJumpUsed, false)
+  }
+
+  const released = stepWorld(sliding, { ...jump, slideHeld: false }, dt)
+  assert.equal(released.pose, 'run')
+  assert.equal(released.onGround, true)
+  assert.equal(released.y, 0)
+  assert.equal(released.vy, 0)
+  assert.equal(released.doubleJumpUsed, false)
+
+  const hopped = stepWorld(released, jump, dt)
+  assert.equal(hopped.pose, 'jump')
+  assert.equal(hopped.onGround, false)
+  assert.ok(hopped.vy > 0)
+
+  let aerial = stepWorld(quietWorld(), jump, dt)
+  aerial = stepWorld(aerial, slide, dt)
+  assert.equal(aerial.pose, 'slide')
+  assert.equal(aerial.onGround, false)
+  const before = aerial.vy
+  aerial = stepWorld(aerial, held, dt)
+  assert.equal(aerial.pose, 'slide')
+  assert.equal(aerial.doubleJumpUsed, false)
+  assert.equal(aerial.onGround, false)
+  assert.ok(Math.abs(before - aerial.vy - ALLEY_CONFIG.gravity * dt) < 1e-9)
+
+  let doubled = stepWorld(aerial, empty, dt)
+  assert.equal(doubled.pose, 'jump')
+  doubled = stepWorld(doubled, jump, dt)
+  assert.equal(doubled.pose, 'double')
+  assert.equal(doubled.doubleJumpUsed, true)
+})
+
 test('슬라이딩은 누르는 동안 낮은 충돌 박스를 유지하고 놓으면 달리기로 돌아온다', () => {
   let world = stepWorld(quietWorld(), slide, 0.1)
   assert.equal(world.pose, 'slide')
@@ -218,7 +268,7 @@ test('2단 점프 후에도 공중 슬라이딩이 충돌 박스를 낮추고, �
   assert.ok(Math.abs(before - world.vy - ALLEY_CONFIG.gravity * dt) < 0.02)
 })
 
-test('쓰레기통과 분리수거함은 점프로 넘고, 의류 수거함은 더 높은 점프가 필요하다', () => {
+test('2.4m/s에서는 점프 높이가 충분해도 수평 거리가 짧아 수거함에 닿는다', () => {
   const dt = 1 / 60
   const lead = ALLEY_CONFIG.characterLead
 
@@ -269,13 +319,14 @@ test('쓰레기통과 분리수거함은 점프로 넘고, 의류 수거함은 �
   const clothingSingle = passByJump('clothing', false)
   const clothingDouble = passByJump('clothing', true)
 
-  assert.equal(trash.hit, false)
+  assert.equal(trash.hit, true)
   assert.ok(trash.peak > trash.height)
-  assert.equal(recycling.hit, false)
+  assert.equal(recycling.hit, true)
   assert.ok(recycling.peak > recycling.height)
   assert.equal(clothingSingle.hit, true)
   assert.ok(clothingSingle.peak < clothingSingle.height)
-  assert.equal(clothingDouble.hit, false)
+  assert.equal(clothingDouble.hit, true)
+  assert.ok(clothingDouble.peak > clothingSingle.peak)
 })
 
 test('철조망은 달리면 닿고 슬라이딩하면 머리 아래로 통과한다', () => {
@@ -561,12 +612,12 @@ test('동전 경로는 실제 점프 적분과 같은 궤적이고 장애물 밖
   }
 })
 
-test('쓰레기통과 분리수거함 점프 경로의 동전을 연속으로 모은다', () => {
+test('2.4m/s 1단 점프 경로는 쓰레기통과 분리수거함에 닿고, 높은 동전은 달리기로 집히지 않는다', () => {
   for (const type of ['trash', 'recycling']) {
     const played = playTrail(type)
-    const ratio = played.world.coins / played.trail.coins.length
-    assert.equal(played.world.hits, 0, type)
-    assert.ok(ratio >= 0.85, `${type} ${played.world.coins}/${played.trail.coins.length}`)
+    assert.equal(played.jumped, true, type)
+    assert.ok(played.world.hits >= 1, type)
+    assert.ok(played.trail.coins.length >= 6, type)
     const highest = played.trail.coins.reduce((best, coin) => (coin.y > best.y ? coin : best))
     const missed = stepWorld(
       quietWorld({
@@ -580,14 +631,13 @@ test('쓰레기통과 분리수거함 점프 경로의 동전을 연속으로 �
   }
 })
 
-test('의류 수거함은 2단 점프 경로로 동전을 모으고 1단 점프는 그 일부를 놓친다', () => {
+test('의류 수거함은 2단 점프 궤적보다 넓어 그대로 두면 부딪힌다', () => {
   const doubled = playTrail('clothing', { doubleJump: true })
   const single = playTrail('clothing', { doubleJump: false })
-  const ratio = doubled.world.coins / doubled.trail.coins.length
-  assert.equal(doubled.world.hits, 0)
   assert.equal(doubled.doubled, true)
-  assert.ok(ratio >= 0.85, `${doubled.world.coins}/${doubled.trail.coins.length}`)
-  assert.ok(single.world.coins < doubled.world.coins)
+  assert.equal(single.doubled, false)
+  assert.ok(doubled.world.hits >= 1)
+  assert.ok(single.world.hits >= 1)
   assert.ok(doubled.trail.coins.some((coin) => coin.y > ALLEY_CONFIG.obstacles.trash.h + 0.8))
 })
 
@@ -790,9 +840,37 @@ test('달리기와 점프와 슬라이딩은 같은 옷 색을 쓴다', () => {
   }
 })
 
-test('피버는 이동 속도를 배율만큼 올리고 끝나면 4.8m/s로 돌아오며 타이머는 실제 시간이다', () => {
-  assert.equal(runSpeed(ALLEY_CONFIG, false), 4.8)
-  assert.equal(runSpeed(ALLEY_CONFIG, true), 4.8 * ALLEY_CONFIG.feverSpeedMultiplier)
+test('장애물과 동전은 월드 좌표에 고정되고 같은 달리기 속도로 다가온다', () => {
+  const obstacle = createObstacle('wire', 10, 1)
+  const coin = { id: 9, type: 'coin', x: 8, y: 0.4, w: 0.32, h: 0.32, collected: false }
+  const before = quietWorld({ obstacles: [obstacle], coinItems: [{ ...coin }], distance: 0 })
+  const after = run(before, empty, 0.05, 10)
+  assert.ok(Math.abs(after.distance - 1.2) < 0.001)
+  assert.equal(after.obstacles[0].x, 10)
+  assert.equal(after.coinItems[0].x, 8)
+
+  const fever = run(
+    quietWorld({
+      obstacles: [createObstacle('wire', 10, 2)],
+      coinItems: [{ ...coin, id: 10 }],
+      feverActive: true,
+      feverTimeLeft: 10,
+      distance: 0,
+    }),
+    empty,
+    0.05,
+    10,
+  )
+  assert.ok(Math.abs(fever.distance - 1.92) < 0.001)
+  assert.equal(fever.obstacles[0].x, 10)
+  assert.equal(fever.coinItems[0].x, 8)
+})
+
+test('피버는 이동 속도를 배율만큼 올리고 끝나면 2.4m/s로 돌아오며 타이머는 실제 시간이다', () => {
+  assert.equal(runSpeed(ALLEY_CONFIG, false), 2.4)
+  assert.equal(runSpeed(ALLEY_CONFIG, true), 2.4 * ALLEY_CONFIG.feverSpeedMultiplier)
+  assert.equal(ALLEY_CONFIG.feverSpeedMultiplier, 1.6)
+  assert.ok(Math.abs(runSpeed(ALLEY_CONFIG, true) - 3.84) < 1e-9)
 
   let fever = quietWorld({
     feverActive: true,
@@ -801,7 +879,7 @@ test('피버는 이동 속도를 배율만큼 올리고 끝나면 4.8m/s로 돌�
     feverTimeLeft: 10,
   })
   fever = run(fever, empty, 0.05, 20)
-  assert.ok(Math.abs(fever.distance - 4.8 * ALLEY_CONFIG.feverSpeedMultiplier) < 0.001)
+  assert.ok(Math.abs(fever.distance - 2.4 * ALLEY_CONFIG.feverSpeedMultiplier) < 0.001)
   assert.equal(fever.feverActive, true)
   assert.ok(Math.abs(fever.feverTimeLeft - 9) < 0.001)
 
@@ -810,7 +888,7 @@ test('피버는 이동 속도를 배율만큼 올리고 끝나면 4.8m/s로 돌�
   assert.equal(fever.feverTimeLeft, 0)
   const endedAt = fever.distance
   const slowed = run(fever, empty, 0.05, 20)
-  assert.ok(Math.abs(slowed.distance - endedAt - 4.8) < 0.001)
+  assert.ok(Math.abs(slowed.distance - endedAt - 2.4) < 0.001)
 })
 
 test('장애물 충돌은 하트 1개만 깎고 무적 뒤에는 다시 깎이며 3개면 게임 오버다', () => {

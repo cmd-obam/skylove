@@ -6,7 +6,7 @@
 export const FEVER_COIN_GOAL = 30
 
 export const ALLEY_CONFIG = {
-  speed: 4.8,
+  speed: 2.4,
   gravity: 22,
   firstJumpHeight: 0.75,
   secondJumpHeight: 1.05,

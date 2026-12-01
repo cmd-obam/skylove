@@ -167,6 +167,7 @@ function crossedPlatform(state, y0, config) {
  * Jump, slide, and run for one frame.
  * A second jump replaces vertical speed, so the extra rise is measured from the current height.
  * Slide lowers the hit box in the air as well as on the ground.
+ * A slide pose swallows jump input, so it cannot start a hop or stay queued for the landing.
  */
 export function stepKinematics(state, input, dt, config = ALLEY_CONFIG, speed = config.speed) {
   const safeDt = Math.min(config.maxDt, dt)
@@ -174,7 +175,8 @@ export function stepKinematics(state, input, dt, config = ALLEY_CONFIG, speed = 
     return state
   }
 
-  const jumpPressed = Boolean(input?.jumpPressed)
+  const sliding = state.pose === 'slide'
+  const jumpPressed = Boolean(input?.jumpPressed) && !sliding
   const slideHeld = Boolean(input?.slideHeld)
   const support = groundSupport(state, config)
   if (state.onGround && state.y > support + 0.03) {
