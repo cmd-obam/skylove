@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { coinTrail, pairCoinTrail, sampleJump, wantsDoubleJump } from '../src/games/giftThief/coins.js'
 import { DOUBLE_JUMP_FRAME, DOUBLE_JUMP_ORDER, doubleJumpFrame } from '../src/games/giftThief/doubleJumpAnim.js'
-import { ALLEY_CONFIG, FEVER_COIN_GOAL, RUNNER_COLORS, jumpSpeed, pixelsPerMeter, runSpeed, runnerCoat } from '../src/games/giftThief/config.js'
+import { ALLEY_CONFIG, CAUTION_SLIP, FEVER_COIN_GOAL, RUNNER_COLORS, cautionSlipBox, jumpSpeed, pixelsPerMeter, runSpeed, runnerCoat } from '../src/games/giftThief/config.js'
 import { SPRITE_BODY_M, drawnBodyHeight } from '../src/games/giftThief/spriteScale.js'
 import { applyKey, applyPointer } from '../src/games/giftThief/input.js'
 import {
@@ -510,6 +510,10 @@ test('철조망은 달리면 닿고 슬라이딩하면 머리 아래로 통과�
   const crawlHatM = 256 * (SPRITE_BODY_M / 342)
   assert.ok(ALLEY_CONFIG.obstacles.wire.y > crawlHatM + 0.03)
   assert.ok(ALLEY_CONFIG.obstacles.wire.y < ALLEY_CONFIG.runBox.h)
+  const caution = cautionSlipBox(ALLEY_CONFIG.obstacles.wire.y)
+  assert.equal(ALLEY_CONFIG.obstacles.wire.w, caution.w)
+  const bar = caution.h * (CAUTION_SLIP.openingPx / CAUTION_SLIP.crop.h)
+  assert.ok(Math.abs(bar - ALLEY_CONFIG.obstacles.wire.y) < 1e-9)
 
   const sliding = stepWorld(quietWorld({ obstacles: [{ ...wire }] }), slide, 0.016)
   assert.equal(sliding.hits, 0)

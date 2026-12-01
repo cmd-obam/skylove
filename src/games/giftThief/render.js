@@ -1,4 +1,4 @@
-import { ALLEY_CONFIG, RUNNER_COLORS, pixelsPerMeter, runnerCoat } from './config.js'
+import { ALLEY_CONFIG, CAUTION_SLIP, RUNNER_COLORS, pixelsPerMeter, runnerCoat } from './config.js'
 import { characterBox } from './physics.js'
 import { doubleJumpFrame } from './doubleJumpAnim.js'
 import { FOOTREST_LAYOUT, platformSpriteBox } from './platforms.js'
@@ -18,6 +18,7 @@ import clothingUrl from './Clothing.png'
 import slidingUrl from './Sliding.png'
 import footrestUrl from './Footrest.png'
 import footrest2Url from './Footrest2.png'
+import cautionUrl from './Caution Slip.png'
 
 function loadSprite(url) {
   const image = new Image()
@@ -37,6 +38,7 @@ const clothingSprite = loadSprite(clothingUrl)
 const slideSprite = loadSprite(slidingUrl)
 const footrestSprite = loadSprite(footrestUrl)
 const footrest2Sprite = loadSprite(footrest2Url)
+const cautionSprite = loadSprite(cautionUrl)
 
 const ALLEY_FRAME = { w: 2172, h: 724 }
 const MAIN_FRAME = { x: 282, y: 79, w: 1032, h: 888, body: { x: 0, y: 0, w: 1032, h: 888 } }
@@ -202,6 +204,22 @@ function drawWire(ctx, rect, view) {
 }
 
 function drawObstacle(ctx, obstacle, distance, view) {
+  if (obstacle.type === 'wire' && spriteReady(cautionSprite)) {
+    const crop = CAUTION_SLIP.crop
+    const visual = {
+      x: obstacle.x,
+      y: 0,
+      w: obstacle.w,
+      h: obstacle.w * (crop.h / crop.w),
+    }
+    const rect = worldBoxToScreen(visual, distance, view)
+    if (rect.x > view.width + 40 || rect.x + rect.w < -40) {
+      return
+    }
+    drawCropped(ctx, cautionSprite, crop, rect.x, rect.y, rect.w, rect.h)
+    return
+  }
+
   const visual =
     obstacle.kind === 'overhead'
       ? { ...obstacle, h: 0.28 }

@@ -5,6 +5,23 @@
  */
 export const FEVER_COIN_GOAL = 30
 
+/** Caution Slip.png cropped to the barricade. openingPx is the clear gap under the bar. */
+export const CAUTION_SLIP = {
+  crop: { x: 14, y: 72, w: 1508, h: 847 },
+  openingPx: 507,
+  post: 0.2,
+}
+
+/** World size that keeps the bar underside on barY and the feet on the ground. */
+export function cautionSlipBox(barY = 0.6) {
+  const { crop, openingPx } = CAUTION_SLIP
+  const h = barY * (crop.h / openingPx)
+  const w = h * (crop.w / crop.h)
+  return { w, h }
+}
+
+const CAUTION_BOX = cautionSlipBox(0.6)
+
 export const ALLEY_CONFIG = {
   speed: 2.4,
   gravity: 22,
@@ -73,10 +90,10 @@ export const ALLEY_CONFIG = {
         [0.29, 0.71, 0.78],
       ],
     },
-    // Only slide-under structure. Bar bottom is y; posts still meet the ground.
+    // Caution Slip barricade. y is the underside of the sign; the picture stands on the ground.
     // Crawl hold frames put the pom-pom at 0.553m, so 0.60m clears the tip
     // and stays under the standing hit box (0.6375m).
-    wire: { kind: 'overhead', w: 1.55, h: 6, y: 0.6 },
+    wire: { kind: 'overhead', w: CAUTION_BOX.w, h: 6, y: 0.6 },
   },
   coin: { w: 0.32, h: 0.32 },
 }
