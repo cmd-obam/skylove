@@ -1,6 +1,6 @@
 import { ALLEY_CONFIG, FEVER_COIN_GOAL, feetMeetSolid, jumpSpeed, runSpeed } from './config.js'
 import { placePlatforms, platformSurface } from './platforms.js'
-import { spawnAhead } from './spawn.js'
+import { settlePlatformCoins, spawnAhead } from './spawn.js'
 
 export function createWorld({
   rng = Math.random,
@@ -277,6 +277,7 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
 
   spawnAhead(next, next.distance, config)
   placePlatforms(next, config)
+  settlePlatformCoins(next, config)
 
   const body = characterBox(next, config)
 

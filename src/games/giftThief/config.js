@@ -60,7 +60,19 @@ export const ALLEY_CONFIG = {
         [0.32, 0.68, 0.86],
       ],
     },
-    clothing: { kind: 'ground', w: 1.24, h: 1.42, y: 0, hitPad: 0.063 },
+    clothing: {
+      kind: 'ground',
+      w: 1.24,
+      h: 1.42,
+      y: 0,
+      hitPad: 0.063,
+      // Opaque body of Clothing.png. The tall core is the lid; the wide band is the bin.
+      // Tops stay inside the double-jump arc at 2.4m/s. The drawn sprite is unchanged.
+      solid: [
+        [0.08, 0.92, 0.42],
+        [0.29, 0.71, 0.78],
+      ],
+    },
     wire: { kind: 'overhead', w: 1.55, h: 6, y: 0.5 },
   },
   coin: { w: 0.32, h: 0.32 },

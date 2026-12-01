@@ -137,6 +137,59 @@ function solidWindow(obstacle, config, samples) {
   return best
 }
 
+function feetBlocked(obstacle, left, right, feet) {
+  if (obstacle.solid?.length) {
+    return feetMeetSolid(obstacle, left, right, feet)
+  }
+  if (right <= obstacle.x || left >= obstacle.x + obstacle.w) {
+    return false
+  }
+  return feet < (obstacle.y || 0) + obstacle.h
+}
+
+/** One double-jump window that clears every listed solid. */
+function spanWindow(obstacles, config, samples) {
+  const end = samples[samples.length - 1]?.s ?? 0
+  const width = config.runBox.w
+  const align = config.runBox.align ?? width
+  const solidLeft = Math.min(...obstacles.map((item) => item.x))
+  const solidRight = Math.max(...obstacles.map((item) => item.x + item.w))
+  const center = (solidLeft + solidRight) / 2
+  let best = null
+
+  for (let aligned = 0.02; aligned <= end; aligned += 0.02) {
+    let blocked = false
+    let sawLeft = false
+    let sawRight = false
+    let low = Infinity
+    const points = [{ s: 0, y: 0 }, ...samples]
+
+    for (const point of points) {
+      const left = center + (point.s - aligned) - width / 2 + (align - width) / 2
+      const right = left + width
+      if (right <= solidLeft + 1e-6) {
+        sawLeft = true
+      }
+      if (left >= solidRight - 1e-6) {
+        sawRight = true
+      }
+      if (right > solidLeft && left < solidRight) {
+        low = Math.min(low, point.y)
+      }
+      if (obstacles.some((item) => feetBlocked(item, left, right, point.y))) {
+        blocked = true
+        break
+      }
+    }
+
+    if (!blocked && sawLeft && sawRight && (best === null || low > best.low)) {
+      best = { s: aligned, low }
+    }
+  }
+
+  return best
+}
+
 function jumpWindow(obstacle, config, samples) {
   if (obstacle.solid?.length) {
     return solidWindow(obstacle, config, samples)
@@ -192,6 +245,41 @@ function slideTrail(obstacle, config) {
   }
 
   return { coins, takeoffDistance: null, align: null }
+}
+
+/** One arch over two small bins that are placed as a single double-jump pattern. */
+export function pairCoinTrail(first, second, config, { minX = -Infinity } = {}) {
+  const samples = sampleJump(config, { doubleJump: true })
+  const obstacles = [first, second]
+  const solidLeft = first.x
+  const solidRight = second.x + second.w
+  const center = (solidLeft + solidRight) / 2
+  const aligned = spanWindow(obstacles, config, samples)
+    ?? { s: samples.reduce((best, sample) => (sample.y > best.y ? sample : best), samples[0]).s, low: 0 }
+  const end = samples[samples.length - 1].s + config.coinLanding
+  const coins = []
+
+  for (let s = -config.coinApproach; s <= end + 0.001; s += config.coinSpacing) {
+    const feet = feetAt(samples, s)
+    const y = feet + config.coinLift
+    const x = center + (s - aligned.s) - config.coin.w / 2
+    const coin = { x, y, w: config.coin.w, h: config.coin.h, pattern: 'pair' }
+    const bodyTop = feet + config.runBox.h
+    if (y + config.coin.h <= feet + 0.001 || y >= bodyTop - 0.001) {
+      continue
+    }
+    if (obstacles.some((item) => overlaps(coin, groundHit(item, config)))) {
+      continue
+    }
+    coins.push(coin)
+  }
+
+  return {
+    coins: coins.filter((coin) => coin.x >= minX + 0.05),
+    takeoffDistance: center - aligned.s - config.characterLead - config.runBox.w / 2,
+    align: aligned.s,
+    doubleJump: true,
+  }
 }
 
 /** Coins for one obstacle, spaced along the jump or slide the player actually uses. */

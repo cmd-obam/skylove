@@ -1,8 +1,21 @@
-import { coinTrail, wantsDoubleJump } from './coins.js'
+import { coinTrail, pairCoinTrail, wantsDoubleJump } from './coins.js'
 import { ALLEY_CONFIG } from './config.js'
 import { bodyHitsObstacle, characterBox, stepKinematics } from './physics.js'
 
 const gapCache = new Map()
+const pairGapCache = new Map()
+
+/** Inner gap that makes two small bins one double-jump pattern, not two separate hops. */
+export const PAIR_GAP = 0.2
+const SMALL_BINS = new Set(['trash', 'recycling'])
+
+export function isTightPair(left, right) {
+  if (!left || !right || !SMALL_BINS.has(left.type) || !SMALL_BINS.has(right.type)) {
+    return false
+  }
+  const gap = right.x - (left.x + left.w)
+  return Math.abs(gap - PAIR_GAP) <= 0.03
+}
 
 function emptyInput() {
   return { jumpPressed: false, slideHeld: false, pausePressed: false }
@@ -66,6 +79,9 @@ function decide(state, obstacles, plans, config, dt) {
   }
 
   const plan = plans.get(upcoming)
+  if (!plan || plan.skip) {
+    return emptyInput()
+  }
   const needDouble = Boolean(plan?.doubleJump)
   if (state.onGround && state.distance + config.speed * dt >= plan.takeoffDistance - 1e-6) {
     return { jumpPressed: true, slideHeld: false, pausePressed: false }
@@ -99,12 +115,7 @@ export function passageSurvives(types, gap, config = ALLEY_CONFIG, dt = 1 / 60) 
     cursor = last.x + last.w + gap
   }
 
-  const plans = new Map()
-  for (const obstacle of obstacles) {
-    if (obstacle.kind !== 'overhead') {
-      plans.set(obstacle, coinTrail(obstacle, config))
-    }
-  }
+  const plans = planObstacles(obstacles, config)
 
   let start = obstacles[0].x - config.characterLead - 6
   for (const obstacle of obstacles) {
@@ -125,9 +136,10 @@ export function passageSurvives(types, gap, config = ALLEY_CONFIG, dt = 1 / 60) 
   }
   const finish = obstacles[obstacles.length - 1]
   const limit = finish.x + finish.w + 8
+  const guardLimit = Math.ceil((limit - start) / Math.max(0.01, config.speed * dt)) + 180
   let guard = 0
 
-  while (state.distance < limit && guard < 2400) {
+  while (state.distance < limit && guard < guardLimit) {
     guard += 1
     const input = decide(state, obstacles, plans, config, dt)
     stepKinematics(state, input, dt, config, config.speed)
@@ -168,5 +180,152 @@ export function minimumClearGap(lastType, nextType, config = ALLEY_CONFIG) {
   }
 
   gapCache.set(key, result)
+  return result
+}
+
+function planObstacles(obstacles, config) {
+  const plans = new Map()
+  for (let index = 0; index < obstacles.length; index += 1) {
+    const obstacle = obstacles[index]
+    const next = obstacles[index + 1]
+    if (isTightPair(obstacle, next)) {
+      const trail = pairCoinTrail(obstacle, next, config)
+      plans.set(obstacle, trail)
+      plans.set(next, { ...trail, skip: true })
+      index += 1
+      continue
+    }
+    if (obstacle.kind !== 'overhead') {
+      plans.set(obstacle, coinTrail(obstacle, config))
+    }
+  }
+  return plans
+}
+
+function simulateTrack(obstacles, config = ALLEY_CONFIG, dt = 1 / 60) {
+  if (obstacles.length === 0) {
+    return { cleared: false, hit: null, state: null }
+  }
+  const plans = planObstacles(obstacles, config)
+  let start = obstacles[0].x - config.characterLead - 6
+  for (const obstacle of obstacles) {
+    const plan = plans.get(obstacle)
+    if (plan && !plan.skip && typeof plan.takeoffDistance === 'number') {
+      start = Math.min(start, plan.takeoffDistance - 1.2)
+    }
+  }
+
+  const state = {
+    distance: start,
+    elapsed: 0,
+    y: 0,
+    vy: 0,
+    onGround: true,
+    doubleJumpUsed: false,
+    pose: 'run',
+  }
+  const finish = obstacles[obstacles.length - 1]
+  const limit = finish.x + finish.w + 8
+  const guardLimit = Math.ceil((limit - start) / Math.max(0.01, config.speed * dt)) + 180
+  let guard = 0
+
+  while (state.distance < limit && guard < guardLimit) {
+    guard += 1
+    const input = decide(state, obstacles, plans, config, dt)
+    stepKinematics(state, input, dt, config, config.speed)
+    const body = characterBox(state, config)
+    for (const obstacle of obstacles) {
+      if (bodyHitsObstacle(body, obstacle, config)) {
+        return {
+          cleared: false,
+          hit: {
+            type: obstacle.type,
+            pattern: obstacle.pattern,
+            x: obstacle.x,
+            index: obstacles.indexOf(obstacle),
+            y: state.y,
+            vy: state.vy,
+            pose: state.pose,
+            distance: state.distance,
+            onGround: state.onGround,
+          },
+          state,
+        }
+      }
+    }
+  }
+
+  return {
+    cleared: state.distance >= finish.x + finish.w,
+    hit: null,
+    state,
+  }
+}
+
+export function trackClears(obstacles, config = ALLEY_CONFIG, dt = 1 / 60) {
+  return simulateTrack(obstacles, config, dt).cleared
+}
+
+/** First contact on a placed track, for spawn checks. */
+export function trackHit(obstacles, config = ALLEY_CONFIG, dt = 1 / 60) {
+  return simulateTrack(obstacles, config, dt).hit
+}
+
+function placeSequence(steps, config) {
+  const obstacles = []
+  let cursor = 40
+  for (const step of steps) {
+    cursor += step.gap || 0
+    const obstacle = makeObstacle(step.type, cursor, obstacles.length + 1, config)
+    obstacles.push(obstacle)
+    cursor = obstacle.x + obstacle.w
+  }
+  return obstacles
+}
+
+function stepsFor(parts, leadingGap) {
+  if (!parts || parts.length === 0) {
+    return []
+  }
+  const steps = [{ type: parts[0], gap: leadingGap }]
+  if (parts.length > 1) {
+    steps.push({ type: parts[1], gap: PAIR_GAP })
+  }
+  return steps
+}
+
+/**
+ * Minimum runway between two patterns.
+ * A pair is simulated as one double jump, so the next takeoff waits until that landing.
+ * Null when no gap up to 12m works.
+ */
+export function gapBetween(previousParts, nextParts, config = ALLEY_CONFIG) {
+  const key = ['between', ...(previousParts || []), '>', ...(nextParts || []), config.speed, config.gravity].join('|')
+  if (pairGapCache.has(key)) {
+    return pairGapCache.get(key)
+  }
+
+  const known = [...(previousParts || []), ...(nextParts || [])].every((type) => config.obstacles[type])
+  const fits = (gap) => trackClears(placeSequence([
+    ...stepsFor(previousParts, 0),
+    ...stepsFor(nextParts, gap),
+  ], config), config)
+
+  let result = null
+  if (known && previousParts?.length && nextParts?.length && fits(12)) {
+    let low = Math.max(0.2, config.minGap || 0)
+    let high = 12
+    for (let step = 0; step < 10; step += 1) {
+      const mid = (low + high) / 2
+      if (fits(mid)) {
+        high = mid
+      } else {
+        low = mid
+      }
+    }
+    result = Math.max(config.minGap, high + config.reactionTime * config.speed)
+  }
+
+  pairGapCache.set(key, result)
   return result
 }

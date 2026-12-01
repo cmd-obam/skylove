@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { coinTrail, sampleJump, wantsDoubleJump } from '../src/games/giftThief/coins.js'
+import { coinTrail, pairCoinTrail, sampleJump, wantsDoubleJump } from '../src/games/giftThief/coins.js'
 import { DOUBLE_JUMP_FRAME, DOUBLE_JUMP_ORDER, doubleJumpFrame } from '../src/games/giftThief/doubleJumpAnim.js'
 import { ALLEY_CONFIG, FEVER_COIN_GOAL, RUNNER_COLORS, jumpSpeed, pixelsPerMeter, runSpeed, runnerCoat } from '../src/games/giftThief/config.js'
 import { SPRITE_BODY_M, drawnBodyHeight } from '../src/games/giftThief/spriteScale.js'
@@ -14,7 +14,7 @@ import {
   resolveHazard,
   stepWorld,
 } from '../src/games/giftThief/physics.js'
-import { minimumClearGap, passageSurvives } from '../src/games/giftThief/clearance.js'
+import { PAIR_GAP, isTightPair, minimumClearGap, passageSurvives, trackClears } from '../src/games/giftThief/clearance.js'
 import { FOOTREST_LAYOUT, placePlatforms, platformImageTop, platformSpriteBox } from '../src/games/giftThief/platforms.js'
 import { coinTouchesObstacle, createObstacle, isSpawnAllowed, requiredGap, spawnAhead } from '../src/games/giftThief/spawn.js'
 
@@ -495,7 +495,7 @@ test('2.4m/s 1단 점프는 작은 수거함 몸통 위를 지나가고 의류 �
   assert.ok(recycling.peak > recycling.height)
   assert.equal(clothingSingle.hit, true)
   assert.ok(clothingSingle.peak < clothingSingle.height)
-  assert.equal(clothingDouble.hit, true)
+  assert.equal(clothingDouble.hit, false)
   assert.ok(clothingDouble.peak > clothingSingle.peak)
 })
 
@@ -585,12 +585,16 @@ test('키보드와 포인터 입력은 점프, 길게 누르는 슬라이딩, �
 
 test('시작마다 넘을 수 있는 장애물 조합이 달라지고 한 종류로 고정되지 않는다', () => {
   const totals = { trash: 0, recycling: 0, clothing: 0, wire: 0 }
+  let pairs = 0
   const sequences = []
 
   for (let seed = 1; seed <= 6; seed += 1) {
     const world = createWorld({ rng: seeded(seed * 97 + 3) })
-    spawnAhead(world, 0)
-    spawnAhead(world, 180)
+    let steps = 0
+    while (world.tailX < 240 && steps < 80) {
+      spawnAhead(world, world.tailX)
+      steps += 1
+    }
     const counts = world.spawnCounts || {}
     const sequence = world.obstacles.map((item) => item.type).join(',')
     sequences.push(sequence)
@@ -598,26 +602,37 @@ test('시작마다 넘을 수 있는 장애물 조합이 달라지고 한 종류
     for (let index = 1; index < world.obstacles.length; index += 1) {
       run = world.obstacles[index].type === world.obstacles[index - 1].type ? run + 1 : 1
       assert.ok(run <= 2, sequence)
-      assert.equal(
-        passageSurvives(
-          [world.obstacles[index - 1].type, world.obstacles[index].type],
-          world.obstacles[index].x - (world.obstacles[index - 1].x + world.obstacles[index - 1].w),
-        ),
-        true,
-      )
+    }
+    assert.equal(trackClears(world.obstacles), true, sequence)
+    assert.ok(world.obstacles.filter((item) => item.x < 40).every((item) => item.type !== 'clothing' && item.pattern !== 'pair'))
+    assert.ok(world.obstacles.filter((item) => item.type === 'clothing').every((item) => item.x >= 80))
+    let patternRun = 1
+    let lastGroup = world.obstacles[0]?.group
+    let lastPattern = world.obstacles[0]?.pattern
+    for (let index = 1; index < world.obstacles.length; index += 1) {
+      const item = world.obstacles[index]
+      if (item.group === lastGroup) {
+        continue
+      }
+      patternRun = item.pattern === lastPattern ? patternRun + 1 : 1
+      assert.ok(patternRun <= 2, sequence)
+      lastGroup = item.group
+      lastPattern = item.pattern
     }
     for (const type of Object.keys(totals)) {
       totals[type] += counts[type] || 0
     }
+    pairs += world.patternCounts?.pair || 0
     assert.ok(world.obstacles.length > 8)
   }
 
   assert.ok(totals.trash > 0, JSON.stringify(totals))
   assert.ok(totals.recycling > 0, JSON.stringify(totals))
   assert.ok(totals.wire > 0, JSON.stringify(totals))
-  assert.equal(totals.clothing, 0)
+  assert.ok(totals.clothing > 0, JSON.stringify(totals))
+  assert.ok(pairs > 0, JSON.stringify(totals))
   assert.ok(new Set(sequences).size > 1)
-  const total = totals.trash + totals.recycling + totals.wire
+  const total = totals.trash + totals.recycling + totals.clothing + totals.wire
   assert.ok(totals.wire / total < 0.8, JSON.stringify(totals))
   console.info('[gift-thief] spawn sample', totals)
 })
@@ -635,11 +650,13 @@ test('장애물 간격은 겹치지 않고 점프와 슬라이딩이 동시에 �
     const next = world.obstacles[index]
     const gap = next.x - (previous.x + previous.w)
     gaps.push(gap)
-    assert.ok(gap > 0)
-    assert.equal(isSpawnAllowed(previous.type, next.type, gap), true)
-    assert.equal(passageSurvives([previous.type, next.type], gap), true)
+    assert.ok(gap > 0.05)
     assert.equal(boxesOverlap(previous, next), false)
+    if (isTightPair(previous, next)) {
+      assert.ok(Math.abs(gap - PAIR_GAP) <= 0.03)
+    }
   }
+  assert.equal(trackClears(world.obstacles), true)
   assert.ok(Math.max(...gaps) - Math.min(...gaps) > 0.4)
 
   const coins = world.coinItems.slice().sort((left, right) => left.x - right.x)
@@ -842,14 +859,45 @@ test('2.4m/s 1단 점프 경로는 쓰레기통과 분리수거함을 넘고, �
   }
 })
 
-test('의류 수거함은 2단 점프 궤적보다 넓어 그대로 두면 부딪힌다', () => {
+test('붙은 작은 수거함 둘은 2단 점프로 통과하고 1단 점프만으로는 부딪힌다', () => {
+  assert.equal(passageSurvives(['trash'], 0), true)
+  assert.equal(passageSurvives(['recycling'], 0), true)
+  assert.equal(passageSurvives(['trash', 'recycling'], PAIR_GAP), true)
+  assert.equal(passageSurvives(['trash', 'trash'], PAIR_GAP), true)
+
+  const first = createObstacle('trash', 8, 1)
+  const second = createObstacle('recycling', 8 + first.w + PAIR_GAP, 2)
+  const trail = pairCoinTrail(first, second, ALLEY_CONFIG)
+  let world = quietWorld({
+    obstacles: [first, second],
+    platformEdge: 1e9,
+  })
+  let jumped = false
+  let guard = 0
+  while (guard < 900 && world.distance < second.x + second.w + 1) {
+    guard += 1
+    const press = !jumped && world.onGround && world.distance + ALLEY_CONFIG.speed / 60 >= trail.takeoffDistance
+    world = stepWorld(world, press ? jump : empty, 1 / 60)
+    if (press) {
+      jumped = true
+    }
+  }
+  assert.equal(jumped, true)
+  assert.ok(world.hits >= 1)
+})
+
+test('의류 수거함은 2단 점프로 넘어가고 1단 점프로는 부딪힌다', () => {
   const doubled = playTrail('clothing', { doubleJump: true })
   const single = playTrail('clothing', { doubleJump: false })
   assert.equal(doubled.doubled, true)
   assert.equal(single.doubled, false)
-  assert.ok(doubled.world.hits >= 1)
+  assert.equal(doubled.world.hits, 0)
   assert.ok(single.world.hits >= 1)
+  assert.equal(doubled.trail.doubleJump, true)
   assert.ok(doubled.trail.coins.some((coin) => coin.y > ALLEY_CONFIG.obstacles.trash.h + 0.8))
+  for (const coin of doubled.trail.coins) {
+    assert.equal(coinTouchesObstacle({ ...coin, w: ALLEY_CONFIG.coin.w, h: ALLEY_CONFIG.coin.h }, doubled.world.obstacles[0] || createObstacle('clothing', 40, 1)), false)
+  }
 })
 
 test('철조망 슬라이딩 경로의 낮은 동전을 연속으로 모은다', () => {
