@@ -369,6 +369,12 @@ test('장애물 간격은 겹치지 않고 점프와 슬라이딩이 동시에 �
   }
   assert.ok(Math.max(...gaps) - Math.min(...gaps) > 0.4)
 
+  const coins = world.coinItems.slice().sort((left, right) => left.x - right.x)
+  const slot = ALLEY_CONFIG.coinSpacing * 0.8
+  for (let index = 1; index < coins.length; index += 1) {
+    assert.ok(coins[index].x - coins[index - 1].x >= slot - 0.001)
+  }
+
   for (const [left, right] of [
     ['trash', 'wire'],
     ['wire', 'trash'],

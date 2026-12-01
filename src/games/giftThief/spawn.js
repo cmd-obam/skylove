@@ -91,7 +91,12 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       { ...config, speed: runSpeed(config, world.feverActive) },
       { minX: world.tailX },
     )
+    const slot = config.coinSpacing * 0.8
     for (const point of trail.coins) {
+      const stacked = world.coinItems.some((coin) => Math.abs(coin.x - point.x) < slot)
+      if (stacked) {
+        continue
+      }
       world.nextId += 1
       world.coinItems.push({
         ...createCoin(point.x, point.y, world.nextId, config),
