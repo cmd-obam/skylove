@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { coinTrail, sampleJump, wantsDoubleJump } from '../src/games/giftThief/coins.js'
+import { DOUBLE_JUMP_FRAME, DOUBLE_JUMP_ORDER, doubleJumpFrame } from '../src/games/giftThief/doubleJumpAnim.js'
 import { ALLEY_CONFIG, FEVER_COIN_GOAL, RUNNER_COLORS, jumpSpeed, pixelsPerMeter, runSpeed, runnerCoat } from '../src/games/giftThief/config.js'
 import { SPRITE_BODY_M, drawnBodyHeight } from '../src/games/giftThief/spriteScale.js'
 import { applyKey, applyPointer } from '../src/games/giftThief/input.js'
@@ -162,6 +163,41 @@ test('1단 점프와 2단 점프 높이는 따로 두고, 공중 어디서든 �
   assert.ok(falling.vy > 0)
   falling = stepWorld(falling, jump, dt)
   assert.equal(falling.doubleJumpUsed, true)
+})
+
+test('두 번째 점프만 jump2 덤블링을 한 바퀴 재생하고 끝나면 공중 자세로 넘긴다', () => {
+  assert.deepEqual(DOUBLE_JUMP_ORDER, [0, 1, 2, 3, 4, 5, 6, 7])
+
+  const dt = 1 / 60
+  const first = stepWorld(quietWorld(), jump, dt)
+  assert.equal(first.pose, 'jump')
+  assert.equal(doubleJumpFrame(first.elapsed, first.elapsed), 0)
+
+  const second = stepWorld(first, jump, dt)
+  assert.equal(second.pose, 'double')
+  const started = second.elapsed
+  const seen = []
+  let world = second
+  while (world.pose === 'double' && world.elapsed - started < DOUBLE_JUMP_ORDER.length * DOUBLE_JUMP_FRAME) {
+    const frame = doubleJumpFrame(world.elapsed, started)
+    assert.notEqual(frame, null)
+    if (seen.at(-1) !== frame) {
+      seen.push(frame)
+    }
+    world = stepWorld(world, empty, dt)
+  }
+  assert.deepEqual(seen, DOUBLE_JUMP_ORDER)
+  assert.equal(world.pose, 'double')
+  assert.equal(doubleJumpFrame(world.elapsed, started), null)
+  assert.equal(world.onGround, false)
+
+  let guard = 0
+  while (!world.onGround && guard < 400) {
+    world = stepWorld(world, empty, dt)
+    guard += 1
+  }
+  assert.equal(world.onGround, true)
+  assert.equal(world.pose, 'run')
 })
 
 test('착지하면 점프 횟수가 초기화되고 다시 점프할 수 있다', () => {

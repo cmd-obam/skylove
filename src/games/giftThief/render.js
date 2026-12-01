@@ -1,5 +1,6 @@
 import { ALLEY_CONFIG, RUNNER_COLORS, pixelsPerMeter, runnerCoat } from './config.js'
 import { characterBox } from './physics.js'
+import { doubleJumpFrame } from './doubleJumpAnim.js'
 import { FOOTREST_LAYOUT, platformSpriteBox } from './platforms.js'
 import { spritePixelScale } from './spriteScale.js'
 import coinImageUrl from './coin.png'
@@ -66,8 +67,6 @@ const JUMP2_FRAMES = [
   { x: 1639, y: 260, w: 241, h: 253, body: { x: 0, y: 0, w: 241, h: 253 } },
   { x: 1916, y: 296, w: 245, h: 247, body: { x: 0, y: 0, w: 245, h: 247 } },
 ]
-const DOUBLE_JUMP_ORDER = [0, 1, 2, 6, 7]
-const DOUBLE_JUMP_FRAME = 0.06
 const PET_CROP = { x: 227, y: 101, w: 865, h: 999 }
 const CAN_CROP = { x: 226, y: 96, w: 862, h: 1011 }
 const CLOTHING_CROP = { x: 218, y: 84, w: 867, h: 993 }
@@ -327,13 +326,18 @@ function santaFrame(world) {
     if (doubleJumpStarted == null || world.elapsed < doubleJumpStarted) {
       doubleJumpStarted = world.elapsed
     }
-    const index = Math.floor((world.elapsed - doubleJumpStarted) / DOUBLE_JUMP_FRAME)
-    if (index >= 0 && index < DOUBLE_JUMP_ORDER.length) {
-      return { image: jump2Sprite, crop: JUMP2_FRAMES[DOUBLE_JUMP_ORDER[index]], sheetPx: SHEET_PX.jump2 }
+    const frame = doubleJumpFrame(world.elapsed, doubleJumpStarted)
+    if (frame != null) {
+      return { image: jump2Sprite, crop: JUMP2_FRAMES[frame], sheetPx: SHEET_PX.jump2 }
     }
   }
-  if ((world.pose === 'jump' || world.pose === 'double') && spriteReady(jumpSprite)) {
+  if (world.pose === 'jump' && spriteReady(jumpSprite)) {
     const crop = JUMP_FRAMES[Math.floor(world.elapsed * 12) % JUMP_FRAMES.length]
+    return { image: jumpSprite, crop, sheetPx: SHEET_PX.jump }
+  }
+  if (world.pose === 'double' && spriteReady(jumpSprite)) {
+    const bank = world.vy > 0 ? [0, 1, 2] : [3, 4, 5]
+    const crop = JUMP_FRAMES[bank[Math.floor(world.elapsed * 12) % bank.length]]
     return { image: jumpSprite, crop, sheetPx: SHEET_PX.jump }
   }
   if (world.onGround && spriteReady(runSprite)) {
