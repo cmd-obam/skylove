@@ -35,9 +35,9 @@ export const ALLEY_CONFIG = {
   slideRise: 2.1,
   runCoinY: 0.5,
   obstacles: {
-    trash: { kind: 'ground', w: 0.62, h: 0.52, y: 0 },
-    recycling: { kind: 'ground', w: 0.78, h: 0.48, y: 0 },
-    clothing: { kind: 'ground', w: 0.86, h: 1.42, y: 0 },
+    trash: { kind: 'ground', w: 0.554, h: 0.65, y: 0 },
+    recycling: { kind: 'ground', w: 0.52, h: 0.6, y: 0 },
+    clothing: { kind: 'ground', w: 1.24, h: 1.42, y: 0 },
     wire: { kind: 'overhead', w: 1.55, h: 6, y: 0.5 },
   },
   coin: { w: 0.32, h: 0.32 },

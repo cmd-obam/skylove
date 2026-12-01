@@ -245,7 +245,11 @@ test('쓰레기통과 분리수거함은 점프로 넘고, 의류 수거함은 �
     }
     assert.ok(probe.distance > 0)
     const spec = ALLEY_CONFIG.obstacles[type]
-    const obstacle = createObstacle(type, best.distance + lead - spec.w * 0.15, 7)
+    const obstacle = createObstacle(
+      type,
+      best.distance + lead + ALLEY_CONFIG.runBox.w / 2 - spec.w / 2,
+      7,
+    )
     let attempt = quietWorld({ obstacles: [obstacle] })
     attempt = stepWorld(attempt, jump, dt)
     const attemptInput = airInput(doubles)

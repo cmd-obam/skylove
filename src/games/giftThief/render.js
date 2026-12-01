@@ -11,6 +11,7 @@ import jumpUrl from './jump.png'
 import jump2Url from './jump2.png'
 import petUrl from './pet.png'
 import canUrl from './can.png'
+import clothingUrl from './Clothing.png'
 import footrestUrl from './Footrest.png'
 import footrest2Url from './Footrest2.png'
 
@@ -28,6 +29,7 @@ const jumpSprite = loadSprite(jumpUrl)
 const jump2Sprite = loadSprite(jump2Url)
 const petSprite = loadSprite(petUrl)
 const canSprite = loadSprite(canUrl)
+const clothingSprite = loadSprite(clothingUrl)
 const footrestSprite = loadSprite(footrestUrl)
 const footrest2Sprite = loadSprite(footrest2Url)
 
@@ -61,8 +63,9 @@ const JUMP2_FRAMES = [
 ]
 const DOUBLE_JUMP_ORDER = [0, 1, 2, 6, 7]
 const DOUBLE_JUMP_FRAME = 0.06
-const PET_CROP = { x: 227, y: 101, w: 864, h: 998 }
-const CAN_CROP = { x: 226, y: 96, w: 861, h: 1010 }
+const PET_CROP = { x: 227, y: 101, w: 865, h: 999 }
+const CAN_CROP = { x: 226, y: 96, w: 862, h: 1011 }
+const CLOTHING_CROP = { x: 218, y: 84, w: 867, h: 993 }
 const FOOTREST_CROP = { x: 118, y: 251, w: 1538, h: 496 }
 const FOOTREST2_CROP = { x: 155, y: 260, w: 1463, h: 470 }
 
@@ -131,19 +134,6 @@ function drawCropped(ctx, image, crop, x, y, w, h) {
   ctx.drawImage(image, crop.x, crop.y, crop.w, crop.h, x, y, w, h)
 }
 
-function drawBottomFit(ctx, image, crop, rect) {
-  const aspect = crop.w / crop.h
-  let w = rect.w
-  let h = w / aspect
-  if (h > rect.h) {
-    h = rect.h
-    w = h * aspect
-  }
-  const x = rect.x + (rect.w - w) / 2
-  const y = rect.y + rect.h - h
-  drawCropped(ctx, image, crop, x, y, w, h)
-}
-
 function drawTrash(ctx, rect) {
   ctx.fillStyle = '#2f6a45'
   roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 6)
@@ -202,8 +192,9 @@ function drawObstacle(ctx, obstacle, distance, view) {
     return
   }
 
-  if (obstacle.type === 'trash' && spriteReady(canSprite)) drawBottomFit(ctx, canSprite, CAN_CROP, rect)
-  else if (obstacle.type === 'recycling' && spriteReady(petSprite)) drawBottomFit(ctx, petSprite, PET_CROP, rect)
+  if (obstacle.type === 'trash' && spriteReady(canSprite)) drawCropped(ctx, canSprite, CAN_CROP, rect.x, rect.y, rect.w, rect.h)
+  else if (obstacle.type === 'recycling' && spriteReady(petSprite)) drawCropped(ctx, petSprite, PET_CROP, rect.x, rect.y, rect.w, rect.h)
+  else if (obstacle.type === 'clothing' && spriteReady(clothingSprite)) drawCropped(ctx, clothingSprite, CLOTHING_CROP, rect.x, rect.y, rect.w, rect.h)
   else if (obstacle.type === 'trash') drawTrash(ctx, rect)
   else if (obstacle.type === 'recycling') drawRecycling(ctx, rect)
   else if (obstacle.type === 'clothing') drawClothing(ctx, rect)
