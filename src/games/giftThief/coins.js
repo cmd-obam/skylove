@@ -110,7 +110,8 @@ function jumpTrail(obstacle, config, samples) {
     const x = center + (s - aligned.s) - config.coin.w / 2
     const coin = { x, y, w: config.coin.w, h: config.coin.h, pattern: obstacle.type }
     const bodyTop = feet + config.runBox.h
-    if (y < feet - 0.001 || y + coin.h > bodyTop + 0.001) {
+    const coinTop = y + config.coin.h
+    if (coinTop <= feet + 0.001 || y >= bodyTop - 0.001) {
       continue
     }
     if (overlaps(coin, hit)) {

@@ -191,20 +191,30 @@ test('쓰레기통과 분리수거함은 점프로 넘고, 의류 수거함은 �
   assert.equal(clothingDouble.hit, false)
 })
 
-test('철조망은 달리거나 점프하면 닿고 슬라이딩하면 통과한다', () => {
+test('절반 높이의 주자는 철조망 아래를 달리고, 머리가 철조망에 들어가면 충돌한다', () => {
   const wire = createObstacle('wire', ALLEY_CONFIG.characterLead, 3)
   const running = stepWorld(quietWorld({ obstacles: [wire] }), empty, 0.016)
-  assert.ok(running.hits >= 1)
+  assert.equal(running.hits, 0)
+  assert.ok(ALLEY_CONFIG.runBox.h < ALLEY_CONFIG.obstacles.wire.y)
 
   const sliding = stepWorld(quietWorld({ obstacles: [{ ...wire }] }), slide, 0.016)
   assert.equal(sliding.hits, 0)
   assert.equal(sliding.pose, 'slide')
 
-  const jumped = stepWorld(quietWorld({ obstacles: [{ ...wire, struck: false }] }), jump, 0.016)
+  const dt = 1 / 60
+  let jumped = stepWorld(quietWorld({ obstacles: [{ ...wire, struck: false }] }), jump, dt)
+  let guard = 0
+  while (jumped.hits === 0 && !jumped.onGround && guard < 120) {
+    jumped = stepWorld(jumped, empty, dt)
+    guard += 1
+  }
   assert.ok(jumped.hits >= 1)
+  assert.ok(jumped.y + ALLEY_CONFIG.runBox.h > ALLEY_CONFIG.obstacles.wire.y)
 
   const body = characterBox({ ...quietWorld(), pose: 'slide', onGround: true, y: 0 })
   assert.equal(boxesOverlap(body, obstacleHitbox(wire)), false)
+  const standing = characterBox({ ...quietWorld(), pose: 'run', onGround: true, y: 0 })
+  assert.equal(boxesOverlap(standing, obstacleHitbox(wire)), false)
 })
 
 test('동전은 높이에 따라 수집되고 개수만 누적된다', () => {
@@ -227,7 +237,7 @@ test('동전은 높이에 따라 수집되고 개수만 누적된다', () => {
     id: 3,
     type: 'coin',
     x: peak.distance + ALLEY_CONFIG.characterLead,
-    y: 2.9,
+    y: peak.y + 0.15,
     w: 0.32,
     h: 0.32,
     collected: false,
@@ -289,6 +299,20 @@ test('세로로 긴 화면에서도 주자는 왼쪽 구간에 남는다', () =>
   const ppm = pixelsPerMeter(800, 1200)
   assert.ok(ALLEY_CONFIG.characterLead * ppm < 800 * 0.25)
   assert.ok(ALLEY_CONFIG.runBox.h * ppm < 1200 * 0.4)
+})
+
+test('주자 키는 이전의 절반이고 가로 비율과 지면 배율은 유지된다', () => {
+  assert.equal(ALLEY_CONFIG.runBox.h, 0.75)
+  assert.equal(ALLEY_CONFIG.runBox.w, 0.23)
+  assert.ok(Math.abs(ALLEY_CONFIG.runBox.w / ALLEY_CONFIG.runBox.h - 0.46 / 1.5) < 1e-10)
+  assert.equal(ALLEY_CONFIG.slideBox.h, 0.26)
+  assert.equal(ALLEY_CONFIG.slideBox.w, 0.39)
+  assert.ok(Math.abs(ALLEY_CONFIG.slideBox.w / ALLEY_CONFIG.slideBox.h - 0.78 / 0.52) < 1e-10)
+
+  const ppm = pixelsPerMeter(1280, 720)
+  const previous = Math.min((720 * 0.48) / 1.5, (1280 * 0.24) / ALLEY_CONFIG.characterLead)
+  assert.ok(Math.abs(ppm - previous) < 1e-9)
+  assert.ok(Math.abs(ALLEY_CONFIG.runBox.h * ppm - (1.5 * previous) / 2) < 1e-6)
 })
 
 function coinItem(point, id) {
@@ -417,7 +441,7 @@ test('철조망 슬라이딩 경로의 낮은 동전을 연속으로 모은다',
   assert.ok(under.every((coin) => coin.y < 0.2))
 
   const running = playTrail('wire', { slideMode: false })
-  assert.ok(running.world.hits >= 1)
+  assert.equal(running.world.hits, 0)
 })
 
 test('동전 30개에 피버가 10초 켜지고, 동안에는 게이지가 멈추며 끝나면 0이 된다', () => {

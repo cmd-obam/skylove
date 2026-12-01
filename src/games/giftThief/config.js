@@ -11,8 +11,8 @@ export const ALLEY_CONFIG = {
   firstJumpHeight: 1.2,
   secondJumpHeight: 0.85,
   characterLead: 2.15,
-  runBox: { w: 0.46, h: 1.5 },
-  slideBox: { w: 0.78, h: 0.52 },
+  runBox: { w: 0.23, h: 0.75 },
+  slideBox: { w: 0.39, h: 0.26 },
   maxDt: 0.05,
   lookahead: 42,
   firstObstacleAt: 16,
@@ -71,7 +71,8 @@ export function runSpeed(config = ALLEY_CONFIG, feverActive = false) {
  * and obstacles pass through a few meters of view.
  */
 export function pixelsPerMeter(viewWidth, viewHeight = viewWidth, config = ALLEY_CONFIG) {
-  const byHeight = (viewHeight * 0.48) / config.runBox.h
+  // 0.24 keeps the world scale that 0.48 produced for the previous 1.5m runner.
+  const byHeight = (viewHeight * 0.24) / config.runBox.h
   const byLead = (viewWidth * 0.24) / config.characterLead
   return Math.min(byHeight, byLead)
 }
