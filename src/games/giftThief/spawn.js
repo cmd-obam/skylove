@@ -1,28 +1,17 @@
+import { minimumClearGap } from './clearance.js'
 import { coinTrail } from './coins.js'
 import { ALLEY_CONFIG, runSpeed } from './config.js'
 
 export function requiredGap(lastType, nextType, config = ALLEY_CONFIG) {
-  const next = config.obstacles[nextType]
-  const prev = lastType ? config.obstacles[lastType] : null
-  let gap = config.minGap
-
-  if (!next) {
-    return gap
+  const minimum = minimumClearGap(lastType, nextType, config)
+  if (minimum == null) {
+    return Number.POSITIVE_INFINITY
+  }
+  if (!lastType) {
+    return 0
   }
 
-  if (next.kind === 'ground' && next.h >= 1.2) {
-    gap = Math.max(gap, config.tallGap)
-  }
-
-  if (prev?.kind === 'ground' && prev.h >= 1.2) {
-    gap = Math.max(gap, config.tallGap)
-  }
-
-  if (prev && prev.kind !== next.kind) {
-    gap = Math.max(gap, config.mixedGap)
-  }
-
-  return gap
+  return Math.max(config.minGap, minimum + config.reactionTime * config.speed)
 }
 
 export function isSpawnAllowed(lastType, nextType, gap, config = ALLEY_CONFIG) {
@@ -34,9 +23,9 @@ export function isSpawnAllowed(lastType, nextType, gap, config = ALLEY_CONFIG) {
 }
 
 export function chooseSpawn(lastType, rng, config = ALLEY_CONFIG) {
-  const types = Object.keys(config.obstacles)
+  const types = Object.keys(config.obstacles).filter((type) => Number.isFinite(requiredGap(lastType, type, config)))
 
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  for (let attempt = 0; attempt < 12 && types.length > 0; attempt += 1) {
     const type = types[Math.floor(rng() * types.length)]
     const gap = requiredGap(lastType, type, config) + rng() * config.gapJitter
     if (isSpawnAllowed(lastType, type, gap, config)) {
@@ -44,9 +33,11 @@ export function chooseSpawn(lastType, rng, config = ALLEY_CONFIG) {
     }
   }
 
+  const fallback = types[0] || 'trash'
+  const gap = requiredGap(lastType, fallback, config)
   return {
-    type: 'trash',
-    gap: requiredGap(lastType, 'trash', config),
+    type: fallback,
+    gap: Number.isFinite(gap) ? gap : config.firstObstacleAt,
   }
 }
 

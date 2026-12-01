@@ -29,14 +29,14 @@ export function wantsDoubleJump(vy, gravity, dt) {
  */
 export function sampleJump(config, { doubleJump = false, dt = 1 / 60 } = {}) {
   let y = 0
-  let vy = jumpSpeed(config.firstJumpHeight, config.gravity)
+  let vy = jumpSpeed(config.firstJumpHeight, config.gravity, dt)
   let s = 0
   let armed = doubleJump
   const samples = []
 
   for (let frame = 0; frame < 1200; frame += 1) {
     if (armed && wantsDoubleJump(vy, config.gravity, dt)) {
-      vy = jumpSpeed(config.secondJumpHeight, config.gravity)
+      vy = jumpSpeed(config.secondJumpHeight, config.gravity, dt)
       armed = false
     }
 
@@ -145,7 +145,10 @@ function slideTrail(obstacle, config) {
 
 /** Coins for one obstacle, spaced along the jump or slide the player actually uses. */
 export function coinTrail(obstacle, config, { minX = -Infinity } = {}) {
-  const samples = obstacle.kind === 'overhead' ? null : sampleJump(config, { doubleJump: obstacle.type === 'clothing' })
+  const hitTop = obstacle.kind === 'ground' ? obstacle.h - (config.groundInset || 0) : 0
+  const samples = obstacle.kind === 'overhead'
+    ? null
+    : sampleJump(config, { doubleJump: hitTop > config.firstJumpHeight })
   const trail = obstacle.kind === 'overhead'
     ? slideTrail(obstacle, config)
     : jumpTrail(obstacle, config, samples)

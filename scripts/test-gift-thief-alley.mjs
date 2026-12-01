@@ -12,7 +12,8 @@ import {
   resolveHazard,
   stepWorld,
 } from '../src/games/giftThief/physics.js'
-import { createObstacle, isSpawnAllowed, spawnAhead } from '../src/games/giftThief/spawn.js'
+import { minimumClearGap, passageSurvives } from '../src/games/giftThief/clearance.js'
+import { createObstacle, isSpawnAllowed, requiredGap, spawnAhead } from '../src/games/giftThief/spawn.js'
 
 const empty = { jumpPressed: false, slideHeld: false, paused: false }
 const jump = { ...empty, jumpPressed: true }
@@ -42,9 +43,9 @@ function run(world, input, dt, steps) {
 test('자동 달리기는 초당 6m이고 일시정지 중에는 멈추며 점프 높이는 속도와 분리된다', () => {
   assert.equal(ALLEY_CONFIG.speed, 6)
   assert.equal(ALLEY_CONFIG.gravity, 22)
-  assert.equal(ALLEY_CONFIG.firstJumpHeight, 1.2)
-  assert.equal(ALLEY_CONFIG.secondJumpHeight, 0.85)
-  assert.ok(ALLEY_CONFIG.minGap / ALLEY_CONFIG.speed >= 2)
+  assert.equal(ALLEY_CONFIG.firstJumpHeight, 1)
+  assert.equal(ALLEY_CONFIG.secondJumpHeight, 1.4)
+  assert.equal(ALLEY_CONFIG.firstJumpHeight + ALLEY_CONFIG.secondJumpHeight, 2.4)
 
   const started = quietWorld()
   const moved = run(started, empty, 0.05, 20)
@@ -75,6 +76,54 @@ test('PC와 모바일은 같은 경과 시간에 같은 거리를 이동한다',
   const mobile = run(quietWorld(), empty, dt, 180)
   assert.equal(desktop.distance, mobile.distance)
   assert.ok(Math.abs(desktop.distance - 18) < 0.001)
+})
+
+test('1단 점프는 1.0이고 최고점의 2단 점프는 지면에서 2.4까지 올라간다', () => {
+  const dt = 1 / 60
+
+  function crest(inputAt) {
+    let world = stepWorld(quietWorld(), jump, dt)
+    let best = world.y
+    let jumpedAt = world.y
+    let guard = 0
+    while (!world.onGround && guard < 400) {
+      const next = stepWorld(world, empty, dt)
+      if (inputAt(world, next)) {
+        jumpedAt = world.y
+        world = stepWorld(world, jump, dt)
+        best = world.y
+        break
+      }
+      world = next
+      if (world.y > best) best = world.y
+      guard += 1
+    }
+    guard = 0
+    while (!world.onGround && guard < 400) {
+      world = stepWorld(world, empty, dt)
+      if (world.y > best) best = world.y
+      guard += 1
+    }
+    return { best, jumpedAt }
+  }
+
+  let single = stepWorld(quietWorld(), jump, dt)
+  let singleBest = single.y
+  while (!single.onGround) {
+    single = stepWorld(single, empty, dt)
+    if (single.y > singleBest) singleBest = single.y
+  }
+  assert.ok(Math.abs(singleBest - 1) < 0.02, singleBest)
+
+  const atApex = crest((world, next) => next.y < world.y)
+  assert.ok(Math.abs(atApex.jumpedAt - 1) < 0.02, atApex.jumpedAt)
+  assert.ok(Math.abs(atApex.best - 2.4) < 0.03, atApex.best)
+
+  const rising = crest((world) => world.y > 0.25 && world.vy > 0)
+  assert.ok(Math.abs(rising.best - (rising.jumpedAt + 1.4)) < 0.03, `${rising.best} from ${rising.jumpedAt}`)
+
+  const falling = crest((world) => world.vy < 0 && world.y < 0.7)
+  assert.ok(Math.abs(falling.best - (falling.jumpedAt + 1.4)) < 0.03, `${falling.best} from ${falling.jumpedAt}`)
 })
 
 test('1단 점프와 2단 점프 높이는 따로 두고, 공중 어디서든 한 번만 추가 점프한다', () => {
@@ -143,6 +192,31 @@ test('슬라이딩은 누르는 동안 낮은 충돌 박스를 유지하고 놓�
   assert.equal(characterBox(world).h, ALLEY_CONFIG.runBox.h)
 })
 
+test('2단 점프 후에도 공중 슬라이딩이 충돌 박스를 낮추고, 세 번째 점프는 막힌다', () => {
+  const dt = 1 / 60
+  let world = stepWorld(quietWorld(), jump, dt)
+  world = stepWorld(world, jump, dt)
+  assert.equal(world.pose, 'double')
+  assert.equal(world.doubleJumpUsed, true)
+  const rising = world.vy
+
+  world = stepWorld(world, slide, dt)
+  assert.equal(world.onGround, false)
+  assert.equal(world.pose, 'slide')
+  assert.equal(characterBox(world).h, ALLEY_CONFIG.slideBox.h)
+  assert.ok(world.vy < rising)
+
+  world = stepWorld(world, empty, dt)
+  assert.equal(world.onGround, false)
+  assert.equal(world.pose, 'double')
+  assert.equal(characterBox(world).h, ALLEY_CONFIG.runBox.h)
+
+  const before = world.vy
+  world = stepWorld(world, jump, dt)
+  assert.equal(world.doubleJumpUsed, true)
+  assert.ok(Math.abs(before - world.vy - ALLEY_CONFIG.gravity * dt) < 0.02)
+})
+
 test('쓰레기통과 분리수거함은 점프로 넘고, 의류 수거함은 더 높은 점프가 필요하다', () => {
   const dt = 1 / 60
   const lead = ALLEY_CONFIG.characterLead
@@ -191,11 +265,12 @@ test('쓰레기통과 분리수거함은 점프로 넘고, 의류 수거함은 �
   assert.equal(clothingDouble.hit, false)
 })
 
-test('절반 높이의 주자는 철조망 아래를 달리고, 머리가 철조망에 들어가면 충돌한다', () => {
+test('철조망은 달리면 닿고 슬라이딩하면 머리 아래로 통과한다', () => {
   const wire = createObstacle('wire', ALLEY_CONFIG.characterLead, 3)
   const running = stepWorld(quietWorld({ obstacles: [wire] }), empty, 0.016)
-  assert.equal(running.hits, 0)
-  assert.ok(ALLEY_CONFIG.runBox.h < ALLEY_CONFIG.obstacles.wire.y)
+  assert.ok(running.hits >= 1)
+  assert.ok(ALLEY_CONFIG.slideBox.h < ALLEY_CONFIG.obstacles.wire.y)
+  assert.ok(ALLEY_CONFIG.runBox.h > ALLEY_CONFIG.obstacles.wire.y)
 
   const sliding = stepWorld(quietWorld({ obstacles: [{ ...wire }] }), slide, 0.016)
   assert.equal(sliding.hits, 0)
@@ -214,7 +289,7 @@ test('절반 높이의 주자는 철조망 아래를 달리고, 머리가 철조
   const body = characterBox({ ...quietWorld(), pose: 'slide', onGround: true, y: 0 })
   assert.equal(boxesOverlap(body, obstacleHitbox(wire)), false)
   const standing = characterBox({ ...quietWorld(), pose: 'run', onGround: true, y: 0 })
-  assert.equal(boxesOverlap(standing, obstacleHitbox(wire)), false)
+  assert.equal(boxesOverlap(standing, obstacleHitbox(wire)), true)
 })
 
 test('동전은 높이에 따라 수집되고 개수만 누적된다', () => {
@@ -281,14 +356,40 @@ test('장애물 간격은 겹치지 않고 점프와 슬라이딩이 동시에 �
   }
 
   assert.ok(world.obstacles.length > 8)
+  const gaps = []
   for (let index = 1; index < world.obstacles.length; index += 1) {
     const previous = world.obstacles[index - 1]
     const next = world.obstacles[index]
     const gap = next.x - (previous.x + previous.w)
+    gaps.push(gap)
     assert.ok(gap > 0)
     assert.equal(isSpawnAllowed(previous.type, next.type, gap), true)
+    assert.equal(passageSurvives([previous.type, next.type], gap), true)
     assert.equal(boxesOverlap(previous, next), false)
   }
+  assert.ok(Math.max(...gaps) - Math.min(...gaps) > 0.4)
+
+  for (const [left, right] of [
+    ['trash', 'wire'],
+    ['wire', 'trash'],
+    ['recycling', 'clothing'],
+    ['clothing', 'wire'],
+  ]) {
+    const need = requiredGap(left, right)
+    const bare = minimumClearGap(left, right)
+    assert.equal(isSpawnAllowed(left, right, need), true, `${left}->${right}`)
+    assert.equal(isSpawnAllowed(left, right, Math.max(0, bare - 0.2)), false, `${left}->${right} tight`)
+  }
+
+  const impossible = {
+    ...ALLEY_CONFIG,
+    obstacles: {
+      ...ALLEY_CONFIG.obstacles,
+      tower: { kind: 'ground', w: 1, h: 4, y: 0 },
+    },
+  }
+  assert.equal(isSpawnAllowed(null, 'tower', 12, impossible), false)
+  assert.equal(Number.isFinite(requiredGap('trash', 'tower', impossible)), false)
 })
 
 test('화면이 높아지면 같은 미터를 더 크게 그린다', () => {
@@ -441,7 +542,7 @@ test('철조망 슬라이딩 경로의 낮은 동전을 연속으로 모은다',
   assert.ok(under.every((coin) => coin.y < 0.2))
 
   const running = playTrail('wire', { slideMode: false })
-  assert.equal(running.world.hits, 0)
+  assert.ok(running.world.hits >= 1)
 })
 
 test('동전 30개에 피버가 10초 켜지고, 동안에는 게이지가 멈추며 끝나면 0이 된다', () => {

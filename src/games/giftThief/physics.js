@@ -94,8 +94,7 @@ export function boxesOverlap(a, b) {
 }
 
 export function characterBox(world, config = ALLEY_CONFIG) {
-  const sliding = world.onGround && world.pose === 'slide'
-  const box = sliding ? config.slideBox : config.runBox
+  const box = world.pose === 'slide' ? config.slideBox : config.runBox
 
   return {
     x: world.distance + config.characterLead,
@@ -120,10 +119,62 @@ export function obstacleHitbox(obstacle, config = ALLEY_CONFIG) {
   }
 }
 
-function launch(world, height, config, pose) {
-  world.vy = jumpSpeed(height, config.gravity)
-  world.onGround = false
-  world.pose = pose
+/**
+ * Jump, slide, and run for one frame.
+ * A second jump replaces vertical speed, so the extra rise is measured from the current height.
+ * Slide lowers the hit box in the air as well as on the ground.
+ */
+export function stepKinematics(state, input, dt, config = ALLEY_CONFIG, speed = config.speed) {
+  const safeDt = Math.min(config.maxDt, dt)
+  if (!(safeDt > 0)) {
+    return state
+  }
+
+  const jumpPressed = Boolean(input?.jumpPressed)
+  const slideHeld = Boolean(input?.slideHeld)
+
+  if (jumpPressed && state.onGround) {
+    state.vy = jumpSpeed(config.firstJumpHeight, config.gravity, safeDt)
+    state.onGround = false
+    state.doubleJumpUsed = false
+    state.pose = 'jump'
+  } else if (jumpPressed && !state.onGround && !state.doubleJumpUsed) {
+    state.vy = jumpSpeed(config.secondJumpHeight, config.gravity, safeDt)
+    state.onGround = false
+    state.doubleJumpUsed = true
+    state.pose = 'double'
+  }
+
+  if (!state.onGround) {
+    if (slideHeld) {
+      state.pose = 'slide'
+    } else if (state.pose === 'slide') {
+      state.pose = state.doubleJumpUsed ? 'double' : 'jump'
+    }
+
+    state.vy -= config.gravity * safeDt
+    state.y += state.vy * safeDt
+
+    if (state.y <= 0) {
+      state.y = 0
+      state.vy = 0
+      state.onGround = true
+      state.doubleJumpUsed = false
+      state.pose = slideHeld ? 'slide' : 'run'
+    }
+  } else if (slideHeld) {
+    state.y = 0
+    state.vy = 0
+    state.pose = 'slide'
+  } else {
+    state.y = 0
+    state.vy = 0
+    state.pose = 'run'
+  }
+
+  state.distance += speed * safeDt
+  state.elapsed += safeDt
+  return state
 }
 
 /**
@@ -138,45 +189,15 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
     return world
   }
 
-  const safeDt = Math.min(config.maxDt, dt)
   const next = {
     ...world,
     obstacles: world.obstacles.map((item) => ({ ...item })),
     coinItems: world.coinItems.map((item) => ({ ...item })),
   }
   const feverWasActive = next.feverActive
+  const safeDt = Math.min(config.maxDt, dt)
 
-  if (input.jumpPressed && next.onGround) {
-    launch(next, config.firstJumpHeight, config, 'jump')
-    next.doubleJumpUsed = false
-  } else if (input.jumpPressed && !next.onGround && !next.doubleJumpUsed) {
-    launch(next, config.secondJumpHeight, config, 'double')
-    next.doubleJumpUsed = true
-  }
-
-  if (!next.onGround) {
-    next.vy -= config.gravity * safeDt
-    next.y += next.vy * safeDt
-
-    if (next.y <= 0) {
-      next.y = 0
-      next.vy = 0
-      next.onGround = true
-      next.doubleJumpUsed = false
-      next.pose = input.slideHeld ? 'slide' : 'run'
-    }
-  } else if (input.slideHeld) {
-    next.y = 0
-    next.vy = 0
-    next.pose = 'slide'
-  } else {
-    next.y = 0
-    next.vy = 0
-    next.pose = 'run'
-  }
-
-  next.distance += runSpeed(config, feverWasActive) * safeDt
-  next.elapsed += safeDt
+  stepKinematics(next, input, safeDt, config, runSpeed(config, feverWasActive))
   next.hitFlash = Math.max(0, next.hitFlash - safeDt)
   next.invulnerableTime = Math.max(0, next.invulnerableTime - safeDt)
 

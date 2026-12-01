@@ -8,20 +8,19 @@ export const FEVER_COIN_GOAL = 30
 export const ALLEY_CONFIG = {
   speed: 6,
   gravity: 22,
-  firstJumpHeight: 1.2,
-  secondJumpHeight: 0.85,
+  firstJumpHeight: 1,
+  secondJumpHeight: 1.4,
   characterLead: 2.15,
   runBox: { w: 0.23, h: 0.75 },
   slideBox: { w: 0.39, h: 0.26 },
   maxDt: 0.05,
   lookahead: 42,
   firstObstacleAt: 16,
-  minGap: 12,
-  tallGap: 17,
-  mixedGap: 14.5,
-  gapJitter: 2.2,
+  minGap: 0.45,
+  reactionTime: 0.25,
+  gapJitter: 1.15,
   hitFlash: 0.4,
-  groundInset: 0.04,
+  groundInset: 0,
   hearts: 3,
   feverDuration: 10,
   feverSpeedMultiplier: 1.6,
@@ -37,15 +36,20 @@ export const ALLEY_CONFIG = {
   runCoinY: 0.5,
   obstacles: {
     trash: { kind: 'ground', w: 0.62, h: 0.7, y: 0 },
-    recycling: { kind: 'ground', w: 0.78, h: 0.98, y: 0 },
+    recycling: { kind: 'ground', w: 0.78, h: 0.86, y: 0 },
     clothing: { kind: 'ground', w: 0.86, h: 1.42, y: 0 },
-    wire: { kind: 'overhead', w: 1.55, h: 6, y: 1.05 },
+    wire: { kind: 'overhead', w: 1.55, h: 6, y: 0.5 },
   },
   coin: { w: 0.32, h: 0.32 },
 }
 
-export function jumpSpeed(height, gravity = ALLEY_CONFIG.gravity) {
-  return Math.sqrt(2 * gravity * height)
+export function jumpSpeed(height, gravity = ALLEY_CONFIG.gravity, dt = 0) {
+  const analytic = Math.sqrt(2 * gravity * height)
+  if (!(dt > 0)) {
+    return analytic
+  }
+  // The launch frame applies gravity before moving, so half a step restores the target rise.
+  return analytic + gravity * dt * 0.5
 }
 
 /** One coat for running, jumping, double jumping, and sliding. */
