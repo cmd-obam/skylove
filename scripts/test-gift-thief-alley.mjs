@@ -473,13 +473,20 @@ test('동전 30개에 피버가 10초 켜지고, 동안에는 게이지가 멈�
   assert.equal(again.coins, 3)
 })
 
-test('피버는 투사체 피해만 막고 낭떠러지와 일반 장애물은 그대로다', () => {
+test('피버 중에는 장애물과 투사체가 하트를 깎지 않고 낭떠러지만 게임 오버다', () => {
   const shielded = resolveHazard(
-    { hearts: 3, gameOver: false, gameOverReason: '', projectileImmune: true, feverActive: false },
-    { kind: 'projectile' },
+    { hearts: 3, hits: 0, gameOver: false, gameOverReason: '', invulnerableTime: 0, feverActive: true },
+    { kind: 'ground' },
   )
   assert.equal(shielded.hearts, 3)
+  assert.equal(shielded.hits, 0)
   assert.equal(shielded.gameOver, false)
+
+  const immuneAlone = resolveHazard(
+    { hearts: 3, hits: 0, gameOver: false, gameOverReason: '', invulnerableTime: 0, projectileImmune: true, feverActive: false },
+    { kind: 'projectile' },
+  )
+  assert.equal(immuneAlone.hearts, 2)
 
   const projectile = {
     id: 1,
@@ -526,15 +533,68 @@ test('피버는 투사체 피해만 막고 낭떠러지와 일반 장애물은 �
   assert.equal(stayed.distance, fell.distance)
 
   const trash = createObstacle('trash', ALLEY_CONFIG.characterLead, 9)
+  const wire = createObstacle('wire', ALLEY_CONFIG.characterLead, 10)
   const bumped = stepWorld(
-    quietWorld({ feverActive: true, projectileImmune: true, hearts: 3, obstacles: [trash] }),
+    quietWorld({
+      feverActive: true,
+      projectileImmune: true,
+      hearts: 3,
+      feverTimeLeft: 8,
+      obstacles: [trash, wire],
+    }),
     empty,
     0.016,
   )
-  assert.ok(bumped.hits >= 1)
-  assert.equal(bumped.hearts, 2)
+  assert.equal(bumped.hits, 0)
+  assert.equal(bumped.hearts, 3)
   assert.equal(bumped.gameOver, false)
-  assert.ok(bumped.invulnerableTime > 0)
+  assert.equal(bumped.invulnerableTime, 0)
+  assert.equal(bumped.feverActive, true)
+  assert.equal(bumped.feverTimeLeft, 8 - 0.016)
+})
+
+test('피버 무적은 짧은 무적이 끝나도 유지되고, 피버가 끝나면 충돌이 하트를 깎는다', () => {
+  const lead = ALLEY_CONFIG.characterLead
+  const coin = { id: 1, type: 'coin', x: lead, y: 0.4, w: 0.32, h: 0.32, collected: false }
+  let fever = quietWorld({
+    feverActive: true,
+    hearts: 2,
+    invulnerableTime: 0.05,
+    feverTimeLeft: 0.1,
+    coins: 4,
+    coinItems: [coin],
+    obstacles: [
+      createObstacle('trash', lead, 1),
+      createObstacle('recycling', lead + 0.02, 2),
+    ],
+  })
+  fever = stepWorld(fever, empty, 0.016)
+  assert.equal(fever.hearts, 2)
+  assert.equal(fever.coins, 5)
+  assert.equal(fever.feverActive, true)
+  assert.ok(fever.invulnerableTime < 0.05)
+
+  fever = stepWorld({
+    ...fever,
+    invulnerableTime: 0,
+    obstacles: [createObstacle('clothing', fever.distance + lead, 3)],
+  }, empty, 0.016)
+  assert.equal(fever.hearts, 2)
+  assert.equal(fever.hits, 0)
+  assert.equal(fever.gameOver, false)
+
+  fever = run(fever, empty, 0.05, 2)
+  assert.equal(fever.feverActive, false)
+  assert.equal(fever.projectileImmune, false)
+  const hit = stepWorld({
+    ...fever,
+    invulnerableTime: 0,
+    obstacles: [createObstacle('trash', fever.distance + lead, 4)],
+  }, empty, 0.016)
+  assert.equal(hit.hearts, 1)
+  assert.equal(hit.hits, 1)
+  assert.equal(hit.gameOver, false)
+  assert.ok(hit.invulnerableTime > 0)
 })
 
 test('달리기와 점프와 슬라이딩은 같은 옷 색을 쓴다', () => {

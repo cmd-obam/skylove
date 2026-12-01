@@ -51,10 +51,9 @@ export function isProjectileKind(kind) {
 }
 
 /**
- * Pits end the run immediately.
- * Projectiles and crows use projectileImmune, which fever turns on.
- * Ground obstacles still cost a heart during fever.
- * An active invulnerability window swallows extra hits so one overlap cannot empty the hearts.
+ * Pits end the run immediately, including during fever.
+ * feverActive is the whole-duration shield for obstacles, snowballs, and crows.
+ * invulnerableTime is only the short window after a normal hit, and it does not replace fever.
  */
 export function resolveHazard(world, hazard, config = ALLEY_CONFIG) {
   if (!hazard || world.gameOver) {
@@ -70,7 +69,7 @@ export function resolveHazard(world, hazard, config = ALLEY_CONFIG) {
     return world
   }
 
-  if (isProjectileKind(hazard.kind) && world.projectileImmune) {
+  if (world.feverActive) {
     return world
   }
 
@@ -194,6 +193,10 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
     const hitbox = direct ? obstacle : obstacleHitbox(obstacle, config)
 
     if (!boxesOverlap(body, hitbox)) {
+      continue
+    }
+
+    if (next.feverActive && obstacle.kind !== 'pit') {
       continue
     }
 
