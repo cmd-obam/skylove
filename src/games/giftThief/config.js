@@ -36,12 +36,60 @@ export const ALLEY_CONFIG = {
   slideRise: 2.1,
   runCoinY: 0.5,
   obstacles: {
-    trash: { kind: 'ground', w: 0.554, h: 0.65, y: 0, hitPad: 0.075 },
-    recycling: { kind: 'ground', w: 0.52, h: 0.6, y: 0, hitPad: 0.074 },
+    trash: {
+      kind: 'ground',
+      w: 0.554,
+      h: 0.65,
+      y: 0,
+      hitPad: 0.075,
+      // Solid body inside the opaque can. The wide band is the bin, the narrow band is the lid.
+      // Tops stay under the single-jump arc at 2.4m/s; the sprite itself is unchanged.
+      solid: [
+        [0.08, 0.92, 0.5],
+        [0.34, 0.66, 0.8],
+      ],
+    },
+    recycling: {
+      kind: 'ground',
+      w: 0.52,
+      h: 0.6,
+      y: 0,
+      hitPad: 0.074,
+      solid: [
+        [0.08, 0.92, 0.55],
+        [0.32, 0.68, 0.86],
+      ],
+    },
     clothing: { kind: 'ground', w: 1.24, h: 1.42, y: 0, hitPad: 0.063 },
     wire: { kind: 'overhead', w: 1.55, h: 6, y: 0.5 },
   },
   coin: { w: 0.32, h: 0.32 },
+}
+
+/**
+ * True when the feet cut a solid column of a bin.
+ * Bands are [start, end, top] fractions of the sprite. No band means use the rectangle instead.
+ * Feet above every overlapping column clear it, even if the rectangles would still overlap.
+ */
+export function feetMeetSolid(obstacle, left, right, feet) {
+  const columns = obstacle?.solid
+  if (!columns?.length) {
+    return false
+  }
+
+  const base = obstacle.y || 0
+  for (const [start, end, top] of columns) {
+    const x0 = obstacle.x + obstacle.w * start
+    const x1 = obstacle.x + obstacle.w * end
+    if (right <= x0 || left >= x1) {
+      continue
+    }
+    if (feet < base + obstacle.h * top - 1e-4) {
+      return true
+    }
+  }
+
+  return false
 }
 
 export function jumpSpeed(height, gravity = ALLEY_CONFIG.gravity, dt = 0) {

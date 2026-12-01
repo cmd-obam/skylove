@@ -1,21 +1,22 @@
 import { ALLEY_CONFIG } from './config.js'
 
 /**
- * Snow-crest ratios are the median opaque top inside each crop.
- * surface is the walkable world height. The sprite hangs below that line.
+ * The fence art stays on its original anchor: the bottom of the old 0.18m box.
+ * Landing is the top of that rendered image, where the snow begins.
+ * anchorTop is only the historical box top used to place the art. It is not the landing height.
  */
 export const FOOTREST_LAYOUT = {
   footrest: {
     w: 1.8,
-    surface: 0.58,
+    anchorTop: 0.58,
+    anchorH: 0.18,
     crop: { x: 118, y: 251, w: 1538, h: 496 },
-    snowFromTop: 16 / 496,
   },
   footrest2: {
     w: 1.7,
-    surface: 1.15,
+    anchorTop: 1.15,
+    anchorH: 0.18,
     crop: { x: 155, y: 260, w: 1463, h: 470 },
-    snowFromTop: 14 / 470,
   },
 }
 
@@ -26,19 +27,24 @@ export function platformSurface(platform) {
   return (platform?.y || 0) + (platform?.h || 0)
 }
 
-/** World box for the fence art. Its snow crest sits on the landing surface. */
+/** World box of the fence art. The bottom stays on the original anchor, so the picture does not move. */
 export function platformSpriteBox(platform) {
   const spec = FOOTREST_LAYOUT[platform.type] || FOOTREST_LAYOUT.footrest
-  const surface = platformSurface(platform)
-  const visualH = platform.w * (spec.crop.h / spec.crop.w)
-  const visualBottom = surface - (1 - spec.snowFromTop) * visualH
+  const bottom = spec.anchorTop - spec.anchorH
+  const h = platform.w * (spec.crop.h / spec.crop.w)
 
   return {
     x: platform.x,
-    y: visualBottom,
+    y: bottom,
     w: platform.w,
-    h: visualH,
+    h,
   }
+}
+
+/** Snow line. The crop's top row is the top of the snow, so it is the image top. */
+export function platformImageTop(platform) {
+  const visual = platformSpriteBox(platform)
+  return visual.y + visual.h
 }
 
 function placeInGap(world, gapStart, gapEnd) {
@@ -57,15 +63,17 @@ function placeInGap(world, gapStart, gapEnd) {
     return
   }
 
+  const visual = platformSpriteBox({ type, x, w: spec.w })
+  const surface = visual.y + visual.h
   world.nextId += 1
   world.platforms.push({
     id: world.nextId,
     type,
     x,
     w: spec.w,
-    surface: spec.surface,
-    y: spec.surface,
-    h: 0,
+    surface,
+    y: visual.y,
+    h: visual.h,
   })
   world.platformCount = count + 1
 }

@@ -14,7 +14,7 @@ import {
   stepWorld,
 } from '../src/games/giftThief/physics.js'
 import { minimumClearGap, passageSurvives } from '../src/games/giftThief/clearance.js'
-import { FOOTREST_LAYOUT, placePlatforms, platformSpriteBox } from '../src/games/giftThief/platforms.js'
+import { FOOTREST_LAYOUT, placePlatforms, platformImageTop, platformSpriteBox } from '../src/games/giftThief/platforms.js'
 import { coinTouchesObstacle, createObstacle, isSpawnAllowed, requiredGap, spawnAhead } from '../src/games/giftThief/spawn.js'
 
 const empty = { jumpPressed: false, slideHeld: false, paused: false }
@@ -235,10 +235,11 @@ test('담장 발판은 눈 윗면에 착지하고 위로 통과할 때는 붙지
   const dt = 1 / 60
   for (const type of ['footrest', 'footrest2']) {
     const spec = FOOTREST_LAYOUT[type]
-    const visual = platformSpriteBox({ type, x: 4, w: spec.w, surface: spec.surface })
-    const snow = visual.y + visual.h * (1 - spec.snowFromTop)
-    assert.ok(Math.abs(snow - spec.surface) < 1e-9, type)
-    assert.ok(visual.y < spec.surface, type)
+    const visual = platformSpriteBox({ type, x: 4, w: spec.w, surface: 0 })
+    const anchorBottom = spec.anchorTop - spec.anchorH
+    assert.ok(Math.abs(visual.y - anchorBottom) < 1e-9, type)
+    assert.ok(Math.abs(visual.y + visual.h - platformImageTop({ type, x: 4, w: spec.w })) < 1e-9, type)
+    assert.ok(visual.y + visual.h > spec.anchorTop, type)
   }
 
   const placed = createWorld({
@@ -250,9 +251,10 @@ test('담장 발판은 눈 윗면에 착지하고 위로 통과할 때는 붙지
   const low = placed.platforms.find((item) => item.type === 'footrest')
   const high = placed.platforms.find((item) => item.type === 'footrest2')
   assert.ok(low)
-  assert.equal(low.surface, FOOTREST_LAYOUT.footrest.surface)
+  assert.equal(low.surface, platformImageTop(low))
+  assert.ok(Math.abs(low.y - (FOOTREST_LAYOUT.footrest.anchorTop - FOOTREST_LAYOUT.footrest.anchorH)) < 1e-9)
   if (high) {
-    assert.equal(high.surface, FOOTREST_LAYOUT.footrest2.surface)
+    assert.equal(high.surface, platformImageTop(high))
     assert.ok(Math.abs(low.surface - high.surface) > 0.4)
   }
 
@@ -291,14 +293,15 @@ test('담장 발판은 눈 윗면에 착지하고 위로 통과할 때는 붙지
   }
   assert.equal(landed, true)
 
+  const upperVisual = platformSpriteBox({ type: 'footrest2', x: low.x, w: FOOTREST_LAYOUT.footrest2.w })
   const upper = {
     id: 9,
     type: 'footrest2',
     x: low.x,
-    w: FOOTREST_LAYOUT.footrest2.w,
-    surface: FOOTREST_LAYOUT.footrest2.surface,
-    y: FOOTREST_LAYOUT.footrest2.surface,
-    h: 0,
+    w: upperVisual.w,
+    surface: upperVisual.y + upperVisual.h,
+    y: upperVisual.y,
+    h: upperVisual.h,
   }
   let upperDrop = quietWorld({
     distance: upper.x - lead + 0.2,
@@ -318,23 +321,30 @@ test('담장 발판은 눈 윗면에 착지하고 위로 통과할 때는 붙지
 
   let rising = quietWorld({
     distance: low.x - lead + 0.05,
-    y: 0,
-    onGround: true,
-    pose: 'run',
     platforms: [low],
     platformEdge: 1e9,
   })
-  rising = stepWorld(rising, jump, dt)
+  rising.y = low.surface - 0.3
+  rising.vy = 4
+  rising.onGround = false
+  rising.pose = 'jump'
   let grabbedOnTheWayUp = false
+  let crossedAbove = false
   for (let index = 0; index < 50; index += 1) {
     const before = rising.vy
-    const wasGround = rising.onGround
     rising = stepWorld(rising, empty, dt)
-    if (!wasGround && before > 0 && rising.onGround && rising.y > 0.2) {
+    if (before > 0 && rising.onGround) {
       grabbedOnTheWayUp = true
+    }
+    if (rising.y > low.surface && !rising.onGround) {
+      crossedAbove = true
+    }
+    if (crossedAbove && rising.vy <= 0) {
+      break
     }
   }
   assert.equal(grabbedOnTheWayUp, false)
+  assert.equal(crossedAbove, true)
 
   let leaving = quietWorld({
     distance: low.x + low.w - lead - 0.05,
@@ -392,7 +402,7 @@ test('2단 점프 후에도 공중 슬라이딩이 충돌 박스를 낮추고, �
   assert.ok(Math.abs(before - world.vy - ALLEY_CONFIG.gravity * dt) < 0.02)
 })
 
-test('2.4m/s에서는 점프 높이가 충분해도 수평 거리가 짧아 수거함에 닿는다', () => {
+test('2.4m/s 1단 점프는 작은 수거함 몸통 위를 지나가고 의류 수거함에는 닿는다', () => {
   const dt = 1 / 60
   const lead = ALLEY_CONFIG.characterLead
 
@@ -443,9 +453,9 @@ test('2.4m/s에서는 점프 높이가 충분해도 수평 거리가 짧아 수�
   const clothingSingle = passByJump('clothing', false)
   const clothingDouble = passByJump('clothing', true)
 
-  assert.equal(trash.hit, true)
+  assert.equal(trash.hit, false)
   assert.ok(trash.peak > trash.height)
-  assert.equal(recycling.hit, true)
+  assert.equal(recycling.hit, false)
   assert.ok(recycling.peak > recycling.height)
   assert.equal(clothingSingle.hit, true)
   assert.ok(clothingSingle.peak < clothingSingle.height)
@@ -775,11 +785,13 @@ test('동전 경로는 실제 점프 적분과 같은 궤적이고 장애물 밖
   }
 })
 
-test('2.4m/s 1단 점프 경로는 쓰레기통과 분리수거함에 닿고, 높은 동전은 달리기로 집히지 않는다', () => {
+test('2.4m/s 1단 점프 경로는 쓰레기통과 분리수거함을 넘고, 높은 동전은 달리기로 집히지 않는다', () => {
   for (const type of ['trash', 'recycling']) {
     const played = playTrail(type)
     assert.equal(played.jumped, true, type)
-    assert.ok(played.world.hits >= 1, type)
+    assert.equal(played.doubled, false, type)
+    assert.equal(played.trail.doubleJump, false, type)
+    assert.equal(played.world.hits, 0, type)
     assert.ok(played.trail.coins.length >= 6, type)
     const highest = played.trail.coins.reduce((best, coin) => (coin.y > best.y ? coin : best))
     const missed = stepWorld(

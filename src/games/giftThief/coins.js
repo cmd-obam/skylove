@@ -1,4 +1,4 @@
-import { jumpSpeed } from './config.js'
+import { feetMeetSolid, jumpSpeed } from './config.js'
 
 function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
@@ -95,7 +95,53 @@ function clearanceCenter(samples, windowHalf, minFeet) {
   return best
 }
 
+function solidWindow(obstacle, config, samples) {
+  const end = samples[samples.length - 1]?.s ?? 0
+  const width = config.runBox.w
+  const align = config.runBox.align ?? width
+  const center = obstacle.x + obstacle.w / 2
+  const solidLeft = obstacle.x
+  const solidRight = obstacle.x + obstacle.w
+  let best = null
+
+  for (let aligned = 0.02; aligned <= end; aligned += 0.02) {
+    let blocked = false
+    let sawLeft = false
+    let sawRight = false
+    let low = Infinity
+    const points = [{ s: 0, y: 0 }, ...samples]
+
+    for (const point of points) {
+      const left = center + (point.s - aligned) - width / 2 + (align - width) / 2
+      const right = left + width
+      if (right <= solidLeft + 1e-6) {
+        sawLeft = true
+      }
+      if (left >= solidRight - 1e-6) {
+        sawRight = true
+      }
+      if (right > solidLeft && left < solidRight) {
+        low = Math.min(low, point.y)
+      }
+      if (feetMeetSolid(obstacle, left, right, point.y)) {
+        blocked = true
+        break
+      }
+    }
+
+    if (!blocked && sawLeft && sawRight && (best === null || low > best.low)) {
+      best = { s: aligned, low }
+    }
+  }
+
+  return best
+}
+
 function jumpWindow(obstacle, config, samples) {
+  if (obstacle.solid?.length) {
+    return solidWindow(obstacle, config, samples)
+  }
+
   const hit = groundHit(obstacle, config)
   const windowHalf = obstacle.w / 2 + config.runBox.w / 2
   return clearanceCenter(samples, windowHalf, hit.y + hit.h)

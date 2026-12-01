@@ -95,6 +95,7 @@ export function createObstacle(type, x, id, config = ALLEY_CONFIG) {
     w: spec.w,
     h: spec.h,
     hitPad: spec.hitPad || 0,
+    solid: spec.solid,
     struck: false,
   }
 }

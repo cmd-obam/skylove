@@ -1,4 +1,4 @@
-import { ALLEY_CONFIG, FEVER_COIN_GOAL, jumpSpeed, runSpeed } from './config.js'
+import { ALLEY_CONFIG, FEVER_COIN_GOAL, feetMeetSolid, jumpSpeed, runSpeed } from './config.js'
 import { placePlatforms, platformSurface } from './platforms.js'
 import { spawnAhead } from './spawn.js'
 
@@ -110,6 +110,24 @@ export function characterBox(world, config = ALLEY_CONFIG) {
     w: box.w,
     h: box.h,
   }
+}
+
+function solidColumns(obstacle, config) {
+  if (obstacle?.solid?.length) {
+    return obstacle.solid
+  }
+  return config.obstacles?.[obstacle?.type]?.solid
+}
+
+/** Body against the real bin columns, or the padded rectangle for every other hazard. */
+export function bodyHitsObstacle(body, obstacle, config = ALLEY_CONFIG) {
+  const solid = solidColumns(obstacle, config)
+  if (obstacle?.kind === 'ground' && solid?.length) {
+    return feetMeetSolid({ ...obstacle, solid }, body.x, body.x + body.w, body.y)
+  }
+
+  const direct = obstacle.kind === 'pit' || isProjectileKind(obstacle.kind)
+  return boxesOverlap(body, direct ? obstacle : obstacleHitbox(obstacle, config))
 }
 
 export function obstacleHitbox(obstacle, config = ALLEY_CONFIG) {
@@ -267,10 +285,7 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
       continue
     }
 
-    const direct = obstacle.kind === 'pit' || isProjectileKind(obstacle.kind)
-    const hitbox = direct ? obstacle : obstacleHitbox(obstacle, config)
-
-    if (!boxesOverlap(body, hitbox)) {
+    if (!bodyHitsObstacle(body, obstacle, config)) {
       continue
     }
 

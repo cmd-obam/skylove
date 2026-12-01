@@ -1,6 +1,6 @@
 import { coinTrail, wantsDoubleJump } from './coins.js'
 import { ALLEY_CONFIG } from './config.js'
-import { boxesOverlap, characterBox, obstacleHitbox, stepKinematics } from './physics.js'
+import { bodyHitsObstacle, characterBox, stepKinematics } from './physics.js'
 
 const gapCache = new Map()
 
@@ -11,7 +11,8 @@ function emptyInput() {
 function cacheKey(lastType, nextType, config) {
   const spec = (type) => {
     const item = type ? config.obstacles[type] : null
-    return item ? `${item.kind}:${item.h}:${item.y}:${item.w}:${item.hitPad || 0}` : '-'
+    const solid = item?.solid?.map((band) => band.join(',')).join(';') || ''
+    return item ? `${item.kind}:${item.h}:${item.y}:${item.w}:${item.hitPad || 0}:${solid}` : '-'
   }
 
   return [
@@ -43,6 +44,7 @@ function makeObstacle(type, x, id, config) {
     w: spec.w,
     h: spec.h,
     hitPad: spec.hitPad || 0,
+    solid: spec.solid,
   }
 }
 
@@ -131,7 +133,7 @@ export function passageSurvives(types, gap, config = ALLEY_CONFIG, dt = 1 / 60) 
     stepKinematics(state, input, dt, config, config.speed)
     const body = characterBox(state, config)
     for (const obstacle of obstacles) {
-      if (boxesOverlap(body, obstacleHitbox(obstacle, config))) {
+      if (bodyHitsObstacle(body, obstacle, config)) {
         return false
       }
     }
