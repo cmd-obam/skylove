@@ -40,16 +40,16 @@ function run(world, input, dt, steps) {
   return next
 }
 
-test('자동 달리기는 초당 6m이고 일시정지 중에는 멈추며 점프 높이는 속도와 분리된다', () => {
-  assert.equal(ALLEY_CONFIG.speed, 6)
+test('자동 달리기는 초당 4.8m이고 일시정지 중에는 멈추며 점프 높이는 속도와 분리된다', () => {
+  assert.equal(ALLEY_CONFIG.speed, 4.8)
   assert.equal(ALLEY_CONFIG.gravity, 22)
-  assert.equal(ALLEY_CONFIG.firstJumpHeight, 1)
-  assert.equal(ALLEY_CONFIG.secondJumpHeight, 1.4)
-  assert.equal(ALLEY_CONFIG.firstJumpHeight + ALLEY_CONFIG.secondJumpHeight, 2.4)
+  assert.equal(ALLEY_CONFIG.firstJumpHeight, 0.75)
+  assert.equal(ALLEY_CONFIG.secondJumpHeight, 1.05)
+  assert.ok(Math.abs(ALLEY_CONFIG.firstJumpHeight + ALLEY_CONFIG.secondJumpHeight - 1.8) < 1e-9)
 
   const started = quietWorld()
   const moved = run(started, empty, 0.05, 20)
-  assert.ok(Math.abs(moved.distance - 6) < 0.001)
+  assert.ok(Math.abs(moved.distance - 4.8) < 0.001)
   const paused = stepWorld(moved, { ...empty, paused: true }, 0.05)
   assert.equal(paused.distance, moved.distance)
   assert.equal(paused.elapsed, moved.elapsed)
@@ -67,7 +67,7 @@ test('자동 달리기는 초당 6m이고 일시정지 중에는 멈추며 점�
     return best
   }
 
-  assert.ok(Math.abs(peak(6) - peak(10)) < 1e-9)
+  assert.ok(Math.abs(peak(ALLEY_CONFIG.speed) - peak(10)) < 1e-9)
 })
 
 test('PC와 모바일은 같은 경과 시간에 같은 거리를 이동한다', () => {
@@ -75,10 +75,10 @@ test('PC와 모바일은 같은 경과 시간에 같은 거리를 이동한다',
   const desktop = run(quietWorld(), empty, dt, 180)
   const mobile = run(quietWorld(), empty, dt, 180)
   assert.equal(desktop.distance, mobile.distance)
-  assert.ok(Math.abs(desktop.distance - 18) < 0.001)
+  assert.ok(Math.abs(desktop.distance - 14.4) < 0.001)
 })
 
-test('1단 점프는 1.0이고 최고점의 2단 점프는 지면에서 2.4까지 올라간다', () => {
+test('1단 점프는 0.75이고 최고점의 2단 점프는 지면에서 1.8까지 올라간다', () => {
   const dt = 1 / 60
 
   function crest(inputAt) {
@@ -113,17 +113,17 @@ test('1단 점프는 1.0이고 최고점의 2단 점프는 지면에서 2.4까�
     single = stepWorld(single, empty, dt)
     if (single.y > singleBest) singleBest = single.y
   }
-  assert.ok(Math.abs(singleBest - 1) < 0.02, singleBest)
+  assert.ok(Math.abs(singleBest - 0.75) < 0.02, singleBest)
 
   const atApex = crest((world, next) => next.y < world.y)
-  assert.ok(Math.abs(atApex.jumpedAt - 1) < 0.02, atApex.jumpedAt)
-  assert.ok(Math.abs(atApex.best - 2.4) < 0.03, atApex.best)
+  assert.ok(Math.abs(atApex.jumpedAt - 0.75) < 0.02, atApex.jumpedAt)
+  assert.ok(Math.abs(atApex.best - 1.8) < 0.03, atApex.best)
 
-  const rising = crest((world) => world.y > 0.25 && world.vy > 0)
-  assert.ok(Math.abs(rising.best - (rising.jumpedAt + 1.4)) < 0.03, `${rising.best} from ${rising.jumpedAt}`)
+  const rising = crest((world) => world.y > 0.2 && world.vy > 0)
+  assert.ok(Math.abs(rising.best - (rising.jumpedAt + 1.05)) < 0.03, `${rising.best} from ${rising.jumpedAt}`)
 
-  const falling = crest((world) => world.vy < 0 && world.y < 0.7)
-  assert.ok(Math.abs(falling.best - (falling.jumpedAt + 1.4)) < 0.03, `${falling.best} from ${falling.jumpedAt}`)
+  const falling = crest((world) => world.vy < 0 && world.y < 0.55)
+  assert.ok(Math.abs(falling.best - (falling.jumpedAt + 1.05)) < 0.03, `${falling.best} from ${falling.jumpedAt}`)
 })
 
 test('1단 점프와 2단 점프 높이는 따로 두고, 공중 어디서든 한 번만 추가 점프한다', () => {
@@ -221,17 +221,24 @@ test('쓰레기통과 분리수거함은 점프로 넘고, 의류 수거함은 �
   const dt = 1 / 60
   const lead = ALLEY_CONFIG.characterLead
 
+  function airInput(doubles) {
+    let used = false
+    return (world) => {
+      if (doubles && !used && wantsDoubleJump(world.vy, ALLEY_CONFIG.gravity, dt)) {
+        used = true
+        return jump
+      }
+      return empty
+    }
+  }
+
   function passByJump(type, doubles) {
-    const probe = run(
-      stepWorld(quietWorld(), jump, dt),
-      (world, index) => (doubles && index === 8 ? jump : empty),
-      dt,
-      150,
-    )
+    const probe = run(stepWorld(quietWorld(), jump, dt), airInput(doubles), dt, 150)
     let best = { y: -1, distance: 0 }
     let world = stepWorld(quietWorld(), jump, dt)
+    const measure = airInput(doubles)
     for (let index = 0; index < 150 && !world.onGround; index += 1) {
-      world = stepWorld(world, doubles && index === 8 ? jump : empty, dt)
+      world = stepWorld(world, measure(world), dt)
       if (world.y > best.y) {
         best = { y: world.y, distance: world.distance }
       }
@@ -241,9 +248,10 @@ test('쓰레기통과 분리수거함은 점프로 넘고, 의류 수거함은 �
     const obstacle = createObstacle(type, best.distance + lead - spec.w * 0.15, 7)
     let attempt = quietWorld({ obstacles: [obstacle] })
     attempt = stepWorld(attempt, jump, dt)
+    const attemptInput = airInput(doubles)
     let hit = false
     for (let index = 0; index < 150 && !attempt.onGround; index += 1) {
-      attempt = stepWorld(attempt, doubles && index === 8 ? jump : empty, dt)
+      attempt = stepWorld(attempt, attemptInput(attempt), dt)
       if (attempt.hits > 0) {
         hit = true
       }
@@ -741,9 +749,9 @@ test('달리기와 점프와 슬라이딩은 같은 옷 색을 쓴다', () => {
   }
 })
 
-test('피버는 이동 속도를 배율만큼 올리고 끝나면 6m/s로 돌아오며 타이머는 실제 시간이다', () => {
-  assert.equal(runSpeed(ALLEY_CONFIG, false), 6)
-  assert.equal(runSpeed(ALLEY_CONFIG, true), 6 * ALLEY_CONFIG.feverSpeedMultiplier)
+test('피버는 이동 속도를 배율만큼 올리고 끝나면 4.8m/s로 돌아오며 타이머는 실제 시간이다', () => {
+  assert.equal(runSpeed(ALLEY_CONFIG, false), 4.8)
+  assert.equal(runSpeed(ALLEY_CONFIG, true), 4.8 * ALLEY_CONFIG.feverSpeedMultiplier)
 
   let fever = quietWorld({
     feverActive: true,
@@ -752,7 +760,7 @@ test('피버는 이동 속도를 배율만큼 올리고 끝나면 6m/s로 돌아
     feverTimeLeft: 10,
   })
   fever = run(fever, empty, 0.05, 20)
-  assert.ok(Math.abs(fever.distance - 6 * ALLEY_CONFIG.feverSpeedMultiplier) < 0.001)
+  assert.ok(Math.abs(fever.distance - 4.8 * ALLEY_CONFIG.feverSpeedMultiplier) < 0.001)
   assert.equal(fever.feverActive, true)
   assert.ok(Math.abs(fever.feverTimeLeft - 9) < 0.001)
 
@@ -761,7 +769,7 @@ test('피버는 이동 속도를 배율만큼 올리고 끝나면 6m/s로 돌아
   assert.equal(fever.feverTimeLeft, 0)
   const endedAt = fever.distance
   const slowed = run(fever, empty, 0.05, 20)
-  assert.ok(Math.abs(slowed.distance - endedAt - 6) < 0.001)
+  assert.ok(Math.abs(slowed.distance - endedAt - 4.8) < 0.001)
 })
 
 test('장애물 충돌은 하트 1개만 깎고 무적 뒤에는 다시 깎이며 3개면 게임 오버다', () => {

@@ -1,7 +1,7 @@
 import { ALLEY_CONFIG } from './config.js'
 
-const FOOTREST = { type: 'footrest', w: 1.8, h: 0.18, top: 0.82 }
-const FOOTREST2 = { type: 'footrest2', w: 1.7, h: 0.18, top: 1.58 }
+const FOOTREST = { type: 'footrest', w: 1.8, h: 0.18, top: 0.58 }
+const FOOTREST2 = { type: 'footrest2', w: 1.7, h: 0.18, top: 1.15 }
 
 function placeInGap(world, gapStart, gapEnd) {
   const span = gapEnd - gapStart

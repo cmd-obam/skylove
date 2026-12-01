@@ -6,10 +6,10 @@
 export const FEVER_COIN_GOAL = 30
 
 export const ALLEY_CONFIG = {
-  speed: 6,
+  speed: 4.8,
   gravity: 22,
-  firstJumpHeight: 1,
-  secondJumpHeight: 1.4,
+  firstJumpHeight: 0.75,
+  secondJumpHeight: 1.05,
   characterLead: 2.15,
   runBox: { w: 0.23, h: 0.75 },
   slideBox: { w: 0.39, h: 0.26 },
@@ -35,8 +35,8 @@ export const ALLEY_CONFIG = {
   slideRise: 2.1,
   runCoinY: 0.5,
   obstacles: {
-    trash: { kind: 'ground', w: 0.62, h: 0.7, y: 0 },
-    recycling: { kind: 'ground', w: 0.78, h: 0.86, y: 0 },
+    trash: { kind: 'ground', w: 0.62, h: 0.52, y: 0 },
+    recycling: { kind: 'ground', w: 0.78, h: 0.48, y: 0 },
     clothing: { kind: 'ground', w: 0.86, h: 1.42, y: 0 },
     wire: { kind: 'overhead', w: 1.55, h: 6, y: 0.5 },
   },
