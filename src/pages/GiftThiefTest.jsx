@@ -330,59 +330,61 @@ function GiftThiefTest() {
 
   return (
     <div className={`gt-page${handheld ? ' gt-page--handheld' : ' gt-page--desktop'}`}>
-      <div className="gt-page__intro">
-        <p className="gt-kicker">이벤트 · 테스트</p>
-        <h1 className="gt-title">선물도둑 잡기</h1>
-        <p className="gt-lead">
-          골목길 1단계입니다. 캐릭터는 스스로 달리며, 점프와 슬라이딩으로 장애물을 넘습니다.
-        </p>
-        {notice ? (
-          <p className="gt-notice" role="status">
-            {notice}
+      <div className="gt-column">
+        <div className="gt-page__intro">
+          <p className="gt-kicker">이벤트 · 테스트</p>
+          <h1 className="gt-title">선물도둑 잡기</h1>
+          <p className="gt-lead">
+            골목길 1단계입니다. 캐릭터는 스스로 달리며, 점프와 슬라이딩으로 장애물을 넘습니다.
           </p>
-        ) : null}
-        <ul className="gt-support">
-          <li>Fullscreen API: {fullscreenApiSupported() ? '지원' : '미지원'}</li>
-          <li>Screen Orientation API: {orientationLockSupported() ? '지원' : '미지원'}</li>
-        </ul>
-      </div>
+          {notice ? (
+            <p className="gt-notice" role="status">
+              {notice}
+            </p>
+          ) : null}
+          <ul className="gt-support" aria-label="브라우저 지원 정보">
+            <li>Fullscreen API {fullscreenApiSupported() ? '지원' : '미지원'}</li>
+            <li>Screen Orientation API {orientationLockSupported() ? '지원' : '미지원'}</li>
+          </ul>
+        </div>
 
-      <div
-        ref={stageRef}
-        className={stageClassName}
-        data-screen={screenName}
-        data-fullscreen={fullscreenMode}
-      >
-        {phase === 'ready' ? (
-          <div className="gt-ready">
-            <img className="gt-ready__art" src={mainScreenUrl} alt="선물도둑 잡기" />
-            <div className="gt-ready__actions">
-              <button type="button" className="gt-start" onClick={handleStart}>
-                게임 시작
-              </button>
+        <div
+          ref={stageRef}
+          className={stageClassName}
+          data-screen={screenName}
+          data-fullscreen={fullscreenMode}
+        >
+          {phase === 'ready' ? (
+            <div className="gt-ready">
+              <div className="gt-ready__frame">
+                <img className="gt-ready__art" src={mainScreenUrl} alt="선물도둑 잡기" />
+                <button type="button" className="gt-start" onClick={handleStart}>
+                  게임 시작
+                </button>
+              </div>
               <p className="gt-ready__hint">
                 {handheld
                   ? '시작을 누르면 전체 화면으로 전환됩니다.'
                   : '위 방향키 또는 Space로 점프, 아래 방향키로 슬라이딩, Esc로 일시정지합니다.'}
               </p>
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        {phase === 'session' ? (
-          <AlleyRun suspended={showRotate} showTouchControls={handheld} onExit={handleExit} />
-        ) : null}
+          {phase === 'session' ? (
+            <AlleyRun suspended={showRotate} showTouchControls={handheld} onExit={handleExit} />
+          ) : null}
 
-        {showRotate ? (
-          <div className="gt-gate gt-gate--cover" role="status" aria-live="polite">
-            <p className="gt-gate__message">{showPause ? PAUSE_MESSAGE : ROTATE_MESSAGE}</p>
-            <p className="gt-gate__note">{lockGuide(lockInfo)}</p>
-            {fullscreenMode === 'fallback' && notice ? <p className="gt-gate__note">{notice}</p> : null}
-            <button type="button" className="gt-button gt-button--ghost" onClick={handleExit}>
-              전체 화면 해제
-            </button>
-          </div>
-        ) : null}
+          {showRotate ? (
+            <div className="gt-gate gt-gate--cover" role="status" aria-live="polite">
+              <p className="gt-gate__message">{showPause ? PAUSE_MESSAGE : ROTATE_MESSAGE}</p>
+              <p className="gt-gate__note">{lockGuide(lockInfo)}</p>
+              {fullscreenMode === 'fallback' && notice ? <p className="gt-gate__note">{notice}</p> : null}
+              <button type="button" className="gt-button gt-button--ghost" onClick={handleExit}>
+                전체 화면 해제
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   )
