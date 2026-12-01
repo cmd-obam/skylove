@@ -95,11 +95,16 @@ function clearanceCenter(samples, windowHalf, minFeet) {
   return best
 }
 
-function jumpTrail(obstacle, config, samples) {
+function jumpWindow(obstacle, config, samples) {
   const hit = groundHit(obstacle, config)
   const windowHalf = obstacle.w / 2 + config.runBox.w / 2
+  return clearanceCenter(samples, windowHalf, hit.y + hit.h)
+}
+
+function jumpTrail(obstacle, config, samples) {
+  const hit = groundHit(obstacle, config)
   const apex = samples.reduce((best, sample) => (sample.y > best.y ? sample : best), samples[0])
-  const aligned = clearanceCenter(samples, windowHalf, hit.y + hit.h) ?? { s: apex.s, low: apex.y }
+  const aligned = jumpWindow(obstacle, config, samples) ?? { s: apex.s, low: apex.y }
   const center = obstacle.x + obstacle.w / 2
   const end = samples[samples.length - 1].s + config.coinLanding
   const coins = []
@@ -146,13 +151,17 @@ function slideTrail(obstacle, config) {
 /** Coins for one obstacle, spaced along the jump or slide the player actually uses. */
 export function coinTrail(obstacle, config, { minX = -Infinity } = {}) {
   const hitTop = obstacle.kind === 'ground' ? obstacle.h - (config.groundInset || 0) : 0
-  const samples = obstacle.kind === 'overhead'
-    ? null
-    : sampleJump(config, { doubleJump: hitTop > config.firstJumpHeight })
+  let doubleJump = hitTop > config.firstJumpHeight
+  let samples = obstacle.kind === 'overhead' ? null : sampleJump(config, { doubleJump })
+  if (samples && !doubleJump && !jumpWindow(obstacle, config, samples)) {
+    doubleJump = true
+    samples = sampleJump(config, { doubleJump: true })
+  }
   const trail = obstacle.kind === 'overhead'
     ? slideTrail(obstacle, config)
     : jumpTrail(obstacle, config, samples)
 
+  trail.doubleJump = doubleJump
   trail.coins = trail.coins.filter((coin) => coin.x >= minX + 0.05)
   return trail
 }

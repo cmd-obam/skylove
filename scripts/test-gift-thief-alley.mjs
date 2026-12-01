@@ -14,6 +14,7 @@ import {
   stepWorld,
 } from '../src/games/giftThief/physics.js'
 import { minimumClearGap, passageSurvives } from '../src/games/giftThief/clearance.js'
+import { FOOTREST_LAYOUT, placePlatforms, platformSpriteBox } from '../src/games/giftThief/platforms.js'
 import { coinTouchesObstacle, createObstacle, isSpawnAllowed, requiredGap, spawnAhead } from '../src/games/giftThief/spawn.js'
 
 const empty = { jumpPressed: false, slideHeld: false, paused: false }
@@ -230,6 +231,129 @@ test('슬라이딩 중 키보드와 터치 점프는 버려지고 끝난 직후 
   assert.equal(doubled.doubleJumpUsed, true)
 })
 
+test('담장 발판은 눈 윗면에 착지하고 위로 통과할 때는 붙지 않는다', () => {
+  const dt = 1 / 60
+  for (const type of ['footrest', 'footrest2']) {
+    const spec = FOOTREST_LAYOUT[type]
+    const visual = platformSpriteBox({ type, x: 4, w: spec.w, surface: spec.surface })
+    const snow = visual.y + visual.h * (1 - spec.snowFromTop)
+    assert.ok(Math.abs(snow - spec.surface) < 1e-9, type)
+    assert.ok(visual.y < spec.surface, type)
+  }
+
+  const placed = createWorld({
+    tailX: 40,
+    platformEdge: 8,
+    obstacles: [createObstacle('wire', 30, 1)],
+  })
+  placePlatforms(placed)
+  const low = placed.platforms.find((item) => item.type === 'footrest')
+  const high = placed.platforms.find((item) => item.type === 'footrest2')
+  assert.ok(low)
+  assert.equal(low.surface, FOOTREST_LAYOUT.footrest.surface)
+  if (high) {
+    assert.equal(high.surface, FOOTREST_LAYOUT.footrest2.surface)
+    assert.ok(Math.abs(low.surface - high.surface) > 0.4)
+  }
+
+  const lead = ALLEY_CONFIG.characterLead
+  let runner = quietWorld({
+    distance: low.x - lead + 0.15,
+    platforms: [low],
+    platformEdge: 1e9,
+  })
+  runner.y = low.surface
+  runner.onGround = true
+  runner.pose = 'run'
+  for (let index = 0; index < 25; index += 1) {
+    runner = stepWorld(runner, empty, dt)
+    assert.equal(runner.onGround, true)
+    assert.ok(Math.abs(runner.y - low.surface) < 1e-6)
+  }
+
+  let falling = quietWorld({
+    distance: low.x - lead + 0.2,
+    platforms: [low],
+    platformEdge: 1e9,
+  })
+  falling.y = low.surface + 0.45
+  falling.vy = -0.2
+  falling.onGround = false
+  falling.pose = 'jump'
+  let landed = false
+  for (let index = 0; index < 80 && !landed; index += 1) {
+    const before = falling.vy
+    falling = stepWorld(falling, empty, dt)
+    if (falling.onGround && Math.abs(falling.y - low.surface) < 1e-6) {
+      assert.ok(before <= 0)
+      landed = true
+    }
+  }
+  assert.equal(landed, true)
+
+  const upper = {
+    id: 9,
+    type: 'footrest2',
+    x: low.x,
+    w: FOOTREST_LAYOUT.footrest2.w,
+    surface: FOOTREST_LAYOUT.footrest2.surface,
+    y: FOOTREST_LAYOUT.footrest2.surface,
+    h: 0,
+  }
+  let upperDrop = quietWorld({
+    distance: upper.x - lead + 0.2,
+    platforms: [upper],
+    platformEdge: 1e9,
+  })
+  upperDrop.y = upper.surface + 0.35
+  upperDrop.vy = -0.2
+  upperDrop.onGround = false
+  upperDrop.pose = 'jump'
+  let upperLanded = false
+  for (let index = 0; index < 80 && !upperLanded; index += 1) {
+    upperDrop = stepWorld(upperDrop, empty, dt)
+    upperLanded = upperDrop.onGround && Math.abs(upperDrop.y - upper.surface) < 1e-6
+  }
+  assert.equal(upperLanded, true)
+
+  let rising = quietWorld({
+    distance: low.x - lead + 0.05,
+    y: 0,
+    onGround: true,
+    pose: 'run',
+    platforms: [low],
+    platformEdge: 1e9,
+  })
+  rising = stepWorld(rising, jump, dt)
+  let grabbedOnTheWayUp = false
+  for (let index = 0; index < 50; index += 1) {
+    const before = rising.vy
+    const wasGround = rising.onGround
+    rising = stepWorld(rising, empty, dt)
+    if (!wasGround && before > 0 && rising.onGround && rising.y > 0.2) {
+      grabbedOnTheWayUp = true
+    }
+  }
+  assert.equal(grabbedOnTheWayUp, false)
+
+  let leaving = quietWorld({
+    distance: low.x + low.w - lead - 0.05,
+    platforms: [low],
+    platformEdge: 1e9,
+  })
+  leaving.y = low.surface
+  leaving.onGround = true
+  leaving.pose = 'run'
+  let left = false
+  for (let index = 0; index < 40 && !left; index += 1) {
+    leaving = stepWorld(leaving, empty, dt)
+    if (!leaving.onGround && leaving.y < low.surface) {
+      left = true
+    }
+  }
+  assert.equal(left, true)
+})
+
 test('슬라이딩은 누르는 동안 낮은 충돌 박스를 유지하고 놓으면 달리기로 돌아온다', () => {
   let world = stepWorld(quietWorld(), slide, 0.1)
   assert.equal(world.pose, 'slide')
@@ -411,6 +535,45 @@ test('키보드와 포인터 입력은 점프, 길게 누르는 슬라이딩, �
   assert.equal(input.slideHeld, true)
   input = applyPointer(input, 'slide', false)
   assert.equal(input.slideHeld, false)
+})
+
+test('시작마다 넘을 수 있는 장애물 조합이 달라지고 한 종류로 고정되지 않는다', () => {
+  const totals = { trash: 0, recycling: 0, clothing: 0, wire: 0 }
+  const sequences = []
+
+  for (let seed = 1; seed <= 6; seed += 1) {
+    const world = createWorld({ rng: seeded(seed * 97 + 3) })
+    spawnAhead(world, 0)
+    spawnAhead(world, 180)
+    const counts = world.spawnCounts || {}
+    const sequence = world.obstacles.map((item) => item.type).join(',')
+    sequences.push(sequence)
+    let run = 1
+    for (let index = 1; index < world.obstacles.length; index += 1) {
+      run = world.obstacles[index].type === world.obstacles[index - 1].type ? run + 1 : 1
+      assert.ok(run <= 2, sequence)
+      assert.equal(
+        passageSurvives(
+          [world.obstacles[index - 1].type, world.obstacles[index].type],
+          world.obstacles[index].x - (world.obstacles[index - 1].x + world.obstacles[index - 1].w),
+        ),
+        true,
+      )
+    }
+    for (const type of Object.keys(totals)) {
+      totals[type] += counts[type] || 0
+    }
+    assert.ok(world.obstacles.length > 8)
+  }
+
+  assert.ok(totals.trash > 0, JSON.stringify(totals))
+  assert.ok(totals.recycling > 0, JSON.stringify(totals))
+  assert.ok(totals.wire > 0, JSON.stringify(totals))
+  assert.equal(totals.clothing, 0)
+  assert.ok(new Set(sequences).size > 1)
+  const total = totals.trash + totals.recycling + totals.wire
+  assert.ok(totals.wire / total < 0.8, JSON.stringify(totals))
+  console.info('[gift-thief] spawn sample', totals)
 })
 
 test('장애물 간격은 겹치지 않고 점프와 슬라이딩이 동시에 필요한 간격을 피한다', () => {

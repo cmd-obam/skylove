@@ -64,8 +64,7 @@ function decide(state, obstacles, plans, config, dt) {
   }
 
   const plan = plans.get(upcoming)
-  const hitTop = upcoming.h - (config.groundInset || 0)
-  const needDouble = hitTop > config.firstJumpHeight
+  const needDouble = Boolean(plan?.doubleJump)
   if (state.onGround && state.distance + config.speed * dt >= plan.takeoffDistance - 1e-6) {
     return { jumpPressed: true, slideHeld: false, pausePressed: false }
   }

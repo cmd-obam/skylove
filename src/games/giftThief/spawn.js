@@ -55,8 +55,14 @@ export function isSpawnAllowed(lastType, nextType, gap, config = ALLEY_CONFIG) {
   return gap + 0.0001 >= requiredGap(lastType, nextType, config)
 }
 
-export function chooseSpawn(lastType, rng, config = ALLEY_CONFIG) {
-  const types = Object.keys(config.obstacles).filter((type) => Number.isFinite(requiredGap(lastType, type, config)))
+export function chooseSpawn(lastType, rng, config = ALLEY_CONFIG, repeatCount = 0) {
+  let types = Object.keys(config.obstacles).filter((type) => Number.isFinite(requiredGap(lastType, type, config)))
+  if (lastType && repeatCount >= 2 && types.length > 1) {
+    const others = types.filter((type) => type !== lastType)
+    if (others.length > 0) {
+      types = others
+    }
+  }
 
   for (let attempt = 0; attempt < 12 && types.length > 0; attempt += 1) {
     const type = types[Math.floor(rng() * types.length)]
@@ -66,12 +72,15 @@ export function chooseSpawn(lastType, rng, config = ALLEY_CONFIG) {
     }
   }
 
-  const fallback = types[0] || 'trash'
-  const gap = requiredGap(lastType, fallback, config)
-  return {
-    type: fallback,
-    gap: Number.isFinite(gap) ? gap : config.firstObstacleAt,
+  const fallback = types[0]
+  if (!fallback) {
+    return null
   }
+  const gap = requiredGap(lastType, fallback, config)
+  if (!Number.isFinite(gap)) {
+    return null
+  }
+  return { type: fallback, gap }
 }
 
 export function createObstacle(type, x, id, config = ALLEY_CONFIG) {
@@ -108,7 +117,10 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
 
   while (world.tailX < distance + config.lookahead && guard < 6) {
     guard += 1
-    const choice = chooseSpawn(world.lastType, world.rng, config)
+    const choice = chooseSpawn(world.lastType, world.rng, config, world.spawnRun || 0)
+    if (!choice) {
+      break
+    }
     const gap = world.lastType
       ? choice.gap
       : Math.max(choice.gap, config.firstObstacleAt)
@@ -142,7 +154,16 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
     }
     world.obstacles.push(obstacle)
     world.tailX = x + obstacle.w
+    world.spawnRun = choice.type === world.lastType ? (world.spawnRun || 1) + 1 : 1
     world.lastType = choice.type
+    world.spawnCounts = world.spawnCounts || {}
+    world.spawnCounts[choice.type] = (world.spawnCounts[choice.type] || 0) + 1
+    if (import.meta.env?.DEV) {
+      const total = Object.values(world.spawnCounts).reduce((sum, count) => sum + count, 0)
+      if (total === 1 || total % 12 === 0) {
+        console.info('[gift-thief] obstacles', { ...world.spawnCounts })
+      }
+    }
   }
 
   return world

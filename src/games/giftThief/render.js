@@ -1,5 +1,6 @@
 import { ALLEY_CONFIG, RUNNER_COLORS, pixelsPerMeter, runnerCoat } from './config.js'
 import { characterBox } from './physics.js'
+import { FOOTREST_LAYOUT, platformSpriteBox } from './platforms.js'
 import { spritePixelScale } from './spriteScale.js'
 import coinImageUrl from './coin.png'
 import alley1Url from './1.png'
@@ -82,8 +83,8 @@ const SLIDE_ENTER = [0, 1]
 const SLIDE_HOLD = [2, 3, 4]
 const SLIDE_EXIT_FRAME = 5
 const SLIDE_FRAME_TIME = 0.07
-const FOOTREST_CROP = { x: 118, y: 251, w: 1538, h: 496 }
-const FOOTREST2_CROP = { x: 155, y: 260, w: 1463, h: 470 }
+const FOOTREST_CROP = FOOTREST_LAYOUT.footrest.crop
+const FOOTREST2_CROP = FOOTREST_LAYOUT.footrest2.crop
 
 let doubleJumpStarted = null
 let slideAnimStarted = null
@@ -221,7 +222,8 @@ function drawObstacle(ctx, obstacle, distance, view) {
 }
 
 function drawPlatform(ctx, platform, distance, view) {
-  const rect = worldBoxToScreen(platform, distance, view)
+  const visual = platformSpriteBox(platform)
+  const rect = worldBoxToScreen(visual, distance, view)
   if (rect.x > view.width + 40 || rect.x + rect.w < -40) {
     return
   }
@@ -230,8 +232,7 @@ function drawPlatform(ctx, platform, distance, view) {
   if (!spriteReady(sprite)) {
     return
   }
-  const height = rect.w * (crop.h / crop.w)
-  drawCropped(ctx, sprite, crop, rect.x, rect.y + rect.h - height, rect.w, height)
+  drawCropped(ctx, sprite, crop, rect.x, rect.y, rect.w, rect.h)
 }
 
 function drawCoin(ctx, coin, distance, view, time) {

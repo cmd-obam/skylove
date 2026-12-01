@@ -1,5 +1,5 @@
 import { ALLEY_CONFIG, FEVER_COIN_GOAL, jumpSpeed, runSpeed } from './config.js'
-import { placePlatforms } from './platforms.js'
+import { placePlatforms, platformSurface } from './platforms.js'
 import { spawnAhead } from './spawn.js'
 
 export function createWorld({
@@ -137,7 +137,7 @@ function groundSupport(state, config) {
   const { left, right } = bodySpan(state, config)
   let support = 0
   for (const platform of state.platforms || []) {
-    const surface = platform.y + platform.h
+    const surface = platformSurface(platform)
     if (right <= platform.x || left >= platform.x + platform.w) {
       continue
     }
@@ -152,11 +152,12 @@ function crossedPlatform(state, y0, config) {
   const { left, right } = bodySpan(state, config)
   let floor = -1
   for (const platform of state.platforms || []) {
-    const surface = platform.y + platform.h
+    const surface = platformSurface(platform)
     if (right <= platform.x || left >= platform.x + platform.w) {
       continue
     }
-    if (y0 + 0.02 >= surface && state.y <= surface && surface > floor) {
+    // Feet must already be on or above the snow line, then pass down through it.
+    if (y0 >= surface - 1e-4 && state.y <= surface && surface > floor) {
       floor = surface
     }
   }
