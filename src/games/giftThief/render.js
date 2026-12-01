@@ -50,48 +50,23 @@ const JUMP_FRAMES = [
   { x: 1814, y: 124, w: 325, h: 459 },
 ]
 const JUMP2_FRAMES = [
-  { x: 13, y: 218, w: 245, h: 325 },
-  { x: 278, y: 218, w: 236, h: 325 },
-  { x: 527, y: 218, w: 248, h: 325 },
-  { x: 799, y: 218, w: 261, h: 325 },
-  { x: 1101, y: 218, w: 245, h: 325 },
-  { x: 1357, y: 218, w: 264, h: 325 },
-  { x: 1639, y: 218, w: 241, h: 325 },
-  { x: 1916, y: 218, w: 245, h: 325 },
+  { x: 13, y: 296, w: 245, h: 246 },
+  { x: 278, y: 314, w: 236, h: 229 },
+  { x: 527, y: 224, w: 248, h: 259 },
+  { x: 799, y: 220, w: 261, h: 228 },
+  { x: 1101, y: 218, w: 245, h: 254 },
+  { x: 1357, y: 227, w: 264, h: 228 },
+  { x: 1639, y: 260, w: 241, h: 253 },
+  { x: 1916, y: 296, w: 245, h: 247 },
 ]
+const DOUBLE_JUMP_ORDER = [0, 1, 2, 6, 7]
+const DOUBLE_JUMP_FRAME = 0.06
 const PET_CROP = { x: 227, y: 101, w: 864, h: 998 }
 const CAN_CROP = { x: 226, y: 96, w: 861, h: 1010 }
 const FOOTREST_CROP = { x: 118, y: 251, w: 1538, h: 496 }
 const FOOTREST2_CROP = { x: 155, y: 260, w: 1463, h: 470 }
 
-let jump2Keyed = null
-jump2Sprite.onload = () => {
-  if (typeof document === 'undefined') {
-    return
-  }
-  const canvas = document.createElement('canvas')
-  canvas.width = jump2Sprite.naturalWidth
-  canvas.height = jump2Sprite.naturalHeight
-  const context = canvas.getContext('2d', { willReadFrequently: true })
-  if (!context) {
-    return
-  }
-  context.drawImage(jump2Sprite, 0, 0)
-  const imageData = context.getImageData(0, 0, canvas.width, canvas.height)
-  const pixels = imageData.data
-  for (let index = 0; index < pixels.length; index += 4) {
-    const red = pixels[index]
-    const green = pixels[index + 1]
-    const blue = pixels[index + 2]
-    const max = Math.max(red, green, blue)
-    const min = Math.min(red, green, blue)
-    if (max - min <= 10 && red >= 228 && red <= 252) {
-      pixels[index + 3] = 0
-    }
-  }
-  context.putImageData(imageData, 0, 0)
-  jump2Keyed = canvas
-}
+let doubleJumpStarted = null
 
 const coinSprite = new Image()
 coinSprite.decoding = 'async'
@@ -298,11 +273,18 @@ function santaFrame(world) {
   if (world.pose === 'slide') {
     return null
   }
-  if (world.pose === 'double' && spriteReady(jump2Sprite)) {
-    const crop = JUMP2_FRAMES[Math.floor(world.elapsed * 12) % JUMP2_FRAMES.length]
-    return { image: jump2Sprite, crop }
+  if (world.pose !== 'double') {
+    doubleJumpStarted = null
+  } else if (spriteReady(jump2Sprite)) {
+    if (doubleJumpStarted == null || world.elapsed < doubleJumpStarted) {
+      doubleJumpStarted = world.elapsed
+    }
+    const index = Math.floor((world.elapsed - doubleJumpStarted) / DOUBLE_JUMP_FRAME)
+    if (index >= 0 && index < DOUBLE_JUMP_ORDER.length) {
+      return { image: jump2Sprite, crop: JUMP2_FRAMES[DOUBLE_JUMP_ORDER[index]] }
+    }
   }
-  if (world.pose === 'jump' && spriteReady(jumpSprite)) {
+  if ((world.pose === 'jump' || world.pose === 'double') && spriteReady(jumpSprite)) {
     const crop = JUMP_FRAMES[Math.floor(world.elapsed * 12) % JUMP_FRAMES.length]
     return { image: jumpSprite, crop }
   }
@@ -340,8 +322,7 @@ function drawRunner(ctx, world, view) {
     const aspect = santa.crop.w / santa.crop.h
     const height = rect.h
     const width = height * aspect
-    const source = santa.image === jump2Sprite && jump2Keyed ? jump2Keyed : santa.image
-    drawCropped(ctx, source, santa.crop, (rect.w - width) / 2, -height, width, height)
+    drawCropped(ctx, santa.image, santa.crop, (rect.w - width) / 2, -height, width, height)
   } else if (sliding) {
     ctx.fillStyle = coat
     roundRect(ctx, 0, -rect.h, rect.w, rect.h, 8)
