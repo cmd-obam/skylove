@@ -1,4 +1,5 @@
 import { ALLEY_CONFIG, FEVER_COIN_GOAL, jumpSpeed, runSpeed } from './config.js'
+import { placePlatforms } from './platforms.js'
 import { spawnAhead } from './spawn.js'
 
 export function createWorld({
@@ -7,6 +8,9 @@ export function createWorld({
   tailX = 0,
   obstacles = [],
   coinItems = [],
+  platforms = [],
+  platformEdge = 0,
+  platformCount = 0,
   distance = 0,
   coins = 0,
   hearts = ALLEY_CONFIG.hearts,
@@ -39,6 +43,9 @@ export function createWorld({
     hits: 0,
     obstacles,
     coinItems,
+    platforms,
+    platformEdge,
+    platformCount,
     tailX,
     lastType: null,
     nextId,
@@ -119,6 +126,42 @@ export function obstacleHitbox(obstacle, config = ALLEY_CONFIG) {
   }
 }
 
+function bodySpan(state, config) {
+  const box = state.pose === 'slide' ? config.slideBox : config.runBox
+  const left = state.distance + config.characterLead
+  return { left, right: left + box.w }
+}
+
+function groundSupport(state, config) {
+  const { left, right } = bodySpan(state, config)
+  let support = 0
+  for (const platform of state.platforms || []) {
+    const surface = platform.y + platform.h
+    if (right <= platform.x || left >= platform.x + platform.w) {
+      continue
+    }
+    if (Math.abs(state.y - surface) <= 0.08) {
+      support = Math.max(support, surface)
+    }
+  }
+  return support
+}
+
+function crossedPlatform(state, y0, config) {
+  const { left, right } = bodySpan(state, config)
+  let floor = -1
+  for (const platform of state.platforms || []) {
+    const surface = platform.y + platform.h
+    if (right <= platform.x || left >= platform.x + platform.w) {
+      continue
+    }
+    if (y0 + 0.02 >= surface && state.y <= surface && surface > floor) {
+      floor = surface
+    }
+  }
+  return floor
+}
+
 /**
  * Jump, slide, and run for one frame.
  * A second jump replaces vertical speed, so the extra rise is measured from the current height.
@@ -132,6 +175,10 @@ export function stepKinematics(state, input, dt, config = ALLEY_CONFIG, speed = 
 
   const jumpPressed = Boolean(input?.jumpPressed)
   const slideHeld = Boolean(input?.slideHeld)
+  const support = groundSupport(state, config)
+  if (state.onGround && state.y > support + 0.03) {
+    state.onGround = false
+  }
 
   if (jumpPressed && state.onGround) {
     state.vy = jumpSpeed(config.firstJumpHeight, config.gravity, safeDt)
@@ -152,22 +199,24 @@ export function stepKinematics(state, input, dt, config = ALLEY_CONFIG, speed = 
       state.pose = state.doubleJumpUsed ? 'double' : 'jump'
     }
 
+    const y0 = state.y
     state.vy -= config.gravity * safeDt
     state.y += state.vy * safeDt
 
-    if (state.y <= 0) {
-      state.y = 0
+    const floor = state.y <= 0 ? 0 : state.vy <= 0 ? crossedPlatform(state, y0, config) : -1
+    if (floor >= 0 && state.y <= floor) {
+      state.y = floor
       state.vy = 0
       state.onGround = true
       state.doubleJumpUsed = false
       state.pose = slideHeld ? 'slide' : 'run'
     }
   } else if (slideHeld) {
-    state.y = 0
+    state.y = groundSupport(state, config)
     state.vy = 0
     state.pose = 'slide'
   } else {
-    state.y = 0
+    state.y = groundSupport(state, config)
     state.vy = 0
     state.pose = 'run'
   }
@@ -193,6 +242,9 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
     ...world,
     obstacles: world.obstacles.map((item) => ({ ...item })),
     coinItems: world.coinItems.map((item) => ({ ...item })),
+    platforms: (world.platforms || []).map((item) => ({ ...item })),
+    platformEdge: world.platformEdge || 0,
+    platformCount: world.platformCount || 0,
   }
   const feverWasActive = next.feverActive
   const safeDt = Math.min(config.maxDt, dt)
@@ -202,6 +254,7 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
   next.invulnerableTime = Math.max(0, next.invulnerableTime - safeDt)
 
   spawnAhead(next, next.distance, config)
+  placePlatforms(next, config)
 
   const body = characterBox(next, config)
 
@@ -263,6 +316,7 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
   const cullBefore = next.distance - 2
   next.obstacles = next.obstacles.filter((item) => item.x + item.w > cullBefore)
   next.coinItems = next.coinItems.filter((item) => !item.collected && item.x + item.w > cullBefore)
+  next.platforms = (next.platforms || []).filter((item) => item.x + item.w > cullBefore)
 
   return next
 }

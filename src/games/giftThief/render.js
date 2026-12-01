@@ -1,12 +1,102 @@
 import { ALLEY_CONFIG, RUNNER_COLORS, pixelsPerMeter, runnerCoat } from './config.js'
 import { characterBox } from './physics.js'
 import coinImageUrl from './coin.png'
+import alley1Url from './1.png'
+import alley2Url from './2.png'
+import alley3Url from './3.png'
+import alley4Url from './4.png'
+import mainUrl from './main.png'
+import runUrl from './run.png'
+import jumpUrl from './jump.png'
+import jump2Url from './jump2.png'
+import petUrl from './pet.png'
+import canUrl from './can.png'
+import footrestUrl from './Footrest.png'
+import footrest2Url from './Footrest2.png'
+
+function loadSprite(url) {
+  const image = new Image()
+  image.decoding = 'async'
+  image.src = url
+  return image
+}
+
+const alleySprites = [loadSprite(alley1Url), loadSprite(alley2Url), loadSprite(alley3Url), loadSprite(alley4Url)]
+const mainSprite = loadSprite(mainUrl)
+const runSprite = loadSprite(runUrl)
+const jumpSprite = loadSprite(jumpUrl)
+const jump2Sprite = loadSprite(jump2Url)
+const petSprite = loadSprite(petUrl)
+const canSprite = loadSprite(canUrl)
+const footrestSprite = loadSprite(footrestUrl)
+const footrest2Sprite = loadSprite(footrest2Url)
+
+const ALLEY_FRAME = { w: 2172, h: 724 }
+const MAIN_FRAME = { x: 282, y: 79, w: 1032, h: 888 }
+const RUN_FRAMES = [
+  { x: 17, y: 193, w: 349, h: 355 },
+  { x: 384, y: 193, w: 338, h: 355 },
+  { x: 747, y: 193, w: 332, h: 355 },
+  { x: 1109, y: 193, w: 324, h: 355 },
+  { x: 1471, y: 193, w: 324, h: 355 },
+  { x: 1831, y: 193, w: 325, h: 355 },
+]
+const JUMP_FRAMES = [
+  { x: 28, y: 124, w: 318, h: 459 },
+  { x: 379, y: 124, w: 323, h: 459 },
+  { x: 738, y: 124, w: 318, h: 459 },
+  { x: 1090, y: 124, w: 334, h: 459 },
+  { x: 1456, y: 124, w: 330, h: 459 },
+  { x: 1814, y: 124, w: 325, h: 459 },
+]
+const JUMP2_FRAMES = [
+  { x: 13, y: 218, w: 245, h: 325 },
+  { x: 278, y: 218, w: 236, h: 325 },
+  { x: 527, y: 218, w: 248, h: 325 },
+  { x: 799, y: 218, w: 261, h: 325 },
+  { x: 1101, y: 218, w: 245, h: 325 },
+  { x: 1357, y: 218, w: 264, h: 325 },
+  { x: 1639, y: 218, w: 241, h: 325 },
+  { x: 1916, y: 218, w: 245, h: 325 },
+]
+const PET_CROP = { x: 227, y: 101, w: 864, h: 998 }
+const CAN_CROP = { x: 226, y: 96, w: 861, h: 1010 }
+const FOOTREST_CROP = { x: 118, y: 251, w: 1538, h: 496 }
+const FOOTREST2_CROP = { x: 155, y: 260, w: 1463, h: 470 }
+
+let jump2Keyed = null
+jump2Sprite.onload = () => {
+  if (typeof document === 'undefined') {
+    return
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = jump2Sprite.naturalWidth
+  canvas.height = jump2Sprite.naturalHeight
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  if (!context) {
+    return
+  }
+  context.drawImage(jump2Sprite, 0, 0)
+  const imageData = context.getImageData(0, 0, canvas.width, canvas.height)
+  const pixels = imageData.data
+  for (let index = 0; index < pixels.length; index += 4) {
+    const red = pixels[index]
+    const green = pixels[index + 1]
+    const blue = pixels[index + 2]
+    const max = Math.max(red, green, blue)
+    const min = Math.min(red, green, blue)
+    if (max - min <= 10 && red >= 228 && red <= 252) {
+      pixels[index + 3] = 0
+    }
+  }
+  context.putImageData(imageData, 0, 0)
+  jump2Keyed = canvas
+}
 
 const coinSprite = new Image()
 coinSprite.decoding = 'async'
 coinSprite.src = coinImageUrl
 
-// Opaque coin inside the 1536×1024 sheet. The crop is square so the art is not stretched.
 const COIN_CROP = { x: 334, y: 91, size: 866 }
 
 export function createView(width, height, config = ALLEY_CONFIG, groundRatio = 0.84) {
@@ -37,62 +127,46 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function drawBackground(ctx, world, view) {
-  const { width, height, groundY } = view
-  const sky = ctx.createLinearGradient(0, 0, 0, groundY)
-  sky.addColorStop(0, '#16324f')
-  sky.addColorStop(0.55, '#4f86b0')
-  sky.addColorStop(1, '#d5e7f2')
-  ctx.fillStyle = sky
+  const { width, height } = view
+  ctx.fillStyle = '#16324f'
   ctx.fillRect(0, 0, width, height)
 
-  ctx.fillStyle = '#f7f4ea'
-  ctx.beginPath()
-  ctx.arc(width * 0.82, height * 0.16, Math.min(width, height) * 0.05, 0, Math.PI * 2)
-  ctx.fill()
-
-  const farShift = (world.distance * 0.22 * view.ppm) % (width * 0.7)
-  ctx.fillStyle = '#24384f'
-  for (let index = -1; index < 4; index += 1) {
-    const x = index * width * 0.7 - farShift
-    ctx.fillRect(x, groundY - height * 0.34, width * 0.28, height * 0.34)
-    ctx.fillRect(x + width * 0.34, groundY - height * 0.26, width * 0.22, height * 0.26)
-    ctx.fillStyle = '#f3d48a'
-    for (let row = 0; row < 3; row += 1) {
-      ctx.fillRect(x + 18, groundY - height * 0.28 + row * 22, 14, 10)
-      ctx.fillRect(x + width * 0.4, groundY - height * 0.2 + row * 20, 12, 9)
-    }
-    ctx.fillStyle = '#24384f'
+  const ready = alleySprites.every((sprite) => sprite.complete && sprite.naturalWidth > 0)
+  if (!ready) {
+    return
   }
 
-  const midShift = (world.distance * 0.48 * view.ppm) % 180
-  ctx.fillStyle = '#6d8494'
-  for (let index = -1; index < width / 90 + 2; index += 1) {
-    const x = index * 180 - midShift
-    ctx.fillRect(x, groundY - 46, 10, 46)
-    ctx.fillRect(x + 70, groundY - 46, 10, 46)
-    ctx.fillRect(x, groundY - 46, 80, 6)
+  const panelH = height
+  const panelW = panelH * (ALLEY_FRAME.w / ALLEY_FRAME.h)
+  const scroll = world.distance * view.ppm
+  const loop = panelW * alleySprites.length
+  let start = -((scroll % loop) + loop) % loop
+  for (let index = 0; start < width; index += 1) {
+    const sprite = alleySprites[index % alleySprites.length]
+    ctx.drawImage(sprite, 0, 0, ALLEY_FRAME.w, ALLEY_FRAME.h, start, height - panelH, panelW, panelH)
+    start += panelW
   }
+}
 
-  ctx.fillStyle = '#f7fbff'
-  ctx.fillRect(0, groundY, width, height - groundY)
-  const groundShift = (world.distance * view.ppm) % 48
-  ctx.strokeStyle = '#d5e4ee'
-  ctx.lineWidth = 2
-  for (let index = -1; index < width / 48 + 2; index += 1) {
-    const x = index * 48 - groundShift
-    ctx.beginPath()
-    ctx.moveTo(x, groundY + 10)
-    ctx.lineTo(x + 24, groundY + 10)
-    ctx.stroke()
-  }
+function spriteReady(image) {
+  return image.complete && image.naturalWidth > 0
+}
 
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'
-  for (let index = 0; index < 18; index += 1) {
-    const seed = index * 97
-    const x = (seed * 13 + world.elapsed * (18 + (index % 5) * 8)) % (width + 20) - 10
-    const y = (seed * 7 + world.elapsed * 26) % groundY
-    ctx.fillRect(x, y, 3, 3)
+function drawCropped(ctx, image, crop, x, y, w, h) {
+  ctx.drawImage(image, crop.x, crop.y, crop.w, crop.h, x, y, w, h)
+}
+
+function drawBottomFit(ctx, image, crop, rect) {
+  const aspect = crop.w / crop.h
+  let w = rect.w
+  let h = w / aspect
+  if (h > rect.h) {
+    h = rect.h
+    w = h * aspect
   }
+  const x = rect.x + (rect.w - w) / 2
+  const y = rect.y + rect.h - h
+  drawCropped(ctx, image, crop, x, y, w, h)
 }
 
 function drawTrash(ctx, rect) {
@@ -153,10 +227,26 @@ function drawObstacle(ctx, obstacle, distance, view) {
     return
   }
 
-  if (obstacle.type === 'trash') drawTrash(ctx, rect)
+  if (obstacle.type === 'trash' && spriteReady(canSprite)) drawBottomFit(ctx, canSprite, CAN_CROP, rect)
+  else if (obstacle.type === 'recycling' && spriteReady(petSprite)) drawBottomFit(ctx, petSprite, PET_CROP, rect)
+  else if (obstacle.type === 'trash') drawTrash(ctx, rect)
   else if (obstacle.type === 'recycling') drawRecycling(ctx, rect)
   else if (obstacle.type === 'clothing') drawClothing(ctx, rect)
   else drawWire(ctx, rect, view)
+}
+
+function drawPlatform(ctx, platform, distance, view) {
+  const rect = worldBoxToScreen(platform, distance, view)
+  if (rect.x > view.width + 40 || rect.x + rect.w < -40) {
+    return
+  }
+  const sprite = platform.type === 'footrest2' ? footrest2Sprite : footrestSprite
+  const crop = platform.type === 'footrest2' ? FOOTREST2_CROP : FOOTREST_CROP
+  if (!spriteReady(sprite)) {
+    return
+  }
+  const height = rect.w * (crop.h / crop.w)
+  drawCropped(ctx, sprite, crop, rect.x, rect.y + rect.h - height, rect.w, height)
 }
 
 function drawCoin(ctx, coin, distance, view, time) {
@@ -171,6 +261,18 @@ function drawCoin(ctx, coin, distance, view, time) {
   ctx.save()
   ctx.translate(cx, cy)
   ctx.scale(pulse, pulse)
+  if (view.feverFx) {
+    ctx.strokeStyle = 'rgba(255, 236, 170, 0.9)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(0, 0, rect.w * 0.78, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.fillStyle = '#fff4c4'
+    for (let index = 0; index < 4; index += 1) {
+      const angle = time * 5 + index * (Math.PI / 2) + coin.x
+      ctx.fillRect(Math.cos(angle) * rect.w * 0.95 - 1.5, Math.sin(angle) * rect.h * 0.95 - 1.5, 3, 3)
+    }
+  }
   if (coinSprite.complete && coinSprite.naturalWidth > 0) {
     ctx.drawImage(
       coinSprite,
@@ -192,11 +294,36 @@ function drawCoin(ctx, coin, distance, view, time) {
   ctx.restore()
 }
 
+function santaFrame(world) {
+  if (world.pose === 'slide') {
+    return null
+  }
+  if (world.pose === 'double' && spriteReady(jump2Sprite)) {
+    const crop = JUMP2_FRAMES[Math.floor(world.elapsed * 12) % JUMP2_FRAMES.length]
+    return { image: jump2Sprite, crop }
+  }
+  if (world.pose === 'jump' && spriteReady(jumpSprite)) {
+    const crop = JUMP_FRAMES[Math.floor(world.elapsed * 12) % JUMP_FRAMES.length]
+    return { image: jumpSprite, crop }
+  }
+  if (world.onGround && spriteReady(runSprite)) {
+    const crop = RUN_FRAMES[Math.floor(world.distance * 3) % RUN_FRAMES.length]
+    return { image: runSprite, crop }
+  }
+  if (spriteReady(mainSprite)) {
+    return { image: mainSprite, crop: MAIN_FRAME }
+  }
+  return null
+}
+
 function drawRunner(ctx, world, view) {
   const box = characterBox(world, ALLEY_CONFIG)
   const rect = worldBoxToScreen(box, world.distance, view)
   const sliding = world.pose === 'slide'
   const coat = runnerCoat()
+  if (view.feverFx) {
+    drawRunnerHalo(ctx, rect)
+  }
   ctx.save()
   ctx.translate(rect.x, rect.y + rect.h)
   if (world.invulnerableTime > 0 && Math.floor(world.elapsed * 14) % 2 === 0) {
@@ -208,7 +335,14 @@ function drawRunner(ctx, world, view) {
     ctx.fillRect(-6, -rect.h - 8, rect.w + 12, rect.h + 16)
   }
 
-  if (sliding) {
+  const santa = santaFrame(world)
+  if (santa) {
+    const aspect = santa.crop.w / santa.crop.h
+    const height = rect.h
+    const width = height * aspect
+    const source = santa.image === jump2Sprite && jump2Keyed ? jump2Keyed : santa.image
+    drawCropped(ctx, source, santa.crop, (rect.w - width) / 2, -height, width, height)
+  } else if (sliding) {
     ctx.fillStyle = coat
     roundRect(ctx, 0, -rect.h, rect.w, rect.h, 8)
     ctx.fill()
@@ -242,12 +376,166 @@ function drawRunner(ctx, world, view) {
   }
 }
 
+const FEVER_MOTE_LIMIT = 14
+const FEVER_SPARK_LIMIT = 8
+const feverMotes = []
+const feverSparks = []
+let feverCoinSeen = new Map()
+let feverClock = null
+
+function resetFeverVisuals() {
+  feverMotes.length = 0
+  feverSparks.length = 0
+  feverCoinSeen = new Map()
+  feverClock = null
+}
+
+function feverStep(world) {
+  if (feverClock == null) {
+    feverClock = world.elapsed
+    return 0
+  }
+  const dt = Math.min(0.05, Math.max(0, world.elapsed - feverClock))
+  feverClock = world.elapsed
+  return dt
+}
+
+function drawEdgeGlow(ctx, view) {
+  const { width, height } = view
+  const edge = Math.max(18, Math.min(width, height) * 0.06)
+  const paint = (gradient, x, y, w, h) => {
+    ctx.fillStyle = gradient
+    ctx.fillRect(x, y, w, h)
+  }
+  const top = ctx.createLinearGradient(0, 0, 0, edge)
+  top.addColorStop(0, 'rgba(255, 208, 90, 0.34)')
+  top.addColorStop(1, 'rgba(255, 208, 90, 0)')
+  paint(top, 0, 0, width, edge)
+  const bottom = ctx.createLinearGradient(0, height - edge, 0, height)
+  bottom.addColorStop(0, 'rgba(255, 208, 90, 0)')
+  bottom.addColorStop(1, 'rgba(255, 208, 90, 0.28)')
+  paint(bottom, 0, height - edge, width, edge)
+  const left = ctx.createLinearGradient(0, 0, edge, 0)
+  left.addColorStop(0, 'rgba(255, 196, 70, 0.3)')
+  left.addColorStop(1, 'rgba(255, 196, 70, 0)')
+  paint(left, 0, 0, edge, height)
+  const right = ctx.createLinearGradient(width - edge, 0, width, 0)
+  right.addColorStop(0, 'rgba(255, 196, 70, 0)')
+  right.addColorStop(1, 'rgba(255, 196, 70, 0.3)')
+  paint(right, width - edge, 0, edge, height)
+}
+
+function drawSpeedLines(ctx, world, view) {
+  const spanBase = Math.min(120, view.width * 0.16)
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = 'rgba(255, 228, 150, 0.38)'
+  ctx.lineWidth = 2
+  for (let index = 0; index < 7; index += 1) {
+    const span = spanBase + (index % 3) * 18
+    const y = view.height * (0.16 + index * 0.09)
+    const travel = (world.distance * view.ppm * 1.35 + index * span * 1.7) % (view.width + span)
+    const x = view.width + span - travel
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x - span, y)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+function drawFeverMotes(ctx, world, view, dt) {
+  if (feverMotes.length < FEVER_MOTE_LIMIT && world.elapsed * 10 % 1 < dt * 10 + 0.15) {
+    feverMotes.push({
+      x: view.width + 8,
+      y: view.height * (0.12 + ((feverMotes.length * 37) % 70) / 100),
+      speed: 180 + (feverMotes.length % 5) * 40,
+      size: 2 + (feverMotes.length % 3),
+    })
+  }
+  ctx.fillStyle = 'rgba(255, 220, 120, 0.75)'
+  for (let index = feverMotes.length - 1; index >= 0; index -= 1) {
+    const mote = feverMotes[index]
+    mote.x -= mote.speed * dt
+    if (mote.x < -8) {
+      feverMotes.splice(index, 1)
+      continue
+    }
+    ctx.fillRect(mote.x, mote.y, mote.size, mote.size)
+  }
+}
+
+function drawRunnerHalo(ctx, rect) {
+  const cx = rect.x + rect.w / 2
+  const cy = rect.y + rect.h * 0.42
+  const radius = Math.max(rect.w, rect.h) * 1.45
+  const glow = ctx.createRadialGradient(cx, cy, radius * 0.15, cx, cy, radius)
+  glow.addColorStop(0, 'rgba(255, 214, 96, 0.36)')
+  glow.addColorStop(1, 'rgba(255, 214, 96, 0)')
+  ctx.fillStyle = glow
+  ctx.beginPath()
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+  ctx.fill()
+}
+
+function drawCoinBursts(ctx, world, view, dt) {
+  const present = new Set()
+  for (const coin of world.coinItems) {
+    present.add(coin.id)
+    feverCoinSeen.set(coin.id, { x: coin.x, y: coin.y + coin.h / 2 })
+  }
+  for (const [id, spot] of feverCoinSeen) {
+    if (present.has(id)) {
+      continue
+    }
+    feverCoinSeen.delete(id)
+    if (spot.x > world.distance && feverSparks.length < FEVER_SPARK_LIMIT) {
+      feverSparks.push({ ...spot, age: 0 })
+    }
+  }
+  ctx.save()
+  for (let index = feverSparks.length - 1; index >= 0; index -= 1) {
+    const spark = feverSparks[index]
+    spark.age += dt
+    if (spark.age > 0.42) {
+      feverSparks.splice(index, 1)
+      continue
+    }
+    const rect = worldBoxToScreen({ x: spark.x, y: spark.y, w: 0, h: 0 }, world.distance, view)
+    const alpha = 1 - spark.age / 0.42
+    ctx.globalAlpha = alpha
+    ctx.fillStyle = '#ffe7a1'
+    for (let ray = 0; ray < 5; ray += 1) {
+      const angle = ray * ((Math.PI * 2) / 5) + spark.age * 6
+      const reach = 8 + spark.age * 46
+      ctx.fillRect(rect.x + Math.cos(angle) * reach, rect.y + Math.sin(angle) * reach, 3, 3)
+    }
+  }
+  ctx.restore()
+}
+
+function drawFeverVisuals(ctx, world, view) {
+  if (!view.feverFx) {
+    resetFeverVisuals()
+    return
+  }
+  const dt = feverStep(world)
+  drawEdgeGlow(ctx, view)
+  drawSpeedLines(ctx, world, view)
+  drawFeverMotes(ctx, world, view, dt)
+  drawCoinBursts(ctx, world, view, dt)
+}
+
 export function drawAlley(ctx, world, view) {
   const shake = world.hitFlash > 0 ? Math.sin(world.elapsed * 40) * 4 * (world.hitFlash / 0.4) : 0
   ctx.clearRect(0, 0, view.width, view.height)
   ctx.save()
   ctx.translate(shake, 0)
   drawBackground(ctx, world, view)
+
+  for (const platform of world.platforms || []) {
+    drawPlatform(ctx, platform, world.distance, view)
+  }
 
   for (const obstacle of world.obstacles) {
     drawObstacle(ctx, obstacle, world.distance, view)
@@ -258,5 +546,6 @@ export function drawAlley(ctx, world, view) {
   }
 
   drawRunner(ctx, world, view)
+  drawFeverVisuals(ctx, world, view)
   ctx.restore()
 }

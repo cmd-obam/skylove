@@ -3,7 +3,13 @@ import { ALLEY_CONFIG, FEVER_COIN_GOAL } from './config.js'
 import { applyKey, applyPointer, createInput, isJumpKey, isSlideKey } from './input.js'
 import { createWorld, stepWorld } from './physics.js'
 import { createView, drawAlley } from './render.js'
+import feverImage from './fever.png'
 import './AlleyRun.css'
+
+const FEVER_BANNER_MS = 1350
+const feverBannerImage = new Image()
+feverBannerImage.decoding = 'async'
+feverBannerImage.src = feverImage
 
 function HoldButton({ label, className, onDown, onUp }) {
   return (
@@ -54,6 +60,9 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     immune: false,
     gameOver: false,
   })
+  const feverSeen = useRef(false)
+  const bannerSeq = useRef(0)
+  const [feverBanner, setFeverBanner] = useState(null)
 
   if (worldRef.current == null) {
     worldRef.current = createWorld()
@@ -63,6 +72,32 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     suspendedRef.current = suspended
     showTouchRef.current = showTouchControls
   })
+
+  useEffect(() => {
+    feverBannerImage.decode?.().catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!hud.feverActive || hud.gameOver) {
+      feverSeen.current = false
+      setFeverBanner(null)
+      return undefined
+    }
+    if (feverSeen.current) {
+      return undefined
+    }
+    feverSeen.current = true
+    bannerSeq.current += 1
+    const id = bannerSeq.current
+    setFeverBanner({ id })
+    const timer = window.setTimeout(() => {
+      setFeverBanner((current) => (current?.id === id ? null : current))
+    }, FEVER_BANNER_MS)
+    return () => {
+      window.clearTimeout(timer)
+      feverSeen.current = false
+    }
+  }, [hud.feverActive, hud.gameOver])
 
   useEffect(() => {
     const root = rootRef.current
@@ -119,11 +154,9 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       inputRef.current.pausePressed = false
 
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
-      drawAlley(
-        context,
-        worldRef.current,
-        createView(cssWidth, cssHeight, undefined, showTouchRef.current ? 0.68 : 0.84),
-      )
+      const view = createView(cssWidth, cssHeight, undefined, showTouchRef.current ? 0.68 : 0.84)
+      view.feverFx = worldRef.current.feverActive && !frozen && !worldRef.current.gameOver
+      drawAlley(context, worldRef.current, view)
 
       const world = worldRef.current
       const nextHud = {
@@ -200,6 +233,8 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       data-fever-left={hud.feverLeft}
       data-immune={hud.immune ? 'true' : 'false'}
       data-game-over={hud.gameOver ? 'true' : 'false'}
+      data-fever-banner={feverBanner && hud.feverActive && !hud.gameOver ? 'true' : 'false'}
+      data-fever-fx={hud.feverActive && !hud.paused && !hud.suspended && !hud.gameOver ? 'true' : 'false'}
     >
       <canvas ref={canvasRef} className="alley-run__canvas" aria-label="골목길 러닝" />
       <div className="alley-run__hud">
@@ -265,6 +300,19 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
             }}
             onUp={() => {}}
           />
+        </div>
+      ) : null}
+      {feverBanner && hud.feverActive && !hud.gameOver ? (
+        <div
+          key={feverBanner.id}
+          className={hud.paused || hud.suspended ? 'alley-run__fever-banner is-held' : 'alley-run__fever-banner'}
+          data-fever-banner-id={feverBanner.id}
+        >
+          <span className="alley-run__fever-flash" />
+          {Array.from({ length: 12 }, (_, index) => (
+            <i key={index} style={{ '--i': index }} />
+          ))}
+          <img src={feverImage} alt="" draggable="false" />
         </div>
       ) : null}
       {hud.gameOver ? (
