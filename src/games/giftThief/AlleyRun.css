@@ -78,9 +78,7 @@
 .alley-run__coin-icon {
   width: 0.95em;
   height: 0.95em;
-  border-radius: 50%;
-  background: #f0c14a;
-  box-shadow: inset 0 0 0 2px #a97812;
+  background: url('./coin.png') center / contain no-repeat;
 }
 
 .alley-run__fever {

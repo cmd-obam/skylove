@@ -1,5 +1,13 @@
 import { ALLEY_CONFIG, RUNNER_COLORS, pixelsPerMeter, runnerCoat } from './config.js'
 import { characterBox } from './physics.js'
+import coinImageUrl from './coin.png'
+
+const coinSprite = new Image()
+coinSprite.decoding = 'async'
+coinSprite.src = coinImageUrl
+
+// Opaque coin inside the 1536×1024 sheet. The crop is square so the art is not stretched.
+const COIN_CROP = { x: 334, y: 91, size: 866 }
 
 export function createView(width, height, config = ALLEY_CONFIG, groundRatio = 0.84) {
   const ppm = pixelsPerMeter(width, height, config)
@@ -159,21 +167,28 @@ function drawCoin(ctx, coin, distance, view, time) {
 
   const cx = rect.x + rect.w / 2
   const cy = rect.y + rect.h / 2
+  const pulse = 0.96 + Math.sin(time * 6 + coin.x) * 0.04
   ctx.save()
   ctx.translate(cx, cy)
-  ctx.scale(0.72 + Math.sin(time * 6 + coin.x) * 0.08, 1)
-  ctx.fillStyle = '#f0c14a'
-  ctx.beginPath()
-  ctx.arc(0, 0, rect.w / 2, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.strokeStyle = '#a97812'
-  ctx.lineWidth = 2
-  ctx.stroke()
-  ctx.fillStyle = '#a97812'
-  ctx.font = `${Math.max(10, rect.w * 0.7)}px sans-serif`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText('₩', 0, 1)
+  ctx.scale(pulse, pulse)
+  if (coinSprite.complete && coinSprite.naturalWidth > 0) {
+    ctx.drawImage(
+      coinSprite,
+      COIN_CROP.x,
+      COIN_CROP.y,
+      COIN_CROP.size,
+      COIN_CROP.size,
+      -rect.w / 2,
+      -rect.h / 2,
+      rect.w,
+      rect.h,
+    )
+  } else {
+    ctx.fillStyle = '#f0c14a'
+    ctx.beginPath()
+    ctx.arc(0, 0, rect.w / 2, 0, Math.PI * 2)
+    ctx.fill()
+  }
   ctx.restore()
 }
 
