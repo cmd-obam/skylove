@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { coinTrail, sampleJump, wantsDoubleJump } from '../src/games/giftThief/coins.js'
 import { ALLEY_CONFIG, FEVER_COIN_GOAL, RUNNER_COLORS, jumpSpeed, pixelsPerMeter, runSpeed, runnerCoat } from '../src/games/giftThief/config.js'
+import { SPRITE_BODY_M, drawnBodyHeight } from '../src/games/giftThief/spriteScale.js'
 import { applyKey, applyPointer } from '../src/games/giftThief/input.js'
 import {
   boxesOverlap,
@@ -422,21 +423,57 @@ test('화면이 높아지면 같은 미터를 더 크게 그린다', () => {
 test('세로로 긴 화면에서도 주자는 왼쪽 구간에 남는다', () => {
   const ppm = pixelsPerMeter(800, 1200)
   assert.ok(ALLEY_CONFIG.characterLead * ppm < 800 * 0.25)
-  assert.ok(ALLEY_CONFIG.runBox.h * ppm < 1200 * 0.4)
+  assert.ok(ALLEY_CONFIG.runnerScale * ppm < 1200 * 0.4)
 })
 
 test('주자 키는 이전의 절반이고 가로 비율과 지면 배율은 유지된다', () => {
-  assert.equal(ALLEY_CONFIG.runBox.h, 0.75)
-  assert.equal(ALLEY_CONFIG.runBox.w, 0.23)
+  assert.equal(ALLEY_CONFIG.runnerScale, 0.75)
+  assert.equal(ALLEY_CONFIG.runBox.h, 0.75 * 0.85)
+  assert.equal(ALLEY_CONFIG.runBox.w, 0.23 * 0.85)
   assert.ok(Math.abs(ALLEY_CONFIG.runBox.w / ALLEY_CONFIG.runBox.h - 0.46 / 1.5) < 1e-10)
-  assert.equal(ALLEY_CONFIG.slideBox.h, 0.26)
-  assert.equal(ALLEY_CONFIG.slideBox.w, 0.39)
+  assert.equal(ALLEY_CONFIG.slideBox.h, 0.26 * 0.85)
+  assert.equal(ALLEY_CONFIG.slideBox.w, 0.39 * 0.85)
   assert.ok(Math.abs(ALLEY_CONFIG.slideBox.w / ALLEY_CONFIG.slideBox.h - 0.78 / 0.52) < 1e-10)
 
   const ppm = pixelsPerMeter(1280, 720)
   const previous = Math.min((720 * 0.48) / 1.5, (1280 * 0.24) / ALLEY_CONFIG.characterLead)
   assert.ok(Math.abs(ppm - previous) < 1e-9)
-  assert.ok(Math.abs(ALLEY_CONFIG.runBox.h * ppm - (1.5 * previous) / 2) < 1e-6)
+  assert.ok(Math.abs(ALLEY_CONFIG.runnerScale * ppm - (1.5 * previous) / 2) < 1e-6)
+})
+
+test('몸통 충돌 박스는 이전보다 15% 작고 점프 중에도 같은 박스를 쓴다', () => {
+  const run = characterBox({ distance: 4, y: 0.2, pose: 'run' })
+  const jumpPose = characterBox({ distance: 4, y: 0.2, pose: 'jump' })
+  const doublePose = characterBox({ distance: 4, y: 0.2, pose: 'double' })
+  const slidePose = characterBox({ distance: 4, y: 0, pose: 'slide' })
+  assert.deepEqual(jumpPose, run)
+  assert.deepEqual(doublePose, run)
+  assert.equal(slidePose.h, ALLEY_CONFIG.slideBox.h)
+  assert.ok(slidePose.h < ALLEY_CONFIG.obstacles.wire.y)
+
+  const body = characterBox({ distance: 0, y: 0, pose: 'run' })
+  const old = { x: ALLEY_CONFIG.characterLead, y: 0, w: 0.23, h: 0.75 }
+  const pad = ALLEY_CONFIG.obstacles.trash.w * ALLEY_CONFIG.obstacles.trash.hitPad
+  const beside = obstacleHitbox(createObstacle('trash', body.x + body.w - pad + 0.01, 1))
+  assert.equal(boxesOverlap(old, beside), true)
+  assert.equal(boxesOverlap(body, beside), false)
+
+  const touching = obstacleHitbox(createObstacle('trash', body.x + body.w - pad - 0.05, 2))
+  assert.equal(boxesOverlap(body, touching), true)
+  const hit = stepWorld(quietWorld({ obstacles: [createObstacle('trash', body.x + 0.02, 3)] }), empty, 1 / 60)
+  assert.equal(hit.hearts, ALLEY_CONFIG.hearts - 1)
+})
+
+test('달리기와 점프와 이중 점프의 몸통 표시 높이는 같다', () => {
+  const runBody = drawnBodyHeight(350, 350)
+  const jumpBody = drawnBodyHeight(324, 324)
+  const doubleBody = drawnBodyHeight(246, 246)
+  assert.ok(Math.abs(runBody - SPRITE_BODY_M) < 1e-9)
+  assert.ok(Math.abs(jumpBody - runBody) < 1e-9)
+  assert.ok(Math.abs(doubleBody - runBody) < 1e-9)
+  const paddedJump = 0.75 * (323 / 459)
+  assert.ok(drawnBodyHeight(323, 324) > paddedJump * 1.2)
+  assert.ok(drawnBodyHeight(214, 342) < runBody)
 })
 
 function coinItem(point, id) {

@@ -1,5 +1,6 @@
 import { ALLEY_CONFIG, RUNNER_COLORS, pixelsPerMeter, runnerCoat } from './config.js'
 import { characterBox } from './physics.js'
+import { spritePixelScale } from './spriteScale.js'
 import coinImageUrl from './coin.png'
 import alley1Url from './1.png'
 import alley2Url from './2.png'
@@ -36,32 +37,33 @@ const footrestSprite = loadSprite(footrestUrl)
 const footrest2Sprite = loadSprite(footrest2Url)
 
 const ALLEY_FRAME = { w: 2172, h: 724 }
-const MAIN_FRAME = { x: 282, y: 79, w: 1032, h: 888 }
+const MAIN_FRAME = { x: 282, y: 79, w: 1032, h: 888, body: { x: 0, y: 0, w: 1032, h: 888 } }
+const SHEET_PX = { main: 888, run: 350, jump: 324, jump2: 246, slide: 342 }
 const RUN_FRAMES = [
-  { x: 17, y: 193, w: 349, h: 355 },
-  { x: 384, y: 193, w: 338, h: 355 },
-  { x: 747, y: 193, w: 332, h: 355 },
-  { x: 1109, y: 193, w: 324, h: 355 },
-  { x: 1471, y: 193, w: 324, h: 355 },
-  { x: 1831, y: 193, w: 325, h: 355 },
+  { x: 17, y: 193, w: 349, h: 355, body: { x: 0, y: 1, w: 349, h: 350 } },
+  { x: 384, y: 193, w: 338, h: 355, body: { x: 0, y: 1, w: 338, h: 333 } },
+  { x: 747, y: 193, w: 332, h: 355, body: { x: 0, y: 0, w: 332, h: 335 } },
+  { x: 1109, y: 193, w: 324, h: 355, body: { x: 0, y: 6, w: 324, h: 346 } },
+  { x: 1471, y: 193, w: 324, h: 355, body: { x: 0, y: 6, w: 324, h: 349 } },
+  { x: 1831, y: 193, w: 325, h: 355, body: { x: 0, y: 6, w: 325, h: 345 } },
 ]
 const JUMP_FRAMES = [
-  { x: 28, y: 124, w: 318, h: 459 },
-  { x: 379, y: 124, w: 323, h: 459 },
-  { x: 738, y: 124, w: 318, h: 459 },
-  { x: 1090, y: 124, w: 334, h: 459 },
-  { x: 1456, y: 124, w: 330, h: 459 },
-  { x: 1814, y: 124, w: 325, h: 459 },
+  { x: 28, y: 124, w: 318, h: 459, body: { x: 0, y: 136, w: 318, h: 323 } },
+  { x: 379, y: 124, w: 323, h: 459, body: { x: 0, y: 128, w: 323, h: 331 } },
+  { x: 738, y: 124, w: 318, h: 459, body: { x: 0, y: 62, w: 318, h: 324 } },
+  { x: 1090, y: 124, w: 334, h: 459, body: { x: 0, y: 0, w: 334, h: 302 } },
+  { x: 1456, y: 124, w: 330, h: 459, body: { x: 0, y: 58, w: 330, h: 327 } },
+  { x: 1814, y: 124, w: 325, h: 459, body: { x: 0, y: 141, w: 325, h: 318 } },
 ]
 const JUMP2_FRAMES = [
-  { x: 13, y: 296, w: 245, h: 246 },
-  { x: 278, y: 314, w: 236, h: 229 },
-  { x: 527, y: 224, w: 248, h: 259 },
-  { x: 799, y: 220, w: 261, h: 228 },
-  { x: 1101, y: 218, w: 245, h: 254 },
-  { x: 1357, y: 227, w: 264, h: 228 },
-  { x: 1639, y: 260, w: 241, h: 253 },
-  { x: 1916, y: 296, w: 245, h: 247 },
+  { x: 13, y: 296, w: 245, h: 246, body: { x: 0, y: 0, w: 245, h: 246 } },
+  { x: 278, y: 314, w: 236, h: 229, body: { x: 0, y: 0, w: 236, h: 229 } },
+  { x: 527, y: 224, w: 248, h: 259, body: { x: 0, y: 0, w: 248, h: 259 } },
+  { x: 799, y: 220, w: 261, h: 228, body: { x: 0, y: 0, w: 261, h: 228 } },
+  { x: 1101, y: 218, w: 245, h: 254, body: { x: 0, y: 0, w: 245, h: 254 } },
+  { x: 1357, y: 227, w: 264, h: 228, body: { x: 0, y: 0, w: 264, h: 228 } },
+  { x: 1639, y: 260, w: 241, h: 253, body: { x: 0, y: 0, w: 241, h: 253 } },
+  { x: 1916, y: 296, w: 245, h: 247, body: { x: 0, y: 0, w: 245, h: 247 } },
 ]
 const DOUBLE_JUMP_ORDER = [0, 1, 2, 6, 7]
 const DOUBLE_JUMP_FRAME = 0.06
@@ -69,12 +71,12 @@ const PET_CROP = { x: 227, y: 101, w: 865, h: 999 }
 const CAN_CROP = { x: 226, y: 96, w: 862, h: 1011 }
 const CLOTHING_CROP = { x: 218, y: 84, w: 867, h: 993 }
 const SLIDE_FRAMES = [
-  { x: 12, y: 183, w: 331, h: 342 },
-  { x: 356, y: 183, w: 313, h: 342 },
-  { x: 708, y: 183, w: 345, h: 342 },
-  { x: 1080, y: 183, w: 374, h: 342 },
-  { x: 1480, y: 183, w: 321, h: 342 },
-  { x: 1826, y: 183, w: 331, h: 342 },
+  { x: 12, y: 183, w: 331, h: 342, body: { x: 0, y: 0, w: 331, h: 342 } },
+  { x: 356, y: 183, w: 313, h: 342, body: { x: 0, y: 48, w: 313, h: 281 } },
+  { x: 708, y: 183, w: 345, h: 342, body: { x: 0, y: 78, w: 345, h: 252 } },
+  { x: 1080, y: 183, w: 374, h: 342, body: { x: 0, y: 115, w: 374, h: 214 } },
+  { x: 1480, y: 183, w: 321, h: 342, body: { x: 0, y: 74, w: 321, h: 256 } },
+  { x: 1826, y: 183, w: 331, h: 342, body: { x: 0, y: 0, w: 331, h: 342 } },
 ]
 const SLIDE_ENTER = [0, 1]
 const SLIDE_HOLD = [2, 3, 4]
@@ -296,7 +298,7 @@ function slideSantaFrame(world) {
       const holdElapsed = elapsed - enterEnd
       frameIndex = SLIDE_HOLD[Math.floor(holdElapsed / SLIDE_FRAME_TIME) % SLIDE_HOLD.length]
     }
-    return { image: slideSprite, crop: SLIDE_FRAMES[frameIndex] }
+    return { image: slideSprite, crop: SLIDE_FRAMES[frameIndex], sheetPx: SHEET_PX.slide }
   }
   if (slideWasActive) {
     if (slideExitStarted == null || world.elapsed < slideExitStarted) {
@@ -304,7 +306,7 @@ function slideSantaFrame(world) {
     }
     const exitElapsed = world.elapsed - slideExitStarted
     if (exitElapsed < SLIDE_FRAME_TIME) {
-      return { image: slideSprite, crop: SLIDE_FRAMES[SLIDE_EXIT_FRAME] }
+      return { image: slideSprite, crop: SLIDE_FRAMES[SLIDE_EXIT_FRAME], sheetPx: SHEET_PX.slide }
     }
     slideWasActive = false
     slideAnimStarted = null
@@ -326,19 +328,19 @@ function santaFrame(world) {
     }
     const index = Math.floor((world.elapsed - doubleJumpStarted) / DOUBLE_JUMP_FRAME)
     if (index >= 0 && index < DOUBLE_JUMP_ORDER.length) {
-      return { image: jump2Sprite, crop: JUMP2_FRAMES[DOUBLE_JUMP_ORDER[index]] }
+      return { image: jump2Sprite, crop: JUMP2_FRAMES[DOUBLE_JUMP_ORDER[index]], sheetPx: SHEET_PX.jump2 }
     }
   }
   if ((world.pose === 'jump' || world.pose === 'double') && spriteReady(jumpSprite)) {
     const crop = JUMP_FRAMES[Math.floor(world.elapsed * 12) % JUMP_FRAMES.length]
-    return { image: jumpSprite, crop }
+    return { image: jumpSprite, crop, sheetPx: SHEET_PX.jump }
   }
   if (world.onGround && spriteReady(runSprite)) {
     const crop = RUN_FRAMES[Math.floor(world.distance * 3) % RUN_FRAMES.length]
-    return { image: runSprite, crop }
+    return { image: runSprite, crop, sheetPx: SHEET_PX.run }
   }
   if (spriteReady(mainSprite)) {
-    return { image: mainSprite, crop: MAIN_FRAME }
+    return { image: mainSprite, crop: MAIN_FRAME, sheetPx: SHEET_PX.main }
   }
   return null
 }
@@ -364,10 +366,19 @@ function drawRunner(ctx, world, view) {
 
   const santa = santaFrame(world)
   if (santa) {
-    const aspect = santa.crop.w / santa.crop.h
-    const height = rect.h
-    const width = height * aspect
-    drawCropped(ctx, santa.image, santa.crop, (rect.w - width) / 2, -height, width, height)
+    const body = santa.crop.body || { x: 0, y: 0, w: santa.crop.w, h: santa.crop.h }
+    const scale = spritePixelScale(santa.sheetPx || body.h) * view.ppm
+    const cropLeft = rect.w / 2 - (body.x + body.w / 2) * scale
+    const cropTop = -(body.y + body.h) * scale
+    drawCropped(
+      ctx,
+      santa.image,
+      santa.crop,
+      cropLeft,
+      cropTop,
+      santa.crop.w * scale,
+      santa.crop.h * scale,
+    )
   } else if (sliding) {
     ctx.fillStyle = coat
     roundRect(ctx, 0, -rect.h, rect.w, rect.h, 8)

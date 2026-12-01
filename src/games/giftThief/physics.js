@@ -102,9 +102,10 @@ export function boxesOverlap(a, b) {
 
 export function characterBox(world, config = ALLEY_CONFIG) {
   const box = world.pose === 'slide' ? config.slideBox : config.runBox
+  const align = box.align ?? box.w
 
   return {
-    x: world.distance + config.characterLead,
+    x: world.distance + config.characterLead + (align - box.w) / 2,
     y: world.y,
     w: box.w,
     h: box.h,
@@ -117,19 +118,19 @@ export function obstacleHitbox(obstacle, config = ALLEY_CONFIG) {
   }
 
   const inset = config.groundInset
+  const pad = obstacle.hitPad || 0
 
   return {
-    x: obstacle.x + inset,
+    x: obstacle.x + inset + obstacle.w * pad,
     y: obstacle.y,
-    w: Math.max(0.12, obstacle.w - inset * 2),
+    w: Math.max(0.12, obstacle.w * (1 - pad * 2) - inset * 2),
     h: Math.max(0.12, obstacle.h - inset),
   }
 }
 
 function bodySpan(state, config) {
-  const box = state.pose === 'slide' ? config.slideBox : config.runBox
-  const left = state.distance + config.characterLead
-  return { left, right: left + box.w }
+  const box = characterBox(state, config)
+  return { left: box.x, right: box.x + box.w }
 }
 
 function groundSupport(state, config) {

@@ -11,8 +11,9 @@ export const ALLEY_CONFIG = {
   firstJumpHeight: 0.75,
   secondJumpHeight: 1.05,
   characterLead: 2.15,
-  runBox: { w: 0.23, h: 0.75 },
-  slideBox: { w: 0.39, h: 0.26 },
+  runnerScale: 0.75,
+  runBox: { w: 0.23 * 0.85, h: 0.75 * 0.85, align: 0.23 },
+  slideBox: { w: 0.39 * 0.85, h: 0.26 * 0.85, align: 0.39 },
   maxDt: 0.05,
   lookahead: 42,
   firstObstacleAt: 16,
@@ -35,9 +36,9 @@ export const ALLEY_CONFIG = {
   slideRise: 2.1,
   runCoinY: 0.5,
   obstacles: {
-    trash: { kind: 'ground', w: 0.554, h: 0.65, y: 0 },
-    recycling: { kind: 'ground', w: 0.52, h: 0.6, y: 0 },
-    clothing: { kind: 'ground', w: 1.24, h: 1.42, y: 0 },
+    trash: { kind: 'ground', w: 0.554, h: 0.65, y: 0, hitPad: 0.075 },
+    recycling: { kind: 'ground', w: 0.52, h: 0.6, y: 0, hitPad: 0.074 },
+    clothing: { kind: 'ground', w: 1.24, h: 1.42, y: 0, hitPad: 0.063 },
     wire: { kind: 'overhead', w: 1.55, h: 6, y: 0.5 },
   },
   coin: { w: 0.32, h: 0.32 },
@@ -76,7 +77,7 @@ export function runSpeed(config = ALLEY_CONFIG, feverActive = false) {
  */
 export function pixelsPerMeter(viewWidth, viewHeight = viewWidth, config = ALLEY_CONFIG) {
   // 0.24 keeps the world scale that 0.48 produced for the previous 1.5m runner.
-  const byHeight = (viewHeight * 0.24) / config.runBox.h
+  const byHeight = (viewHeight * 0.24) / (config.runnerScale || config.runBox.h)
   const byLead = (viewWidth * 0.24) / config.characterLead
   return Math.min(byHeight, byLead)
 }

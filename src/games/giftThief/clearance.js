@@ -11,7 +11,7 @@ function emptyInput() {
 function cacheKey(lastType, nextType, config) {
   const spec = (type) => {
     const item = type ? config.obstacles[type] : null
-    return item ? `${item.kind}:${item.h}:${item.y}:${item.w}` : '-'
+    return item ? `${item.kind}:${item.h}:${item.y}:${item.w}:${item.hitPad || 0}` : '-'
   }
 
   return [
@@ -23,7 +23,10 @@ function cacheKey(lastType, nextType, config) {
     config.secondJumpHeight,
     config.runBox.h,
     config.runBox.w,
+    config.runBox.align || 0,
     config.slideBox.h,
+    config.slideBox.w,
+    config.slideBox.align || 0,
     config.groundInset,
     config.characterLead,
   ].join('|')
@@ -39,6 +42,7 @@ function makeObstacle(type, x, id, config) {
     y: spec.y,
     w: spec.w,
     h: spec.h,
+    hitPad: spec.hitPad || 0,
   }
 }
 
