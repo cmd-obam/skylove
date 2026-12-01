@@ -1,6 +1,39 @@
 import { minimumClearGap } from './clearance.js'
 import { coinTrail } from './coins.js'
 import { ALLEY_CONFIG, runSpeed } from './config.js'
+import { boxesOverlap } from './physics.js'
+
+const COIN_SEPARATION = 0.02
+
+/** Drawn obstacle pieces a coin must stay clear of. */
+export function obstacleSolids(obstacle) {
+  if (obstacle.kind === 'overhead') {
+    const band = 0.28
+    const post = 0.2
+    return [
+      { x: obstacle.x, y: obstacle.y, w: obstacle.w, h: band },
+      { x: obstacle.x, y: 0, w: post, h: obstacle.y + band },
+      { x: obstacle.x + obstacle.w - post, y: 0, w: post, h: obstacle.y + band },
+    ]
+  }
+
+  const overhang = obstacle.type === 'trash' ? obstacle.w * 0.06 : 0
+  return [{
+    x: obstacle.x - overhang,
+    y: obstacle.y,
+    w: obstacle.w + overhang * 2,
+    h: obstacle.h,
+  }]
+}
+
+export function coinTouchesObstacle(coin, obstacle) {
+  return obstacleSolids(obstacle).some((solid) => boxesOverlap(coin, {
+    x: solid.x - COIN_SEPARATION,
+    y: solid.y - COIN_SEPARATION,
+    w: solid.w + COIN_SEPARATION * 2,
+    h: solid.h + COIN_SEPARATION * 2,
+  }))
+}
 
 export function requiredGap(lastType, nextType, config = ALLEY_CONFIG) {
   const minimum = minimumClearGap(lastType, nextType, config)
@@ -91,10 +124,13 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       { ...config, speed: runSpeed(config, world.feverActive) },
       { minX: world.tailX },
     )
+    world.coinItems = world.coinItems.filter((coin) => !coinTouchesObstacle(coin, obstacle))
+    const placed = [...world.obstacles, obstacle]
     const slot = config.coinSpacing * 0.8
     for (const point of trail.coins) {
-      const stacked = world.coinItems.some((coin) => Math.abs(coin.x - point.x) < slot)
-      if (stacked) {
+      const coin = { x: point.x, y: point.y, w: config.coin.w, h: config.coin.h }
+      const stacked = world.coinItems.some((item) => Math.abs(item.x - point.x) < slot)
+      if (stacked || placed.some((item) => coinTouchesObstacle(coin, item))) {
         continue
       }
       world.nextId += 1

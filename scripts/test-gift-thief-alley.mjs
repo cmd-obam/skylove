@@ -13,7 +13,7 @@ import {
   stepWorld,
 } from '../src/games/giftThief/physics.js'
 import { minimumClearGap, passageSurvives } from '../src/games/giftThief/clearance.js'
-import { createObstacle, isSpawnAllowed, requiredGap, spawnAhead } from '../src/games/giftThief/spawn.js'
+import { coinTouchesObstacle, createObstacle, isSpawnAllowed, requiredGap, spawnAhead } from '../src/games/giftThief/spawn.js'
 
 const empty = { jumpPressed: false, slideHeld: false, paused: false }
 const jump = { ...empty, jumpPressed: true }
@@ -373,6 +373,11 @@ test('장애물 간격은 겹치지 않고 점프와 슬라이딩이 동시에 �
   const slot = ALLEY_CONFIG.coinSpacing * 0.8
   for (let index = 1; index < coins.length; index += 1) {
     assert.ok(coins[index].x - coins[index - 1].x >= slot - 0.001)
+  }
+  for (const coin of coins) {
+    for (const obstacle of world.obstacles) {
+      assert.equal(coinTouchesObstacle(coin, obstacle), false)
+    }
   }
 
   for (const [left, right] of [
