@@ -4,6 +4,11 @@ import { ALLEY_FRAME, ALLEY_OVERLAP, ALLEY_PANELS, alleyScreenRun, alleyStripLay
 
 test('배경 조각은 한 픽셀만 겹치고 빈칸 없이 반복된다', () => {
   const layout = alleyStripLayout()
+  assert.equal(ALLEY_PANELS.length, 2)
+  assert.deepEqual(ALLEY_PANELS, [
+    { sx: 0, ex: 2092 },
+    { sx: 0, ex: 2092 },
+  ])
   assert.equal(layout.overlap, ALLEY_OVERLAP)
   assert.equal(layout.overlap, 1)
   assert.ok(layout.loopWidth > ALLEY_FRAME.w)

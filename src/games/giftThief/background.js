@@ -1,18 +1,15 @@
 /**
- * Four winter alley panels.
- * Pictures that meet on a lamp pole used to show two poles, because each frame
- * cuts one pole in half. The crop drops that sliced pole and keeps the next
- * picture's complete pole, so the street meets on one pole. One source pixel
- * of overlap is scaled into the join so the panels meet without a gap.
+ * Two winter alley panels, 11.png then 22.png.
+ * Each picture has a complete lamp pole at both ends. The crop keeps the left
+ * pole and drops the right one, so the next picture's pole is the only one
+ * at the join. One source pixel of overlap is scaled into the join.
  */
 export const ALLEY_FRAME = { w: 2172, h: 724 }
 export const ALLEY_OVERLAP = 1
 
 export const ALLEY_PANELS = [
-  { sx: 78, ex: 2066 },
-  { sx: 78, ex: 2172 },
-  { sx: 70, ex: 2172 },
-  { sx: 0, ex: 2066 },
+  { sx: 0, ex: 2092 },
+  { sx: 0, ex: 2092 },
 ]
 
 export function alleyStripLayout(panels = ALLEY_PANELS, overlap = ALLEY_OVERLAP, frame = ALLEY_FRAME) {
