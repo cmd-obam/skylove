@@ -264,6 +264,30 @@ body.gt-game-active .gt-stage--session {
   text-align: center;
 }
 
+.gt-ranking-open {
+  display: block;
+  width: min(16rem, 78%);
+  min-height: 2.75rem;
+  margin: 0.75rem auto 0;
+  border: 1px solid var(--color-primary-dark, #3d96eb);
+  background: var(--color-white);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gt-ranking-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(8, 20, 36, 0.72);
+}
+
 .gt-gate__note,
 .gt-test__copy,
 .gt-test__fallback {

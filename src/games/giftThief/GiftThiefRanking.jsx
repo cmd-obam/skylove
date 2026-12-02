@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react'
+import { fetchGiftThiefRanking } from '@/services/giftThief/ranking.js'
+import './GiftThiefRanking.css'
+
+function GiftThiefRanking({ highlightRunId = null, onClose }) {
+  const [attempt, setAttempt] = useState(0)
+  const [status, setStatus] = useState('loading')
+  const [rows, setRows] = useState([])
+
+  useEffect(() => {
+    let active = true
+    setStatus('loading')
+    fetchGiftThiefRanking().then((result) => {
+      if (!active) return
+      if (!result.success) {
+        setRows([])
+        setStatus('error')
+        return
+      }
+      setRows(result.rows)
+      setStatus(result.rows.length ? 'ready' : 'empty')
+    })
+    return () => {
+      active = false
+    }
+  }, [attempt])
+
+  return (
+    <section className="gt-rank" aria-label="선물도둑 잡기 랭킹">
+      <header className="gt-rank__header">
+        <h2 className="gt-rank__title">선물도둑 잡기 랭킹</h2>
+        {onClose ? (
+          <button type="button" className="gt-rank__close" onClick={onClose}>
+            닫기
+          </button>
+        ) : null}
+      </header>
+      {status === 'loading' ? <p className="gt-rank__state">랭킹을 불러오는 중입니다.</p> : null}
+      {status === 'empty' ? <p className="gt-rank__state">아직 랭킹이 없습니다.</p> : null}
+      {status === 'error' ? (
+        <div className="gt-rank__state">
+          <p>랭킹을 불러오지 못했습니다.</p>
+          <button type="button" className="gt-rank__retry" onClick={() => setAttempt((value) => value + 1)}>
+            다시 불러오기
+          </button>
+        </div>
+      ) : null}
+      {status === 'ready' ? (
+        <>
+          <div className="gt-rank__columns" aria-hidden="true">
+            <span>순위</span>
+            <span>이름</span>
+            <span>거리</span>
+            <span>동전</span>
+            <span>총점</span>
+          </div>
+          <ol className="gt-rank__list">
+            {rows.map((row) => (
+              <li
+                key={row.runId}
+                className={`gt-rank__row${row.rank <= 3 ? ` is-${row.rank}` : ''}${row.runId === highlightRunId ? ' is-mine' : ''}`}
+              >
+                <span className="gt-rank__place">{row.rank}위</span>
+                <strong className="gt-rank__name">{row.name}</strong>
+                <span className="gt-rank__meta">{row.distance}m</span>
+                <span className="gt-rank__meta">{row.coins}</span>
+                <span className="gt-rank__total">{row.total}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+    </section>
+  )
+}
+
+export default GiftThiefRanking

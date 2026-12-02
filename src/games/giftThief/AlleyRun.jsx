@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { ALLEY_CONFIG, FEVER_COIN_GOAL } from './config.js'
 import { applyKey, applyPointer, createInput, isJumpKey, isSlideKey } from './input.js'
+import GiftThiefRanking from './GiftThiefRanking.jsx'
 import { stepWorld } from './physics.js'
+import { giftThiefScore, shouldSaveGiftThiefRun } from './score.js'
 import { startAlleySession } from './session.js'
+import { submitGiftThiefRun } from '@/services/giftThief/ranking.js'
 import { createView, drawAlley } from './render.js'
 import feverImage from './fever.png'
 import './AlleyRun.css'
@@ -56,6 +59,31 @@ function HoldButton({ label, className, onDown, onUp }) {
   )
 }
 
+function GameOverScore({ distance, coins, record, onRetry }) {
+  const score = giftThiefScore(distance, coins)
+  const total = record?.success ? record.total : score?.total
+  let status = '기록을 저장하는 중입니다.'
+  if (record?.success) {
+    status = record.rank == null ? '랭킹에 기록되었습니다.' : `${record.rank}위로 기록되었습니다.`
+  } else if (record) {
+    status = record.message
+  }
+
+  return (
+    <div className="alley-run__score">
+      <p>거리 {score?.distance ?? 0}m</p>
+      <p>동전 {score?.coins ?? 0}</p>
+      <p className="alley-run__score-total">총점 {total ?? '-'}</p>
+      <p>{status}</p>
+      {record && !record.success && record.code !== 'auth' ? (
+        <button type="button" className="alley-run__menu-exit" onClick={onRetry}>
+          다시 저장
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
 function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
   const rootRef = useRef(null)
   const canvasRef = useRef(null)
@@ -67,13 +95,33 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
   const [hud, setHud] = useState(() => idleHud(false))
   const feverSeen = useRef(false)
   const bannerSeq = useRef(0)
+  const runIdRef = useRef(null)
   const [feverBanner, setFeverBanner] = useState(null)
+  const [runRecord, setRunRecord] = useState(null)
+  const [rankingOpen, setRankingOpen] = useState(false)
 
   if (worldRef.current == null) {
     const session = startAlleySession()
     worldRef.current = session.world
     inputRef.current = session.input
+    runIdRef.current = session.runId
   }
+
+  useEffect(() => {
+    if (!shouldSaveGiftThiefRun(hud.gameOver)) {
+      return undefined
+    }
+    const runId = runIdRef.current
+    let active = true
+    submitGiftThiefRun({ runId, distance: hud.distance, coins: hud.coins }).then((result) => {
+      if (active && runIdRef.current === runId) {
+        setRunRecord(result)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [hud.gameOver, hud.distance, hud.coins])
 
   useEffect(() => {
     suspendedRef.current = suspended
@@ -219,10 +267,13 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     const session = startAlleySession()
     worldRef.current = session.world
     inputRef.current = session.input
+    runIdRef.current = session.runId
     pausedRef.current = false
     feverSeen.current = false
     bannerSeq.current += 1
     setFeverBanner(null)
+    setRunRecord(null)
+    setRankingOpen(false)
     setHud(idleHud(suspendedRef.current))
   }
 
@@ -336,6 +387,27 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       {hud.gameOver ? (
         <div className="alley-run__menu" role="dialog" aria-label="게임 오버">
           <p className="alley-run__menu-title">게임 오버</p>
+          <GameOverScore
+            distance={hud.distance}
+            coins={hud.coins}
+            record={runRecord}
+            onRetry={() => {
+              const runId = runIdRef.current
+              setRunRecord(null)
+              submitGiftThiefRun({ runId, distance: hud.distance, coins: hud.coins }).then((result) => {
+                if (runIdRef.current === runId) setRunRecord(result)
+              })
+            }}
+          />
+          {rankingOpen ? (
+            <div className="alley-run__ranking">
+              <GiftThiefRanking highlightRunId={runIdRef.current} onClose={() => setRankingOpen(false)} />
+            </div>
+          ) : (
+            <button type="button" className="alley-run__menu-exit" onClick={() => setRankingOpen(true)}>
+              랭킹 보기
+            </button>
+          )}
           <button type="button" className="alley-run__menu-restart" onClick={restart}>
             재시작
           </button>

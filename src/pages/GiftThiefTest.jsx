@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AlleyRun from '@/games/giftThief/AlleyRun'
+import GiftThiefRanking from '@/games/giftThief/GiftThiefRanking'
 import mainScreenUrl from '@/games/giftThief/Main Screen.png'
 import {
   PAUSE_MESSAGE,
@@ -158,6 +159,7 @@ function GiftThiefTest() {
     reason: '',
   })
   const [notice, setNotice] = useState('')
+  const [rankingOpen, setRankingOpen] = useState(false)
 
   useEffect(() => {
     phaseRef.current = phase
@@ -367,6 +369,15 @@ function GiftThiefTest() {
                   ? '시작을 누르면 전체 화면으로 전환됩니다.'
                   : '위 방향키 또는 Space로 점프, 아래 방향키로 슬라이딩, Esc로 일시정지합니다.'}
               </p>
+              <button type="button" className="gt-ranking-open" onClick={() => setRankingOpen(true)}>
+                랭킹 보기
+              </button>
+            </div>
+          ) : null}
+
+          {rankingOpen && phase === 'ready' ? (
+            <div className="gt-ranking-layer">
+              <GiftThiefRanking onClose={() => setRankingOpen(false)} />
             </div>
           ) : null}
 

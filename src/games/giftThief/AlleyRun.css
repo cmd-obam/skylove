@@ -300,7 +300,30 @@
   align-items: center;
   justify-content: center;
   gap: 0.8rem;
+  padding: 1rem;
+  overflow: auto;
   background: rgba(8, 20, 36, 0.72);
+}
+
+.alley-run__score {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.alley-run__score p {
+  margin: 0;
+}
+
+.alley-run__score-total {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #f0c14a;
+}
+
+.alley-run__ranking {
+  width: min(36rem, 100%);
 }
 
 .alley-run__menu-title {
