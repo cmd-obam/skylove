@@ -1,30 +1,42 @@
 /**
- * Winter alley panels, drawn in full.
- * 11.png and 22.png are both 2172×724 (exactly 3:1). The renderer uses that
- * bitmap size, one scale, one destination height, and y = 0 for every panel.
- * Destination edges meet on integer device pixels. Nothing is cropped,
- * stretched per panel, overlapped, or blurred to hide a join.
+ * Winter alley panels, 11.png then 22.png. Both are 2172×724.
+ * Each painting has a utility pole at both ends. The next painting is drawn
+ * from its left pole so that pole sits on the previous painting's right pole.
+ * One scale, one height, and y = 0. The source files are not cropped on disk.
  */
 export const ALLEY_FRAME = { w: 2172, h: 724 }
 export const ALLEY_PANEL_COUNT = 2
 
-export function alleyStripLayout(frame = ALLEY_FRAME, panelCount = ALLEY_PANEL_COUNT) {
+/** Shaft window that matched between the two ends of each file. */
+export const ALLEY_POLES = [
+  { left: 52, right: 2112 },
+  { left: 52, right: 2109 },
+]
+
+export function alleyStripLayout(frame = ALLEY_FRAME, poles = ALLEY_POLES) {
   const placements = []
-  for (let index = 0; index < panelCount; index += 1) {
+  let cursor = 0
+  poles.forEach((pole, index) => {
+    const next = poles[(index + 1) % poles.length]
+    const advance = pole.right - next.left
     placements.push({
-      sx: 0,
+      sx: pole.left,
       sy: 0,
-      sw: frame.w,
+      sw: frame.w - pole.left,
       sh: frame.h,
-      dx: index * frame.w,
+      dx: cursor,
+      advance,
+      poleLeft: pole.left,
+      poleRight: pole.right,
     })
-  }
+    cursor += advance
+  })
 
   return {
     placements,
     frameHeight: frame.h,
     frameWidth: frame.w,
-    loopWidth: frame.w * panelCount,
+    loopWidth: cursor,
   }
 }
 
@@ -33,18 +45,26 @@ export function alleyScreenRun(viewHeight, scrollPixels, layout = alleyStripLayo
   const height = Math.max(1, Math.round(viewHeight))
   const scale = height / layout.frameHeight
   const edges = [0]
+  let source = 0
   layout.placements.forEach((panel) => {
-    const previous = edges[edges.length - 1]
-    edges.push(previous + Math.round(panel.sw * scale))
+    source += panel.advance
+    edges.push(Math.round(source * scale))
   })
 
-  const loop = edges[edges.length - 1]
+  const loop = Math.max(1, edges[edges.length - 1])
   const scroll = Number.isFinite(scrollPixels) ? Math.round(scrollPixels) : 0
-  const shift = loop > 0 ? ((scroll % loop) + loop) % loop : 0
-  const rects = layout.placements.map((_, index) => {
+  const shift = ((scroll % loop) + loop) % loop
+  const rects = layout.placements.map((panel, index) => {
     const x = edges[index] - shift
     const end = edges[index + 1] - shift
-    return { x, y: 0, w: end - x, h: height, end }
+    return {
+      x,
+      y: 0,
+      w: end - x,
+      h: height,
+      end,
+      pole: Math.round((panel.dx + panel.poleLeft - layout.placements[0].sx) * scale) - shift,
+    }
   })
 
   return {
@@ -68,10 +88,17 @@ function sourceFrame(images) {
   return uniform ? { w: width, h: height } : null
 }
 
-/** Two native loops, copied 1:1, so a scroll window can cross the repeat inside one bitmap. */
-function repeatedStrip(images, frame) {
-  const width = frame.w * images.length * 2
-  const key = `${width}x${frame.h}:${images.map((image) => `${image.src}@${image.naturalWidth}x${image.naturalHeight}`).join('|')}`
+function polesFor(frame, imageCount) {
+  if (imageCount === ALLEY_POLES.length && frame.w === ALLEY_FRAME.w && frame.h === ALLEY_FRAME.h) {
+    return ALLEY_POLES
+  }
+  return Array.from({ length: imageCount }, () => ({ left: 0, right: frame.w }))
+}
+
+/** Two loops. Each later pole is drawn on top of the previous pole. */
+function repeatedStrip(images, frame, layout) {
+  const width = layout.loopWidth * 2
+  const key = `${width}x${frame.h}:${layout.placements.map((panel) => `${panel.sx}+${panel.advance}`).join(',')}:${images.map((image) => `${image.src}@${image.naturalWidth}x${image.naturalHeight}`).join('|')}`
   if (stripCache?.key === key) {
     return stripCache.canvas
   }
@@ -82,9 +109,19 @@ function repeatedStrip(images, frame) {
   const context = canvas.getContext('2d')
   context.imageSmoothingEnabled = false
   for (let loop = 0; loop < 2; loop += 1) {
-    images.forEach((image, index) => {
-      const x = (loop * images.length + index) * frame.w
-      context.drawImage(image, 0, 0, frame.w, frame.h, x, 0, frame.w, frame.h)
+    layout.placements.forEach((panel, index) => {
+      const dx = loop * layout.loopWidth + panel.dx
+      context.drawImage(
+        images[index],
+        panel.sx,
+        0,
+        panel.sw,
+        frame.h,
+        dx,
+        0,
+        panel.sw,
+        frame.h,
+      )
     })
   }
   stripCache = { key, canvas }
@@ -106,12 +143,10 @@ export function drawAlleyBackground(ctx, world, view, images) {
     return
   }
 
-  const layout = alleyStripLayout(frame, images.length)
+  const layout = alleyStripLayout(frame, polesFor(frame, images.length))
   const run = alleyScreenRun(bufferH, world.distance * view.ppm * dprX, layout)
-  const strip = repeatedStrip(images, frame)
+  const strip = repeatedStrip(images, frame, layout)
   const srcPerDest = layout.loopWidth / run.loop
-  // The strip is two native loops. One draw keeps the join and the repeat
-  // inside the bitmap, on a destination that covers the integer buffer.
   const windowEnd = run.shift + bufferW
 
   ctx.save()

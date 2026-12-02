@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { ALLEY_FRAME, ALLEY_PANEL_COUNT, alleyScreenRun, alleyStripLayout } from '../src/games/giftThief/background.js'
+import { ALLEY_FRAME, ALLEY_PANEL_COUNT, ALLEY_POLES, alleyScreenRun, alleyStripLayout } from '../src/games/giftThief/background.js'
 
 function pngSize(path) {
   const header = readFileSync(path).subarray(0, 24)
@@ -16,28 +16,36 @@ test('배경 파일은 잘리지 않은 동일 규격이다', () => {
   assert.deepEqual(second, ALLEY_FRAME)
   assert.equal(ALLEY_FRAME.w, 2172)
   assert.equal(ALLEY_FRAME.h, 724)
-  assert.equal(ALLEY_FRAME.w / ALLEY_FRAME.h, 3)
 })
 
-test('배경 조각은 원본 전체를 같은 높이와 같은 Y로 빈칸 없이 맞붙인다', () => {
+test('다음 그림의 왼쪽 전봇대가 이전 그림의 오른쪽 전봇대와 같은 좌표에 겹친다', () => {
   const layout = alleyStripLayout()
   assert.equal(layout.placements.length, ALLEY_PANEL_COUNT)
-  assert.equal(layout.loopWidth, ALLEY_FRAME.w * ALLEY_PANEL_COUNT)
+  assert.equal(layout.loopWidth, (2112 - 52) + (2109 - 52))
 
   layout.placements.forEach((panel, index) => {
-    assert.equal(panel.sx, 0)
+    const pole = ALLEY_POLES[index]
     assert.equal(panel.sy, 0)
-    assert.equal(panel.sw, ALLEY_FRAME.w)
     assert.equal(panel.sh, ALLEY_FRAME.h)
-    assert.equal(panel.dx, index * ALLEY_FRAME.w)
+    assert.equal(panel.sx, pole.left)
+    assert.equal(panel.poleLeft, pole.left)
+    assert.equal(panel.poleRight, pole.right)
+    assert.equal(panel.sw, ALLEY_FRAME.w - pole.left)
+    const next = layout.placements[index + 1]
+    const nextStart = next ? next.dx : layout.loopWidth
+    assert.equal(panel.dx + panel.advance, nextStart)
+    assert.equal(panel.dx + (panel.poleRight - panel.sx), nextStart)
   })
+  assert.equal(layout.placements[1].dx, ALLEY_POLES[0].right - ALLEY_POLES[1].left)
+})
 
+test('화면 높이가 바뀌어도 전봇대 이음은 빈칸 없이 같은 높이에 놓인다', () => {
+  const layout = alleyStripLayout()
   const heights = [320, 390, 420, 682, 700, 724, 800, 844, 1080, 1170, 1440]
   for (const height of heights) {
     const sample = alleyScreenRun(height, 0)
     assert.equal(sample.height, height)
     assert.equal(sample.scale, height / ALLEY_FRAME.h)
-    assert.equal(sample.tileWidth ?? sample.rects[0].w, Math.round(ALLEY_FRAME.w * sample.scale))
     assert.equal(sample.loop, sample.rects.reduce((sum, rect) => sum + rect.w, 0))
     const aspectError = Math.abs(sample.loop / sample.height - layout.loopWidth / ALLEY_FRAME.h)
     assert.ok(aspectError < 1 / height)
@@ -50,7 +58,6 @@ test('배경 조각은 원본 전체를 같은 높이와 같은 Y로 빈칸 없�
       run.rects.forEach((rect, index) => {
         assert.equal(rect.y, 0)
         assert.equal(rect.h, run.height)
-        assert.equal(rect.w, sample.rects[0].w)
         assert.equal(Number.isInteger(rect.x), true)
         assert.equal(Number.isInteger(rect.w), true)
         const nextX = run.rects[index + 1]?.x ?? run.next
@@ -60,21 +67,6 @@ test('배경 조각은 원본 전체를 같은 높이와 같은 Y로 빈칸 없�
       assert.equal(run.next, run.rects[0].x + run.loop)
       assert.equal(run.shift, ((Math.round(scroll) % run.loop) + run.loop) % run.loop)
     }
-  }
-})
-
-test('한 장으로 그릴 때의 경계가 패널 경계와 같은 픽셀이다', () => {
-  const layout = alleyStripLayout()
-  for (const height of [390, 682, 844, 1080]) {
-    const run = alleyScreenRun(height, 120.4)
-    const srcPerDest = layout.loopWidth / run.loop
-    layout.placements.forEach((panel, index) => {
-      const mapped = Math.round(panel.dx / srcPerDest) - run.shift
-      assert.equal(mapped, run.rects[index].x)
-    })
-    assert.equal(run.rects[0].w, run.rects[1].w)
-    assert.equal(run.rects[0].y, run.rects[1].y)
-    assert.equal(run.rects[0].h, run.rects[1].h)
   }
 })
 
