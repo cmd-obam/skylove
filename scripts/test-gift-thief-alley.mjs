@@ -857,7 +857,9 @@ test('동전 경로는 실제 점프 적분과 같은 궤적이고 장애물 밖
     for (let cursor = 1; cursor < trail.coins.length; cursor += 1) {
       gaps.push(trail.coins[cursor].x - trail.coins[cursor - 1].x)
     }
-    assert.ok(gaps.every((gap) => gap > ALLEY_CONFIG.coinSpacing * 0.9 && gap < ALLEY_CONFIG.coinSpacing * 2.05), type)
+    const spacing = ALLEY_CONFIG.coinSpacing
+    const opening = type === 'wire' ? Math.max(obstacle.w, 1.55) : spacing * 2.05
+    assert.ok(gaps.every((gap) => gap > spacing * 0.9 && gap < opening), `${type} ${gaps.map((gap) => gap.toFixed(2)).join(',')}`)
   }
 })
 
@@ -992,7 +994,7 @@ test('철조망 슬라이딩 경로의 낮은 동전을 연속으로 모은다',
   assert.ok(running.world.hits >= 1)
 })
 
-test('동전 30개에 피버가 10초 켜지고, 동안에는 게이지가 멈추며 끝나면 0이 된다', () => {
+test('동전 50개에 피버가 10초 켜지고, 동안에는 게이지가 멈추며 끝나면 0이 된다', () => {
   const coin = { id: 1, type: 'coin', x: 2.2, y: 0.4, w: 0.32, h: 0.32, collected: false }
   const started = stepWorld(quietWorld({ feverCharge: FEVER_COIN_GOAL - 1, coinItems: [{ ...coin }] }), empty, 0.016)
   assert.equal(started.coins, 1)
@@ -1203,10 +1205,10 @@ test('장애물과 동전은 월드 좌표에 고정되고 같은 달리기 속�
   assert.equal(fever.coinItems[0].x, 8)
 })
 
-test('100m마다 속도가 10%씩 늘고 피버는 그 속도에 1.6만 곱한다', () => {
+test('100m마다 속도가 20%씩 늘고 피버는 그 속도에 1.6만 곱한다', () => {
   const marks = [0, 99, 100, 199, 200, 300, 500]
   for (const distance of marks) {
-    const expected = 2.4 * Math.pow(1.1, Math.floor(distance / 100))
+    const expected = 2.4 * Math.pow(1.2, Math.floor(distance / 100))
     assert.ok(Math.abs(runSpeed(ALLEY_CONFIG, false, distance) - expected) < 1e-9, String(distance))
     assert.ok(Math.abs(runSpeed(ALLEY_CONFIG, true, distance) - expected * 1.6) < 1e-9, `fever ${distance}`)
   }

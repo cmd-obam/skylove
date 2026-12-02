@@ -113,23 +113,34 @@ function layoutStep(origin, rng) {
   }
 }
 
-function layoutStairs(origin, rng) {
+function nearMaxWidth(type, surface, rng, high) {
+  const cap = Math.min(MAX_W, high, surface / aspectOf(type) - 0.03)
+  if (cap < MIN_W - 1e-6) {
+    return null
+  }
+  const low = Math.max(MIN_W, cap - 0.1)
+  return low + rng() * (cap - low)
+}
+
+function layoutStairs(origin, rng, config) {
   const count = rng() < 0.35 ? 2 : 3
+  const fast = runSpeed(config, true, origin + 16)
+  const gap = (0.36 + Math.max(0, fast - 3.84) * 0.25) * (0.9 + rng() * 0.2)
   const platforms = []
   let from = 0
   for (let index = 0; index < count; index += 1) {
     const type = pickType(rng)
-    const rise = 0.1 + rng() * 0.24
+    const rise = 0.1 + rng() * 0.18
     const surface = index === 0
-      ? 0.52 + rng() * 0.1
-      : Math.min(1.35, from + rise)
-    const width = pickWidth(type, surface, rng, 1.65, index === count - 1 ? 2.2 : 2.05)
+      ? 0.52 + rng() * 0.06
+      : Math.min(1.32, from + rise)
+    const width = nearMaxWidth(type, surface, rng, index === count - 1 ? 2.15 : 1.9)
     if (width == null) {
       return null
     }
     const previous = platforms[index - 1]
     const x = previous
-      ? previous.x + previous.w + 0.36 + rng() * 0.22
+      ? previous.x + previous.w + gap
       : origin + 2.0 + rng() * 0.7
     const platform = makePlatform(type, x, surface, width, 'stairs')
     if (!platform || (previous && platform.surface > previous.surface + 1.15)) {
@@ -146,10 +157,11 @@ function layoutStairs(origin, rng) {
   }
 }
 
-function layoutVault(origin, rng) {
+function layoutVault(origin, rng, config) {
   const type = pickType(rng)
-  const surface = 0.54 + rng() * 0.16
-  const width = pickWidth(type, surface, rng, 1.55, 2.05)
+  const slow = runSpeed(config, false, origin)
+  const surface = 0.52 + rng() * 0.04
+  const width = nearMaxWidth(type, surface, rng, 1.68)
   if (width == null) {
     return null
   }
@@ -157,7 +169,8 @@ function layoutVault(origin, rng) {
   if (!platform) {
     return null
   }
-  const obstacle = makeClothing(platform.x + platform.w + 0.34 + rng() * 0.38)
+  const gap = (0.36 + Math.max(0, slow - 2.4) * 0.42) * (0.94 + rng() * 0.12)
+  const obstacle = makeClothing(platform.x + platform.w + gap)
   return {
     platforms: [platform],
     obstacles: [obstacle],
@@ -235,9 +248,10 @@ function flyHop(speed, from, takeoffDistance, target, platforms, obstacles, conf
 
 function seekHop(speed, from, target, platforms, obstacles, config) {
   const useDouble = target.surface - from.y > config.firstJumpHeight * 0.72
-  const startBody = from.platform ? from.platform.x + 0.1 : Math.max(0, target.x - 4.4)
-  const endBody = from.platform ? from.platform.x + from.platform.w - 0.12 : target.x - 0.2
-  for (let body = startBody; body <= endBody + 1e-6; body += 0.12) {
+  const startBody = from.platform ? from.platform.x + 0.04 : Math.max(0, target.x - 6.4)
+  const endBody = from.platform ? from.platform.x + from.platform.w - 0.04 : target.x + Math.min(0.5, target.w * 0.35)
+  const step = from.platform ? 0.05 : 0.1
+  for (let body = startBody; body <= endBody + 1e-6; body += step) {
     const landed = flyHop(
       speed,
       from,
@@ -325,7 +339,7 @@ function flyVault(speed, platform, obstacle, platforms, config, takeoffBody, use
 function seekVault(speed, platform, obstacle, platforms, config, requireSingleFail) {
   let best = null
   const edgeAt = platform.x + platform.w - 0.9
-  for (let body = platform.x + platform.w * 0.28; body <= platform.x + platform.w - 0.04; body += 0.1) {
+  for (let body = platform.x + 0.08; body <= platform.x + platform.w - 0.04; body += 0.05) {
     const doubled = flyVault(speed, platform, obstacle, platforms, config, body, true)
     if (!doubled.cleared || !doubled.doubled) {
       continue
@@ -441,8 +455,8 @@ export function buildRoute(kind, origin, rng, config = ALLEY_CONFIG) {
   }
   const speeds = speedsFor(config, origin)
   const lay = kind === 'vault' ? layoutVault : kind === 'stairs' ? layoutStairs : layoutStep
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const layout = lay(origin, rng)
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const layout = lay(origin, rng, config)
     if (!layout) {
       continue
     }

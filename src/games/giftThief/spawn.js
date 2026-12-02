@@ -146,6 +146,19 @@ function bandConfig(config, distance) {
   return Math.abs(speed - config.speed) < 1e-12 ? config : { ...config, speed }
 }
 
+/** A 20% speed step must not land in the middle of a jump. */
+function alignToSpeedBand(x, config) {
+  const runway = config.characterLead + 4
+  const approach = x - runway
+  if (!(x > 0) || approach < 0) {
+    return x
+  }
+  if (Math.floor(approach / 100) === Math.floor(x / 100)) {
+    return x
+  }
+  return (Math.floor(approach / 100) + 1) * 100 + runway
+}
+
 function buildChoice(id, lastType, rng, config, context) {
   const previous = context.lastParts
   const speedConfig = bandConfig(config, (context.tailX || 0) + 24)
@@ -156,7 +169,8 @@ function buildChoice(id, lastType, rng, config, context) {
     if (id === 'vault' && lastType === 'clothing' && (context.repeatCount || 0) >= 2) {
       return null
     }
-    return buildRoute(id, context.tailX || 0, context.platformRng || rng, config)
+    const origin = alignToSpeedBand((context.tailX || 0) + 2.4, config) - 2.4
+    return buildRoute(id, Math.max(context.tailX || 0, origin), context.platformRng || rng, config)
   }
   if (id === 'pair') {
     const [first, second] = pickPairParts(rng, lastType, context.repeatCount || 0)
@@ -362,7 +376,7 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       : config.firstObstacleAt + Math.min(choice.open || 0, 4) * 0.45
 
     const spawned = []
-    let cursor = world.tailX + gap
+    let cursor = alignToSpeedBand(world.tailX + gap, config)
     world.nextId += 1
     const group = world.nextId
     for (let index = 0; index < choice.parts.length; index += 1) {
@@ -427,7 +441,7 @@ function queueFlatCoins(world, gapStart, obstacleX, config) {
   const roll = rng()
   const x0 = gapStart + 0.55
   const x1 = obstacleX - 1.35
-  if (roll > 0.92 || x1 - x0 < config.coinSpacing * 4) {
+  if (roll > 0.98 || x1 - x0 < config.coinSpacing * 3) {
     return false
   }
   world.pendingGroundCoins = world.pendingGroundCoins || []
@@ -439,7 +453,7 @@ function queueRewardCoins(world, gapStart, obstacleX, config) {
   const rng = world.coinRng || world.rng || Math.random
   const x0 = gapStart + 0.7
   const x1 = obstacleX - 1.45
-  if (rng() > 0.35 || x1 - x0 < config.coinSpacing * 5) {
+  if (rng() > 0.15 || x1 - x0 < config.coinSpacing * 4) {
     return
   }
   world.pendingGroundCoins = world.pendingGroundCoins || []
@@ -612,16 +626,16 @@ function fillSparseCoins(world, config) {
   for (let index = 0; index < points.length - 1; index += 1) {
     const left = points[index].x + config.coin.w + 0.15
     const right = points[index + 1].x - 0.15
-    if (right - left < config.coinSpacing * 3) {
+    if (right - left < config.coinSpacing * 2) {
       continue
     }
     const open = longestOpenSpan({ x0: left, x1: right }, blockers)
-    if (!open || open.x1 - open.x0 < config.coinSpacing * 3) {
+    if (!open || open.x1 - open.x0 < config.coinSpacing * 2) {
       continue
     }
     let placed = 0
     let previous = open.x0 - config.coinSpacing
-    for (let x = open.x0; x + config.coin.w < open.x1 && placed < 14; x += config.coinSpacing) {
+    for (let x = open.x0; x + config.coin.w < open.x1 && placed < 36; x += config.coinSpacing) {
       if (x < previous + config.coinSpacing * 0.8 - 0.001) {
         continue
       }

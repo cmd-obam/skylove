@@ -3,7 +3,7 @@
  * Jump heights stay independent of run speed.
  * Coin trails follow these jump values; fever starts at FEVER_COIN_GOAL.
  */
-export const FEVER_COIN_GOAL = 30
+export const FEVER_COIN_GOAL = 50
 
 /** Caution Slip.png cropped to the barricade. openingPx is the clear gap under the bar. */
 export const CAUTION_SLIP = {
@@ -61,9 +61,9 @@ export const ALLEY_CONFIG = {
   feverDuration: 10,
   feverSpeedMultiplier: 1.6,
   invulnerableTime: 1.2,
-  coinSpacing: 0.7,
-  coinApproach: 4.0,
-  coinLanding: 2.6,
+  coinSpacing: 0.5,
+  coinApproach: 5.2,
+  coinLanding: 3.4,
   coinLift: 0.5,
   slideCoinY: 0.08,
   slideLead: 2.8,
@@ -164,13 +164,13 @@ export function runnerCoat() {
 }
 
 /**
- * World speed. Every 100m multiplies the base speed by 1.1.
+ * World speed. Every 100m multiplies the current band by 1.2.
  * Fever multiplies that band once. It is not applied inside the band again.
  */
 export function runSpeed(config = ALLEY_CONFIG, feverActive = false, distance = 0) {
   const steps = Number.isFinite(distance) && distance >= 100 ? Math.floor(distance / 100) : 0
   const fever = feverActive ? config.feverSpeedMultiplier : 1
-  return config.speed * Math.pow(1.1, steps) * fever
+  return config.speed * Math.pow(1.2, steps) * fever
 }
 
 /**
