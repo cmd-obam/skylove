@@ -9,19 +9,21 @@ function pngSize(path) {
   return { w: header.readUInt32BE(16), h: header.readUInt32BE(20) }
 }
 
-test('배경 파일은 잘리지 않은 동일 규격이다', () => {
-  const first = pngSize(new URL('../src/games/giftThief/11.png', import.meta.url))
-  const second = pngSize(new URL('../src/games/giftThief/22.png', import.meta.url))
-  assert.deepEqual(first, ALLEY_FRAME)
-  assert.deepEqual(second, ALLEY_FRAME)
+test('배경 파일은 잘리지 않은 동일 규격이고 55가 마지막이다', () => {
+  const files = ['33.png', '44.png', '55.png'].map((name) => pngSize(new URL(`../src/games/giftThief/${name}`, import.meta.url)))
+  for (const size of files) {
+    assert.deepEqual(size, ALLEY_FRAME)
+  }
   assert.equal(ALLEY_FRAME.w, 2172)
   assert.equal(ALLEY_FRAME.h, 724)
+  assert.equal(ALLEY_POLES.length, 3)
+  assert.equal(ALLEY_POLES[ALLEY_POLES.length - 1].right, ALLEY_FRAME.w)
 })
 
 test('다음 그림의 왼쪽 전봇대가 이전 그림의 오른쪽 전봇대와 같은 좌표에 겹친다', () => {
   const layout = alleyStripLayout()
   assert.equal(layout.placements.length, ALLEY_PANEL_COUNT)
-  assert.equal(layout.loopWidth, (2112 - 52) + (2109 - 52))
+  assert.equal(layout.loopWidth, (2101 - 42) + (2100 - 43) + (2172 - 60))
 
   layout.placements.forEach((panel, index) => {
     const pole = ALLEY_POLES[index]
@@ -36,7 +38,8 @@ test('다음 그림의 왼쪽 전봇대가 이전 그림의 오른쪽 전봇대�
     assert.equal(panel.dx + panel.advance, nextStart)
     assert.equal(panel.dx + (panel.poleRight - panel.sx), nextStart)
   })
-  assert.equal(layout.placements[1].dx, ALLEY_POLES[0].right - ALLEY_POLES[1].left)
+  assert.equal(layout.placements[1].dx, ALLEY_POLES[0].right - ALLEY_POLES[0].left)
+  assert.equal(layout.placements[2].dx, layout.placements[1].dx + (ALLEY_POLES[1].right - ALLEY_POLES[1].left))
 })
 
 test('화면 높이가 바뀌어도 전봇대 이음은 빈칸 없이 같은 높이에 놓인다', () => {

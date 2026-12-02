@@ -1,24 +1,26 @@
 /**
- * Winter alley panels, 11.png then 22.png. Both are 2172×724.
- * Each painting has a utility pole at both ends. The next painting is drawn
- * from its left pole so that pole sits on the previous painting's right pole.
- * One scale, one height, and y = 0. The source files are not cropped on disk.
+ * Winter street panels, 2172×724. 33.png then 44.png, and 55.png always last.
+ * 33 and 44 each have a lamp pole at both ends. The next painting starts at
+ * its left pole, on top of the previous painting's right pole, so one pole
+ * remains. 55's right side is the church, not a pole, so the loop returns
+ * to 33 on the last pixel of 55. One scale, one height, and y = 0.
+ * The source files are not cropped on disk.
  */
 export const ALLEY_FRAME = { w: 2172, h: 724 }
-export const ALLEY_PANEL_COUNT = 2
+export const ALLEY_PANEL_COUNT = 3
 
-/** Shaft window that matched between the two ends of each file. */
+/** Left edge of each lamp pole. 55's right value is the frame edge. */
 export const ALLEY_POLES = [
-  { left: 52, right: 2112 },
-  { left: 52, right: 2109 },
+  { left: 42, right: 2101 },
+  { left: 43, right: 2100 },
+  { left: 60, right: 2172 },
 ]
 
 export function alleyStripLayout(frame = ALLEY_FRAME, poles = ALLEY_POLES) {
   const placements = []
   let cursor = 0
-  poles.forEach((pole, index) => {
-    const next = poles[(index + 1) % poles.length]
-    const advance = pole.right - next.left
+  for (const pole of poles) {
+    const advance = pole.right - pole.left
     placements.push({
       sx: pole.left,
       sy: 0,
@@ -30,7 +32,7 @@ export function alleyStripLayout(frame = ALLEY_FRAME, poles = ALLEY_POLES) {
       poleRight: pole.right,
     })
     cursor += advance
-  })
+  }
 
   return {
     placements,
