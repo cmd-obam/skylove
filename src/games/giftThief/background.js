@@ -179,7 +179,7 @@ function sourceFrame(images) {
   const width = images[0]?.naturalWidth || 0
   const height = images[0]?.naturalHeight || 0
   const uniform = width > 0 && height > 0 && images.every((image) => (
-    image.naturalWidth === width && image.naturalHeight === height
+    image.complete && image.naturalWidth === width && image.naturalHeight === height
   ))
   return uniform ? { w: width, h: height } : null
 }
