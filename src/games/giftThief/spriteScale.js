@@ -10,3 +10,15 @@ export function spritePixelScale(sheetPx) {
 export function drawnBodyHeight(bodyPx, sheetPx) {
   return bodyPx * spritePixelScale(sheetPx)
 }
+
+// Enter frames 0–1 and the stand-up frame 5 are taller than the 0.60m bar.
+const SLIDE_FRAMES_ABOVE_BAR = new Set([0, 1, 5])
+const SLIDE_FRAME_UNDER_BAR = 3
+
+/** While the body overlaps the sign, keep a crawl frame whose pom-pom is under the bar. */
+export function slideFrameUnderOverhead(frameIndex, overlapping) {
+  if (overlapping && SLIDE_FRAMES_ABOVE_BAR.has(frameIndex)) {
+    return SLIDE_FRAME_UNDER_BAR
+  }
+  return frameIndex
+}

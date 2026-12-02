@@ -1,4 +1,4 @@
-import { feetMeetSolid, jumpSpeed } from './config.js'
+import { cautionParts, feetMeetSolid, jumpSpeed } from './config.js'
 
 function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
@@ -238,9 +238,14 @@ function slideTrail(obstacle, config) {
   const end = riseStart + config.slideRise
   const coins = []
 
+  const parts = cautionParts(obstacle)
   for (let x = start; x <= end + 0.001; x += config.coinSpacing) {
     const t = x <= riseStart ? 0 : Math.min(1, (x - riseStart) / config.slideRise)
     const y = config.slideCoinY + (config.runCoinY - config.slideCoinY) * t
+    const coin = { x, y, w: config.coin.w, h: config.coin.h }
+    if (overlaps(coin, parts.left) || overlaps(coin, parts.right) || overlaps(coin, parts.bar)) {
+      continue
+    }
     coins.push({ x, y, pattern: obstacle.type })
   }
 

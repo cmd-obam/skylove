@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { coinTrail, pairCoinTrail, sampleJump, wantsDoubleJump } from '../src/games/giftThief/coins.js'
 import { DOUBLE_JUMP_FRAME, DOUBLE_JUMP_ORDER, doubleJumpFrame } from '../src/games/giftThief/doubleJumpAnim.js'
-import { ALLEY_CONFIG, CAUTION_SLIP, FEVER_COIN_GOAL, RUNNER_COLORS, cautionSlipBox, jumpSpeed, pixelsPerMeter, runSpeed, runnerCoat } from '../src/games/giftThief/config.js'
-import { SPRITE_BODY_M, drawnBodyHeight } from '../src/games/giftThief/spriteScale.js'
+import { ALLEY_CONFIG, CAUTION_SLIP, FEVER_COIN_GOAL, RUNNER_COLORS, cautionParts, cautionSlipBox, jumpSpeed, pixelsPerMeter, runSpeed, runnerCoat } from '../src/games/giftThief/config.js'
+import { SPRITE_BODY_M, drawnBodyHeight, slideFrameUnderOverhead } from '../src/games/giftThief/spriteScale.js'
 import { applyKey, applyPointer } from '../src/games/giftThief/input.js'
 import {
+  bodyHitsObstacle,
   boxesOverlap,
   characterBox,
   createWorld,
@@ -533,6 +534,20 @@ test('철조망은 달리면 닿고 슬라이딩하면 머리 아래로 통과�
   assert.equal(boxesOverlap(body, obstacleHitbox(wire)), false)
   const standing = characterBox({ ...quietWorld(), pose: 'run', onGround: true, y: 0 })
   assert.equal(boxesOverlap(standing, obstacleHitbox(wire)), true)
+
+  const parts = cautionParts(wire)
+  const onLeg = { x: parts.left.x, y: 0, w: 0.18, h: 0.5 }
+  assert.equal(boxesOverlap(onLeg, parts.bar), false)
+  assert.equal(bodyHitsObstacle(onLeg, wire), true)
+  const inGap = {
+    x: parts.left.x + parts.left.w + 0.08,
+    y: 0,
+    w: ALLEY_CONFIG.slideBox.w,
+    h: ALLEY_CONFIG.slideBox.h,
+  }
+  assert.equal(bodyHitsObstacle(inGap, wire), false)
+  assert.equal(boxesOverlap(inGap, parts.left), false)
+  assert.equal(boxesOverlap(inGap, parts.right), false)
 })
 
 test('동전은 높이에 따라 수집되고 개수만 누적된다', () => {
@@ -909,15 +924,60 @@ test('의류 수거함은 2단 점프로 넘어가고 1단 점프로는 부딪�
   }
 })
 
+test('표지판 아래에서는 키 큰 슬라이딩 프레임을 쓰지 않는다', () => {
+  assert.equal(slideFrameUnderOverhead(0, true), 3)
+  assert.equal(slideFrameUnderOverhead(1, true), 3)
+  assert.equal(slideFrameUnderOverhead(5, true), 3)
+  assert.equal(slideFrameUnderOverhead(2, true), 2)
+  assert.equal(slideFrameUnderOverhead(4, true), 4)
+  assert.equal(slideFrameUnderOverhead(0, false), 0)
+  assert.equal(slideFrameUnderOverhead(5, false), 5)
+})
+
+test('여러 시드의 표지판 구간은 같은 미터 규칙으로 통과하고 다리에 동전이 없다', () => {
+  for (const seed of [1, 2, 3, 7, 11, 19, 23]) {
+    const world = createWorld({ rng: seeded(seed) })
+    spawnAhead(world, 70)
+    const wires = world.obstacles.filter((obstacle) => obstacle.type === 'wire')
+    assert.ok(wires.length > 0, `seed ${seed}`)
+    assert.equal(trackClears(world.obstacles), true, `seed ${seed}`)
+    for (const wire of wires) {
+      const parts = cautionParts(wire)
+      for (const coin of world.coinItems) {
+        assert.equal(boxesOverlap(coin, parts.left), false, `seed ${seed} left`)
+        assert.equal(boxesOverlap(coin, parts.right), false, `seed ${seed} right`)
+      }
+      const gap = {
+        x: parts.left.x + parts.left.w + 0.05,
+        y: 0.08,
+        w: ALLEY_CONFIG.coin.w,
+        h: ALLEY_CONFIG.coin.h,
+      }
+      assert.equal(boxesOverlap(gap, parts.left), false)
+      assert.equal(boxesOverlap(gap, parts.bar), false)
+      const slide = { ...gap, y: 0, h: ALLEY_CONFIG.slideBox.h, w: ALLEY_CONFIG.slideBox.w }
+      assert.equal(bodyHitsObstacle(slide, wire), false)
+      assert.equal(boxesOverlap(slide, { ...gap, y: 0.08 }), true)
+    }
+  }
+})
+
 test('철조망 슬라이딩 경로의 낮은 동전을 연속으로 모은다', () => {
   const slid = playTrail('wire', { slideMode: true })
   const ratio = slid.world.coins / slid.trail.coins.length
   assert.equal(slid.world.hits, 0)
   assert.equal(slid.world.pose, 'run')
   assert.ok(ratio >= 0.85, `${slid.world.coins}/${slid.trail.coins.length}`)
-  const under = slid.trail.coins.filter((coin) => coin.x >= 40 && coin.x <= 40 + ALLEY_CONFIG.obstacles.wire.w)
-  assert.ok(under.length >= 2)
+  const wire = createObstacle('wire', 40, 1)
+  const parts = cautionParts(wire)
+  const under = slid.trail.coins.filter((coin) => coin.x >= parts.left.x + parts.left.w && coin.x + ALLEY_CONFIG.coin.w <= parts.right.x)
+  assert.ok(under.length >= 1)
   assert.ok(under.every((coin) => coin.y < 0.2))
+  for (const coin of slid.trail.coins) {
+    const box = { ...coin, w: ALLEY_CONFIG.coin.w, h: ALLEY_CONFIG.coin.h }
+    assert.equal(boxesOverlap(box, parts.left), false)
+    assert.equal(boxesOverlap(box, parts.right), false)
+  }
 
   const running = playTrail('wire', { slideMode: false })
   assert.ok(running.world.hits >= 1)

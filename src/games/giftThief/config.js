@@ -9,7 +9,25 @@ export const FEVER_COIN_GOAL = 30
 export const CAUTION_SLIP = {
   crop: { x: 14, y: 72, w: 1508, h: 847 },
   openingPx: 507,
-  post: 0.2,
+  // Opaque A-frame legs, as fractions of the crop width.
+  legs: { left: [0.0371, 0.1711], right: [0.8296, 0.9615] },
+}
+
+/** Bar plus the two legs. The bar underside stays on obstacle.y. */
+export function cautionParts(obstacle) {
+  const barY = obstacle.y
+  const leg = (span) => ({
+    x: obstacle.x + obstacle.w * span[0],
+    y: 0,
+    w: obstacle.w * (span[1] - span[0]),
+    h: barY,
+  })
+
+  return {
+    left: leg(CAUTION_SLIP.legs.left),
+    right: leg(CAUTION_SLIP.legs.right),
+    bar: { x: obstacle.x, y: barY, w: obstacle.w, h: obstacle.h },
+  }
 }
 
 /** World size that keeps the bar underside on barY and the feet on the ground. */

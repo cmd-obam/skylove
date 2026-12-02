@@ -2,7 +2,7 @@ import { ALLEY_CONFIG, CAUTION_SLIP, RUNNER_COLORS, pixelsPerMeter, runnerCoat }
 import { characterBox } from './physics.js'
 import { doubleJumpFrame } from './doubleJumpAnim.js'
 import { FOOTREST_LAYOUT, platformSpriteBox } from './platforms.js'
-import { spritePixelScale } from './spriteScale.js'
+import { slideFrameUnderOverhead, spritePixelScale } from './spriteScale.js'
 import coinImageUrl from './coin.png'
 import alley1Url from './1.png'
 import alley2Url from './2.png'
@@ -297,6 +297,20 @@ function drawCoin(ctx, coin, distance, view, time) {
   ctx.restore()
 }
 
+function overlapsOverhead(world) {
+  const box = characterBox(world, ALLEY_CONFIG)
+  return (world.obstacles || []).some((obstacle) => (
+    obstacle.kind === 'overhead'
+    && box.x < obstacle.x + obstacle.w
+    && box.x + box.w > obstacle.x
+  ))
+}
+
+function slidePicture(world, frameIndex) {
+  const safeIndex = slideFrameUnderOverhead(frameIndex, overlapsOverhead(world))
+  return { image: slideSprite, crop: SLIDE_FRAMES[safeIndex], sheetPx: SHEET_PX.slide }
+}
+
 function slideSantaFrame(world) {
   if (!spriteReady(slideSprite)) {
     return null
@@ -316,7 +330,7 @@ function slideSantaFrame(world) {
       const holdElapsed = elapsed - enterEnd
       frameIndex = SLIDE_HOLD[Math.floor(holdElapsed / SLIDE_FRAME_TIME) % SLIDE_HOLD.length]
     }
-    return { image: slideSprite, crop: SLIDE_FRAMES[frameIndex], sheetPx: SHEET_PX.slide }
+    return slidePicture(world, frameIndex)
   }
   if (slideWasActive) {
     if (slideExitStarted == null || world.elapsed < slideExitStarted) {
@@ -324,7 +338,7 @@ function slideSantaFrame(world) {
     }
     const exitElapsed = world.elapsed - slideExitStarted
     if (exitElapsed < SLIDE_FRAME_TIME) {
-      return { image: slideSprite, crop: SLIDE_FRAMES[SLIDE_EXIT_FRAME], sheetPx: SHEET_PX.slide }
+      return slidePicture(world, SLIDE_EXIT_FRAME)
     }
     slideWasActive = false
     slideAnimStarted = null
@@ -606,6 +620,11 @@ export function drawAlley(ctx, world, view) {
   }
 
   drawRunner(ctx, world, view)
+  for (const obstacle of world.obstacles) {
+    if (obstacle.kind === 'overhead') {
+      drawObstacle(ctx, obstacle, world.distance, view)
+    }
+  }
   drawFeverVisuals(ctx, world, view)
   ctx.restore()
 }

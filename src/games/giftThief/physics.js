@@ -1,4 +1,4 @@
-import { ALLEY_CONFIG, FEVER_COIN_GOAL, feetMeetSolid, jumpSpeed, runSpeed } from './config.js'
+import { ALLEY_CONFIG, FEVER_COIN_GOAL, cautionParts, feetMeetSolid, jumpSpeed, runSpeed } from './config.js'
 import { placePlatforms, platformSurface } from './platforms.js'
 import { settlePlatformCoins, spawnAhead } from './spawn.js'
 
@@ -124,6 +124,19 @@ export function bodyHitsObstacle(body, obstacle, config = ALLEY_CONFIG) {
   const solid = solidColumns(obstacle, config)
   if (obstacle?.kind === 'ground' && solid?.length) {
     return feetMeetSolid({ ...obstacle, solid }, body.x, body.x + body.w, body.y)
+  }
+
+  if (obstacle.kind === 'overhead') {
+    const parts = cautionParts(obstacle)
+    if (boxesOverlap(body, parts.bar)) {
+      return true
+    }
+    // A body as short as the slide box clears the legs and the bar.
+    // Anything taller hits a leg on the way into the opening.
+    if (body.h <= config.slideBox.h + 1e-4) {
+      return false
+    }
+    return boxesOverlap(body, parts.left) || boxesOverlap(body, parts.right)
   }
 
   const direct = obstacle.kind === 'pit' || isProjectileKind(obstacle.kind)

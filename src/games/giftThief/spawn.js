@@ -1,6 +1,6 @@
 import { PAIR_GAP, gapBetween, minimumClearGap } from './clearance.js'
 import { coinTrail, pairCoinTrail } from './coins.js'
-import { ALLEY_CONFIG, CAUTION_SLIP, runSpeed } from './config.js'
+import { ALLEY_CONFIG, cautionParts, runSpeed } from './config.js'
 import { boxesOverlap } from './physics.js'
 import { platformSpriteBox, platformSurface } from './platforms.js'
 
@@ -9,16 +9,8 @@ const COIN_SEPARATION = 0.02
 /** Drawn obstacle pieces a coin must stay clear of. */
 export function obstacleSolids(obstacle) {
   if (obstacle.kind === 'overhead') {
-    const { crop, openingPx, post } = CAUTION_SLIP
-    const visualH = obstacle.w * (crop.h / crop.w)
-    const barY = visualH * (openingPx / crop.h)
-    const postW = obstacle.w * post
-    const band = Math.max(0.2, visualH - barY)
-    return [
-      { x: obstacle.x, y: barY, w: obstacle.w, h: band },
-      { x: obstacle.x, y: 0, w: postW, h: visualH },
-      { x: obstacle.x + obstacle.w - postW, y: 0, w: postW, h: visualH },
-    ]
+    const parts = cautionParts(obstacle)
+    return [parts.left, parts.right, parts.bar]
   }
 
   const overhang = obstacle.type === 'trash' ? obstacle.w * 0.06 : 0
