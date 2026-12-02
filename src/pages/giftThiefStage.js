@@ -10,6 +10,10 @@ export function resolveGiftThiefScreen({
   portrait = false,
   seenLandscape = false,
 } = {}) {
+  if (phase === 'guide') {
+    return 'guide'
+  }
+
   if (phase !== 'session') {
     return 'ready'
   }

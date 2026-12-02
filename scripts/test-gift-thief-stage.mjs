@@ -7,6 +7,14 @@ import {
   shouldLockLandscape,
 } from '../src/pages/giftThiefStage.js'
 
+test('가이드는 시작 전 안내이고 게임 세션이 아니다', () => {
+  assert.equal(resolveGiftThiefScreen({ phase: 'guide' }), 'guide')
+  assert.equal(
+    resolveGiftThiefScreen({ phase: 'guide', handheld: true, portrait: true }),
+    'guide',
+  )
+})
+
 test('시작 전 화면은 홈페이지 레이아웃용 대기 화면이다', () => {
   assert.equal(resolveGiftThiefScreen(), 'ready')
   assert.equal(

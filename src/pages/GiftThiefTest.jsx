@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AlleyRun from '@/games/giftThief/AlleyRun'
+import GiftThiefGuide from '@/games/giftThief/GiftThiefGuide'
 import GiftThiefRanking from '@/games/giftThief/GiftThiefRanking'
 import mainScreenUrl from '@/games/giftThief/Main Screen.png'
 import {
@@ -325,6 +326,7 @@ function GiftThiefTest() {
     'gt-stage',
     handheld ? 'gt-stage--handheld' : 'gt-stage--desktop',
     phase === 'session' ? 'gt-stage--session' : '',
+    phase === 'guide' ? 'gt-stage--guide' : '',
     fullscreenMode === 'fallback' ? 'gt-stage--fallback' : '',
   ]
     .filter(Boolean)
@@ -360,13 +362,13 @@ function GiftThiefTest() {
             <div className="gt-ready">
               <div className="gt-ready__frame">
                 <img className="gt-ready__art" src={mainScreenUrl} alt="선물도둑 잡기" />
-                <button type="button" className="gt-start" onClick={handleStart}>
+                <button type="button" className="gt-start" onClick={() => setPhase('guide')}>
                   게임 시작
                 </button>
               </div>
               <p className="gt-ready__hint">
                 {handheld
-                  ? '시작을 누르면 전체 화면으로 전환됩니다.'
+                  ? '시작을 누르면 게임 방법을 먼저 안내합니다. 게임 시작하기에서 전체 화면으로 들어갑니다.'
                   : '위 방향키 또는 Space로 점프, 아래 방향키로 슬라이딩, Esc로 일시정지합니다.'}
               </p>
               <button type="button" className="gt-ranking-open" onClick={() => setRankingOpen(true)}>
@@ -379,6 +381,10 @@ function GiftThiefTest() {
             <div className="gt-ranking-layer">
               <GiftThiefRanking onClose={() => setRankingOpen(false)} />
             </div>
+          ) : null}
+
+          {phase === 'guide' ? (
+            <GiftThiefGuide onStart={handleStart} onBack={() => setPhase('ready')} />
           ) : null}
 
           {phase === 'session' ? (

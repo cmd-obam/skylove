@@ -1,0 +1,241 @@
+.gt-guide {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: clamp(1rem, 2.4vw, 1.5rem);
+  color: #17324d;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 214, 120, 0.28), transparent 32%),
+    linear-gradient(#f8fbff 0%, #fff 28%);
+}
+
+.gt-guide__header,
+.gt-guide__section {
+  margin: 0;
+}
+
+.gt-guide__title {
+  margin: 0;
+  color: #17324d;
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.gt-guide__lead,
+.gt-guide__section p,
+.gt-guide__card p {
+  margin: 0.55rem 0 0;
+  color: #3d5670;
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.gt-guide__section {
+  margin-top: 1.15rem;
+  padding: 1rem;
+  border: 1px solid #d5e3f0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.gt-guide__section h3,
+.gt-guide__card h4 {
+  margin: 0;
+  color: #17324d;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.gt-guide__section h3 {
+  font-size: 1.12rem;
+}
+
+.gt-guide__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.gt-guide__card {
+  min-width: 0;
+  padding: 0.85rem;
+  border-radius: 14px;
+  background: #f4f8fc;
+}
+
+.gt-guide__card h4 {
+  font-size: 1rem;
+}
+
+.gt-guide__visual,
+.gt-guide__stand,
+.gt-guide__compare,
+.gt-guide__presses {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.gt-guide__visual {
+  flex-wrap: wrap;
+  min-height: 7.5rem;
+  margin-top: 0.7rem;
+}
+
+.gt-guide__presses,
+.gt-guide__compare {
+  flex-wrap: wrap;
+}
+
+.gt-guide__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.6rem;
+  min-height: 2.7rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.85rem;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.gt-guide__chip--jump {
+  background: rgba(255, 214, 120, 0.95);
+  color: #17324d;
+}
+
+.gt-guide__chip--slide {
+  background: rgba(232, 244, 255, 0.92);
+  color: #17324d;
+  box-shadow: inset 0 0 0 1px rgba(23, 50, 77, 0.08);
+}
+
+.gt-guide__crop {
+  display: block;
+  position: relative;
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.gt-guide__crop img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.gt-guide__heart-line,
+.gt-guide__obstacles,
+.gt-guide__platforms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 0.85rem;
+}
+
+.gt-guide__hearts {
+  display: inline-flex;
+  gap: 0.12rem;
+  color: #ff8d8d;
+  font-size: 1.7rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.gt-guide__hearts .is-empty {
+  opacity: 0.28;
+}
+
+.gt-guide__heart-arrow {
+  color: #8aa0b5;
+  font-weight: 800;
+}
+
+.gt-guide__obstacles {
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gt-guide__obstacles li,
+.gt-guide__platforms figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.gt-guide__obstacles span,
+.gt-guide__platforms figcaption {
+  color: #17324d;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.gt-guide__stand {
+  flex-direction: column;
+  align-items: center;
+}
+
+.gt-guide__stand .gt-guide__crop + .gt-guide__crop {
+  margin-top: -0.35rem;
+}
+
+.gt-guide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1.15rem;
+}
+
+.gt-guide__start,
+.gt-guide__back {
+  box-sizing: border-box;
+  min-height: 2.9rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.gt-guide__start {
+  flex: 1 1 14rem;
+  border: 1px solid #ffe7a3;
+  background: linear-gradient(#f0b15a 0%, #d4842d 42%, #a85a1c 100%);
+  color: #fff8e8;
+  text-shadow: 0 1px 0 #7a3d12;
+}
+
+.gt-guide__back {
+  flex: 1 1 8rem;
+  border: 1px solid #d5e3f0;
+  background: #fff;
+  color: #17324d;
+}
+
+.gt-guide__start:focus-visible,
+.gt-guide__back:focus-visible {
+  outline: 2px solid #17324d;
+  outline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+  .gt-guide__cards {
+    grid-template-columns: 1fr;
+  }
+}

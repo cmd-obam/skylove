@@ -81,6 +81,10 @@
   aspect-ratio: auto;
 }
 
+.gt-stage--guide {
+  overflow: visible;
+}
+
 .gt-stage--session,
 .gt-stage--session.gt-stage--desktop,
 .gt-stage--session.gt-stage--handheld {
