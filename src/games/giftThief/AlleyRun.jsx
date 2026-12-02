@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ALLEY_CONFIG, FEVER_COIN_GOAL } from './config.js'
 import { applyKey, applyPointer, createInput, isJumpKey, isSlideKey } from './input.js'
-import { createWorld, stepWorld } from './physics.js'
+import { stepWorld } from './physics.js'
+import { startAlleySession } from './session.js'
 import { createView, drawAlley } from './render.js'
 import feverImage from './fever.png'
 import './AlleyRun.css'
@@ -10,6 +11,24 @@ const FEVER_BANNER_MS = 1350
 const feverBannerImage = new Image()
 feverBannerImage.decoding = 'async'
 feverBannerImage.src = feverImage
+
+function idleHud(suspended) {
+  return {
+    distance: 0,
+    coins: 0,
+    pose: 'run',
+    hit: false,
+    paused: false,
+    suspended,
+    hearts: ALLEY_CONFIG.hearts,
+    invulnerable: false,
+    feverActive: false,
+    feverCharge: 0,
+    feverLeft: 0,
+    immune: false,
+    gameOver: false,
+  }
+}
 
 function HoldButton({ label, className, onDown, onUp }) {
   return (
@@ -45,27 +64,15 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
   const pausedRef = useRef(false)
   const suspendedRef = useRef(suspended)
   const showTouchRef = useRef(showTouchControls)
-  const [hud, setHud] = useState({
-    distance: 0,
-    coins: 0,
-    pose: 'run',
-    hit: false,
-    paused: false,
-    suspended: false,
-    hearts: ALLEY_CONFIG.hearts,
-    invulnerable: false,
-    feverActive: false,
-    feverCharge: 0,
-    feverLeft: 0,
-    immune: false,
-    gameOver: false,
-  })
+  const [hud, setHud] = useState(() => idleHud(false))
   const feverSeen = useRef(false)
   const bannerSeq = useRef(0)
   const [feverBanner, setFeverBanner] = useState(null)
 
   if (worldRef.current == null) {
-    worldRef.current = createWorld()
+    const session = startAlleySession()
+    worldRef.current = session.world
+    inputRef.current = session.input
   }
 
   useEffect(() => {
@@ -208,6 +215,17 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     }
   }, [])
 
+  const restart = () => {
+    const session = startAlleySession()
+    worldRef.current = session.world
+    inputRef.current = session.input
+    pausedRef.current = false
+    feverSeen.current = false
+    bannerSeq.current += 1
+    setFeverBanner(null)
+    setHud(idleHud(suspendedRef.current))
+  }
+
   const togglePause = () => {
     if (suspendedRef.current) {
       return
@@ -318,8 +336,11 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       {hud.gameOver ? (
         <div className="alley-run__menu" role="dialog" aria-label="게임 오버">
           <p className="alley-run__menu-title">게임 오버</p>
+          <button type="button" className="alley-run__menu-restart" onClick={restart}>
+            재시작
+          </button>
           <button type="button" className="alley-run__menu-exit" onClick={onExit}>
-            홈
+            홈으로 이동
           </button>
         </div>
       ) : null}

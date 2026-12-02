@@ -309,9 +309,10 @@
   font-weight: 800;
 }
 
+.alley-run__menu-restart,
 .alley-run__menu-resume,
 .alley-run__menu-exit {
-  min-width: 9rem;
+  min-width: min(16rem, 78vw);
   min-height: 2.75rem;
   border: 1px solid rgba(255, 255, 255, 0.75);
   background: transparent;
@@ -319,4 +320,12 @@
   font: inherit;
   font-weight: 800;
   cursor: pointer;
+}
+
+.alley-run__menu-restart {
+  min-height: 3.25rem;
+  border: 0;
+  background: #f0c14a;
+  color: #1b3148;
+  font-size: 1.2rem;
 }

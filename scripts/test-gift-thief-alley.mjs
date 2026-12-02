@@ -17,7 +17,9 @@ import {
 } from '../src/games/giftThief/physics.js'
 import { PAIR_GAP, isTightPair, minimumClearGap, passageSurvives, trackClears } from '../src/games/giftThief/clearance.js'
 import { FOOTREST_LAYOUT, placePlatforms, platformImageTop, platformSpriteBox } from '../src/games/giftThief/platforms.js'
-import { coinTouchesObstacle, createObstacle, isSpawnAllowed, requiredGap, spawnAhead } from '../src/games/giftThief/spawn.js'
+import { runShow } from '../src/games/giftThief/presentation.js'
+import { startAlleySession } from '../src/games/giftThief/session.js'
+import { coinTouchesObstacle, createCoin, createObstacle, isSpawnAllowed, requiredGap, spawnAhead } from '../src/games/giftThief/spawn.js'
 
 const empty = { jumpPressed: false, slideHeld: false, paused: false }
 const jump = { ...empty, jumpPressed: true }
@@ -47,9 +49,9 @@ function run(world, input, dt, steps) {
 test('자동 달리기는 초당 2.4m이고 일시정지 중에는 멈추며 점프 높이는 속도와 분리된다', () => {
   assert.equal(ALLEY_CONFIG.speed, 2.4)
   assert.equal(ALLEY_CONFIG.gravity, 22)
-  assert.equal(ALLEY_CONFIG.firstJumpHeight, 0.75)
+  assert.equal(ALLEY_CONFIG.firstJumpHeight, 0.825)
   assert.equal(ALLEY_CONFIG.secondJumpHeight, 1.05)
-  assert.ok(Math.abs(ALLEY_CONFIG.firstJumpHeight + ALLEY_CONFIG.secondJumpHeight - 1.8) < 1e-9)
+  assert.ok(Math.abs(ALLEY_CONFIG.firstJumpHeight + ALLEY_CONFIG.secondJumpHeight - 1.875) < 1e-9)
 
   const started = quietWorld()
   const moved = run(started, empty, 0.05, 20)
@@ -82,7 +84,7 @@ test('PC와 모바일은 같은 경과 시간에 같은 거리를 이동한다',
   assert.ok(Math.abs(desktop.distance - 7.2) < 0.001)
 })
 
-test('1단 점프는 0.75이고 최고점의 2단 점프는 지면에서 1.8까지 올라간다', () => {
+test('1단 점프는 0.825이고 최고점의 2단 점프는 지면에서 1.875까지 올라간다', () => {
   const dt = 1 / 60
 
   function crest(inputAt) {
@@ -117,11 +119,11 @@ test('1단 점프는 0.75이고 최고점의 2단 점프는 지면에서 1.8까�
     single = stepWorld(single, empty, dt)
     if (single.y > singleBest) singleBest = single.y
   }
-  assert.ok(Math.abs(singleBest - 0.75) < 0.02, singleBest)
+  assert.ok(Math.abs(singleBest - 0.825) < 0.02, singleBest)
 
   const atApex = crest((world, next) => next.y < world.y)
-  assert.ok(Math.abs(atApex.jumpedAt - 0.75) < 0.02, atApex.jumpedAt)
-  assert.ok(Math.abs(atApex.best - 1.8) < 0.03, atApex.best)
+  assert.ok(Math.abs(atApex.jumpedAt - 0.825) < 0.02, atApex.jumpedAt)
+  assert.ok(Math.abs(atApex.best - 1.875) < 0.03, atApex.best)
 
   const rising = crest((world) => world.y > 0.2 && world.vy > 0)
   assert.ok(Math.abs(rising.best - (rising.jumpedAt + 1.05)) < 0.03, `${rising.best} from ${rising.jumpedAt}`)
@@ -911,6 +913,16 @@ test('붙은 작은 수거함 둘은 2단 점프로 통과하고 1단 점프만�
 })
 
 test('의류 수거함은 2단 점프로 넘어가고 1단 점프로는 부딪힌다', () => {
+  const clothing = ALLEY_CONFIG.obstacles.clothing
+  assert.equal(clothing.w, 1.24 * 0.8)
+  assert.equal(clothing.h, 1.42 * 0.8)
+  assert.equal(clothing.y, 0)
+  assert.ok(Math.abs(clothing.w / clothing.h - 1.24 / 1.42) < 1e-12)
+  assert.equal(ALLEY_CONFIG.obstacles.trash.w, 0.554)
+  assert.equal(ALLEY_CONFIG.obstacles.recycling.w, 0.52)
+  const placed = createObstacle('clothing', 40, 1)
+  assert.equal(placed.w, clothing.w)
+  assert.equal(placed.h, clothing.h)
   const doubled = playTrail('clothing', { doubleJump: true })
   const single = playTrail('clothing', { doubleJump: false })
   assert.equal(doubled.doubled, true)
@@ -1294,4 +1306,140 @@ test('장애물 충돌은 하트 1개만 깎고 무적 뒤에는 다시 깎이�
   assert.equal(pitDuringIframe.gameOver, true)
   assert.equal(pitDuringIframe.gameOverReason, 'pit')
   assert.equal(pitDuringIframe.hearts, 2)
+})
+
+test('재시작은 점프, 슬라이딩, 피버, 게임 오버 상태를 새 런으로 비운다', () => {
+  const cases = [
+    {
+      name: 'hearts',
+      world: {
+        distance: 48,
+        coins: 11,
+        hearts: 0,
+        gameOver: true,
+        gameOverReason: 'hearts',
+        y: 0,
+        vy: 0,
+        pose: 'run',
+        obstacles: [createObstacle('trash', 50, 90)],
+        coinItems: [createCoin(51, 0.5, 91)],
+        platforms: [{ id: 4, x: 20, y: 0.4, w: 1.8, h: 0.2 }],
+      },
+    },
+    {
+      name: 'fever',
+      world: {
+        distance: 60,
+        coins: 30,
+        hearts: 1,
+        gameOver: true,
+        gameOverReason: 'hearts',
+        feverActive: true,
+        feverCharge: 30,
+        feverTimeLeft: 6.5,
+        projectileImmune: true,
+        invulnerableTime: 0.4,
+        hitFlash: 0.2,
+        obstacles: [createObstacle('wire', 70, 92)],
+      },
+    },
+    {
+      name: 'jump',
+      world: {
+        distance: 22,
+        y: 0.6,
+        vy: 2.4,
+        onGround: false,
+        doubleJumpUsed: true,
+        pose: 'double',
+        hearts: 0,
+        gameOver: true,
+        gameOverReason: 'hearts',
+      },
+    },
+    {
+      name: 'slide',
+      world: {
+        distance: 18,
+        pose: 'slide',
+        hearts: 0,
+        gameOver: true,
+        gameOverReason: 'hearts',
+        invulnerableTime: 1.2,
+      },
+    },
+  ]
+
+  const fingerprints = []
+  for (const item of cases) {
+    const stale = createWorld({
+      rng: seeded(item.name.length + 3),
+      tailX: 80,
+      nextId: 90,
+      lastType: 'clothing',
+      ...item.world,
+    })
+    stale.spawnRun = 2
+    stale.lastParts = ['clothing']
+    runShow.doubleJumpStarted = 4
+    runShow.slideAnimStarted = 5
+    runShow.slideExitStarted = 6
+    runShow.slideWasActive = true
+    runShow.feverMotes.push({ x: 3 })
+    runShow.feverSparks.push({ x: 4, age: 0.1 })
+    runShow.feverCoinSeen.set(91, { x: 51, y: 0.5 })
+    runShow.feverClock = 9
+
+    const session = startAlleySession()
+    const world = session.world
+    assert.equal(session.paused, false, item.name)
+    assert.equal(session.input.jumpPressed, false, item.name)
+    assert.equal(session.input.slideHeld, false, item.name)
+    assert.equal(world.distance, 0, item.name)
+    assert.equal(world.y, 0, item.name)
+    assert.equal(world.vy, 0, item.name)
+    assert.equal(world.pose, 'run', item.name)
+    assert.equal(world.onGround, true, item.name)
+    assert.equal(world.doubleJumpUsed, false, item.name)
+    assert.equal(world.coins, 0, item.name)
+    assert.equal(world.hearts, ALLEY_CONFIG.hearts, item.name)
+    assert.equal(world.feverActive, false, item.name)
+    assert.equal(world.feverCharge, 0, item.name)
+    assert.equal(world.feverTimeLeft, 0, item.name)
+    assert.equal(world.projectileImmune, false, item.name)
+    assert.equal(world.invulnerableTime, 0, item.name)
+    assert.equal(world.hitFlash, 0, item.name)
+    assert.equal(world.gameOver, false, item.name)
+    assert.equal(world.gameOverReason, '', item.name)
+    assert.deepEqual(world.obstacles, [], item.name)
+    assert.deepEqual(world.coinItems, [], item.name)
+    assert.deepEqual(world.platforms, [], item.name)
+    assert.equal(world.lastType, null, item.name)
+    assert.equal(world.tailX, 0, item.name)
+    assert.equal(world.nextId, 1, item.name)
+    assert.equal(runShow.doubleJumpStarted, null, item.name)
+    assert.equal(runShow.slideAnimStarted, null, item.name)
+    assert.equal(runShow.slideExitStarted, null, item.name)
+    assert.equal(runShow.slideWasActive, false, item.name)
+    assert.equal(runShow.feverMotes.length, 0, item.name)
+    assert.equal(runShow.feverSparks.length, 0, item.name)
+    assert.equal(runShow.feverCoinSeen.size, 0, item.name)
+    assert.equal(runShow.feverClock, null, item.name)
+    assert.notEqual(world.rng, stale.rng, item.name)
+
+    const played = run(world, session.input, 1 / 60, 60)
+    assert.equal(played.gameOver, false, item.name)
+    assert.equal(played.hearts, ALLEY_CONFIG.hearts, item.name)
+    assert.equal(played.pose, 'run', item.name)
+    assert.ok(played.distance > 2, item.name)
+    assert.ok(played.obstacles.length > 0, item.name)
+    assert.ok(played.obstacles.every((obstacle) => obstacle.id !== 90 && obstacle.id !== 92), item.name)
+    assert.equal(trackClears(played.obstacles), true, item.name)
+    fingerprints.push(played.obstacles.map((obstacle) => `${obstacle.type}@${obstacle.x.toFixed(2)}`).join(','))
+  }
+
+  const again = startAlleySession()
+  assert.equal(again.world.distance, 0)
+  assert.equal(again.world.obstacles.length, 0)
+  assert.equal(fingerprints.length, cases.length)
 })

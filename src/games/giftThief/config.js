@@ -43,7 +43,7 @@ const CAUTION_BOX = cautionSlipBox(0.6)
 export const ALLEY_CONFIG = {
   speed: 2.4,
   gravity: 22,
-  firstJumpHeight: 0.75,
+  firstJumpHeight: 0.825,
   secondJumpHeight: 1.05,
   characterLead: 2.15,
   runnerScale: 0.75,
@@ -97,12 +97,12 @@ export const ALLEY_CONFIG = {
     },
     clothing: {
       kind: 'ground',
-      w: 1.24,
-      h: 1.42,
+      w: 1.24 * 0.8,
+      h: 1.42 * 0.8,
       y: 0,
       hitPad: 0.063,
-      // Opaque body of Clothing.png. The tall core is the lid; the wide band is the bin.
-      // Tops stay inside the double-jump arc at 2.4m/s. The drawn sprite is unchanged.
+      // Opaque body of Clothing.png, drawn at 80% of the previous world size.
+      // The tall core is the lid; the wide band is the bin. Feet stay on y = 0.
       solid: [
         [0.08, 0.92, 0.42],
         [0.29, 0.71, 0.78],

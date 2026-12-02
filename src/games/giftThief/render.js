@@ -2,6 +2,7 @@ import { ALLEY_CONFIG, CAUTION_SLIP, RUNNER_COLORS, pixelsPerMeter, runnerCoat }
 import { characterBox } from './physics.js'
 import { doubleJumpFrame } from './doubleJumpAnim.js'
 import { FOOTREST_LAYOUT, platformSpriteBox } from './platforms.js'
+import { runShow } from './presentation.js'
 import { slideFrameUnderOverhead, spritePixelScale } from './spriteScale.js'
 import coinImageUrl from './coin.png'
 import alley1Url from './1.png'
@@ -86,11 +87,6 @@ const SLIDE_EXIT_FRAME = 5
 const SLIDE_FRAME_TIME = 0.07
 const FOOTREST_CROP = FOOTREST_LAYOUT.footrest.crop
 const FOOTREST2_CROP = FOOTREST_LAYOUT.footrest2.crop
-
-let doubleJumpStarted = null
-let slideAnimStarted = null
-let slideExitStarted = null
-let slideWasActive = false
 
 const coinSprite = new Image()
 coinSprite.decoding = 'async'
@@ -316,12 +312,12 @@ function slideSantaFrame(world) {
     return null
   }
   if (world.pose === 'slide') {
-    slideWasActive = true
-    slideExitStarted = null
-    if (slideAnimStarted == null || world.elapsed < slideAnimStarted) {
-      slideAnimStarted = world.elapsed
+    runShow.slideWasActive = true
+    runShow.slideExitStarted = null
+    if (runShow.slideAnimStarted == null || world.elapsed < runShow.slideAnimStarted) {
+      runShow.slideAnimStarted = world.elapsed
     }
-    const elapsed = world.elapsed - slideAnimStarted
+    const elapsed = world.elapsed - runShow.slideAnimStarted
     const enterEnd = SLIDE_ENTER.length * SLIDE_FRAME_TIME
     let frameIndex
     if (elapsed < enterEnd) {
@@ -332,17 +328,17 @@ function slideSantaFrame(world) {
     }
     return slidePicture(world, frameIndex)
   }
-  if (slideWasActive) {
-    if (slideExitStarted == null || world.elapsed < slideExitStarted) {
-      slideExitStarted = world.elapsed
+  if (runShow.slideWasActive) {
+    if (runShow.slideExitStarted == null || world.elapsed < runShow.slideExitStarted) {
+      runShow.slideExitStarted = world.elapsed
     }
-    const exitElapsed = world.elapsed - slideExitStarted
+    const exitElapsed = world.elapsed - runShow.slideExitStarted
     if (exitElapsed < SLIDE_FRAME_TIME) {
       return slidePicture(world, SLIDE_EXIT_FRAME)
     }
-    slideWasActive = false
-    slideAnimStarted = null
-    slideExitStarted = null
+    runShow.slideWasActive = false
+    runShow.slideAnimStarted = null
+    runShow.slideExitStarted = null
   }
   return null
 }
@@ -353,12 +349,12 @@ function santaFrame(world) {
     return sliding
   }
   if (world.pose !== 'double') {
-    doubleJumpStarted = null
+    runShow.doubleJumpStarted = null
   } else if (spriteReady(jump2Sprite)) {
-    if (doubleJumpStarted == null || world.elapsed < doubleJumpStarted) {
-      doubleJumpStarted = world.elapsed
+    if (runShow.doubleJumpStarted == null || world.elapsed < runShow.doubleJumpStarted) {
+      runShow.doubleJumpStarted = world.elapsed
     }
-    const frame = doubleJumpFrame(world.elapsed, doubleJumpStarted)
+    const frame = doubleJumpFrame(world.elapsed, runShow.doubleJumpStarted)
     if (frame != null) {
       return { image: jump2Sprite, crop: JUMP2_FRAMES[frame], sheetPx: SHEET_PX.jump2 }
     }
@@ -452,25 +448,21 @@ function drawRunner(ctx, world, view) {
 
 const FEVER_MOTE_LIMIT = 14
 const FEVER_SPARK_LIMIT = 8
-const feverMotes = []
-const feverSparks = []
-let feverCoinSeen = new Map()
-let feverClock = null
 
 function resetFeverVisuals() {
-  feverMotes.length = 0
-  feverSparks.length = 0
-  feverCoinSeen = new Map()
-  feverClock = null
+  runShow.feverMotes.length = 0
+  runShow.feverSparks.length = 0
+  runShow.feverCoinSeen = new Map()
+  runShow.feverClock = null
 }
 
 function feverStep(world) {
-  if (feverClock == null) {
-    feverClock = world.elapsed
+  if (runShow.feverClock == null) {
+    runShow.feverClock = world.elapsed
     return 0
   }
-  const dt = Math.min(0.05, Math.max(0, world.elapsed - feverClock))
-  feverClock = world.elapsed
+  const dt = Math.min(0.05, Math.max(0, world.elapsed - runShow.feverClock))
+  runShow.feverClock = world.elapsed
   return dt
 }
 
@@ -519,20 +511,20 @@ function drawSpeedLines(ctx, world, view) {
 }
 
 function drawFeverMotes(ctx, world, view, dt) {
-  if (feverMotes.length < FEVER_MOTE_LIMIT && world.elapsed * 10 % 1 < dt * 10 + 0.15) {
-    feverMotes.push({
+  if (runShow.feverMotes.length < FEVER_MOTE_LIMIT && world.elapsed * 10 % 1 < dt * 10 + 0.15) {
+    runShow.feverMotes.push({
       x: view.width + 8,
-      y: view.height * (0.12 + ((feverMotes.length * 37) % 70) / 100),
-      speed: 180 + (feverMotes.length % 5) * 40,
-      size: 2 + (feverMotes.length % 3),
+      y: view.height * (0.12 + ((runShow.feverMotes.length * 37) % 70) / 100),
+      speed: 180 + (runShow.feverMotes.length % 5) * 40,
+      size: 2 + (runShow.feverMotes.length % 3),
     })
   }
   ctx.fillStyle = 'rgba(255, 220, 120, 0.75)'
-  for (let index = feverMotes.length - 1; index >= 0; index -= 1) {
-    const mote = feverMotes[index]
+  for (let index = runShow.feverMotes.length - 1; index >= 0; index -= 1) {
+    const mote = runShow.feverMotes[index]
     mote.x -= mote.speed * dt
     if (mote.x < -8) {
-      feverMotes.splice(index, 1)
+      runShow.feverMotes.splice(index, 1)
       continue
     }
     ctx.fillRect(mote.x, mote.y, mote.size, mote.size)
@@ -556,23 +548,23 @@ function drawCoinBursts(ctx, world, view, dt) {
   const present = new Set()
   for (const coin of world.coinItems) {
     present.add(coin.id)
-    feverCoinSeen.set(coin.id, { x: coin.x, y: coin.y + coin.h / 2 })
+    runShow.feverCoinSeen.set(coin.id, { x: coin.x, y: coin.y + coin.h / 2 })
   }
-  for (const [id, spot] of feverCoinSeen) {
+  for (const [id, spot] of runShow.feverCoinSeen) {
     if (present.has(id)) {
       continue
     }
-    feverCoinSeen.delete(id)
-    if (spot.x > world.distance && feverSparks.length < FEVER_SPARK_LIMIT) {
-      feverSparks.push({ ...spot, age: 0 })
+    runShow.feverCoinSeen.delete(id)
+    if (spot.x > world.distance && runShow.feverSparks.length < FEVER_SPARK_LIMIT) {
+      runShow.feverSparks.push({ ...spot, age: 0 })
     }
   }
   ctx.save()
-  for (let index = feverSparks.length - 1; index >= 0; index -= 1) {
-    const spark = feverSparks[index]
+  for (let index = runShow.feverSparks.length - 1; index >= 0; index -= 1) {
+    const spark = runShow.feverSparks[index]
     spark.age += dt
     if (spark.age > 0.42) {
-      feverSparks.splice(index, 1)
+      runShow.feverSparks.splice(index, 1)
       continue
     }
     const rect = worldBoxToScreen({ x: spark.x, y: spark.y, w: 0, h: 0 }, world.distance, view)
