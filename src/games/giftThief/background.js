@@ -1,88 +1,152 @@
 /**
- * Two winter alley panels, 11.png then 22.png.
- * Each picture has a complete lamp pole at both ends. The crop keeps the left
- * pole and drops the right one, so the next picture's pole is the only one
- * at the join. One source pixel of overlap is scaled into the join.
+ * Winter alley panels, drawn in full.
+ * 11.png and 22.png are both 2172×724 (exactly 3:1). The renderer uses that
+ * bitmap size, one scale, one destination height, and y = 0 for every panel.
+ * Destination edges meet on integer device pixels. Nothing is cropped,
+ * stretched per panel, overlapped, or blurred to hide a join.
  */
 export const ALLEY_FRAME = { w: 2172, h: 724 }
-export const ALLEY_OVERLAP = 1
+export const ALLEY_PANEL_COUNT = 2
 
-export const ALLEY_PANELS = [
-  { sx: 0, ex: 2092 },
-  { sx: 0, ex: 2092 },
-]
-
-export function alleyStripLayout(panels = ALLEY_PANELS, overlap = ALLEY_OVERLAP, frame = ALLEY_FRAME) {
+export function alleyStripLayout(frame = ALLEY_FRAME, panelCount = ALLEY_PANEL_COUNT) {
   const placements = []
-  let x = 0
-  for (const panel of panels) {
-    const sw = panel.ex - panel.sx
-    placements.push({ sx: panel.sx, sw, dx: x })
-    x += sw - overlap
+  for (let index = 0; index < panelCount; index += 1) {
+    placements.push({
+      sx: 0,
+      sy: 0,
+      sw: frame.w,
+      sh: frame.h,
+      dx: index * frame.w,
+    })
   }
 
   return {
     placements,
-    overlap,
     frameHeight: frame.h,
     frameWidth: frame.w,
-    loopWidth: x,
+    loopWidth: frame.w * panelCount,
   }
 }
 
+/** Integer destination tiles. scrollPixels is in the same pixel space as viewHeight. */
 export function alleyScreenRun(viewHeight, scrollPixels, layout = alleyStripLayout()) {
-  const scale = viewHeight / layout.frameHeight
-  const widths = layout.placements.map((panel) => Math.max(1, Math.round(panel.sw * scale)))
-  const loop = widths.reduce((sum, panelWidth) => sum + panelWidth, 0)
-  const shift = ((scrollPixels % loop) + loop) % loop
-  let cursor = -shift
-  const rects = widths.map((panelWidth) => {
-    const drawX = Math.round(cursor)
-    const drawEnd = Math.round(cursor + panelWidth)
-    const drawW = Math.max(1, drawEnd - drawX + layout.overlap)
-    cursor += panelWidth
-    return { x: drawX, w: drawW, end: drawX + drawW }
+  const height = Math.max(1, Math.round(viewHeight))
+  const scale = height / layout.frameHeight
+  const edges = [0]
+  layout.placements.forEach((panel) => {
+    const previous = edges[edges.length - 1]
+    edges.push(previous + Math.round(panel.sw * scale))
   })
 
-  return { rects, loop, scale, next: Math.round(cursor) }
+  const loop = edges[edges.length - 1]
+  const scroll = Number.isFinite(scrollPixels) ? Math.round(scrollPixels) : 0
+  const shift = loop > 0 ? ((scroll % loop) + loop) % loop : 0
+  const rects = layout.placements.map((_, index) => {
+    const x = edges[index] - shift
+    const end = edges[index + 1] - shift
+    return { x, y: 0, w: end - x, h: height, end }
+  })
+
+  return {
+    rects,
+    loop,
+    scale,
+    height,
+    shift,
+    next: loop - shift,
+  }
+}
+
+let stripCache = null
+
+function sourceFrame(images) {
+  const width = images[0]?.naturalWidth || 0
+  const height = images[0]?.naturalHeight || 0
+  const uniform = width > 0 && height > 0 && images.every((image) => (
+    image.naturalWidth === width && image.naturalHeight === height
+  ))
+  return uniform ? { w: width, h: height } : null
+}
+
+/** Two native loops, copied 1:1, so a scroll window can cross the repeat inside one bitmap. */
+function repeatedStrip(images, frame) {
+  const width = frame.w * images.length * 2
+  const key = `${width}x${frame.h}:${images.map((image) => `${image.src}@${image.naturalWidth}x${image.naturalHeight}`).join('|')}`
+  if (stripCache?.key === key) {
+    return stripCache.canvas
+  }
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = frame.h
+  const context = canvas.getContext('2d')
+  context.imageSmoothingEnabled = false
+  for (let loop = 0; loop < 2; loop += 1) {
+    images.forEach((image, index) => {
+      const x = (loop * images.length + index) * frame.w
+      context.drawImage(image, 0, 0, frame.w, frame.h, x, 0, frame.w, frame.h)
+    })
+  }
+  stripCache = { key, canvas }
+  return canvas
 }
 
 export function drawAlleyBackground(ctx, world, view, images) {
-  const { width, height } = view
-  ctx.fillStyle = '#16324f'
-  ctx.fillRect(0, 0, width, height)
+  const transform = ctx.getTransform()
+  const dprX = transform.a || 1
+  const dprY = transform.d || 1
+  const bufferW = ctx.canvas.width
+  const bufferH = ctx.canvas.height
 
-  const ready = images.every((image) => image.complete && image.naturalWidth > 0)
-  if (!ready) {
+  ctx.fillStyle = '#16324f'
+  ctx.fillRect(0, 0, view.width, view.height)
+
+  const frame = sourceFrame(images)
+  if (!frame || bufferW < 1 || bufferH < 1) {
     return
   }
 
-  const layout = alleyStripLayout()
-  const run = alleyScreenRun(height, world.distance * view.ppm, layout)
+  const layout = alleyStripLayout(frame, images.length)
+  const run = alleyScreenRun(bufferH, world.distance * view.ppm * dprX, layout)
+  const strip = repeatedStrip(images, frame)
+  const srcPerDest = layout.loopWidth / run.loop
+  // The strip is two native loops. One draw keeps the join and the repeat
+  // inside the bitmap, on a destination that covers the integer buffer.
+  const windowEnd = run.shift + bufferW
 
+  ctx.save()
   ctx.imageSmoothingEnabled = true
-  for (let copy = 0; copy < 6; copy += 1) {
-    const offset = copy * run.loop
-    if (run.rects[0].x + offset >= width) {
-      break
-    }
-    layout.placements.forEach((panel, index) => {
-      const rect = run.rects[index]
-      const drawX = rect.x + offset
-      if (drawX >= width || rect.end + offset <= 0) {
-        return
-      }
+  if (windowEnd <= run.loop * 2) {
+    ctx.drawImage(
+      strip,
+      run.shift * srcPerDest,
+      0,
+      bufferW * srcPerDest,
+      frame.h,
+      0,
+      0,
+      bufferW / dprX,
+      bufferH / dprY,
+    )
+  } else {
+    let covered = 0
+    let shift = run.shift
+    while (covered < bufferW) {
+      const slice = Math.min(bufferW - covered, run.loop - shift)
       ctx.drawImage(
-        images[index],
-        panel.sx,
+        strip,
+        shift * srcPerDest,
         0,
-        panel.sw,
-        layout.frameHeight,
-        drawX,
+        slice * srcPerDest,
+        frame.h,
+        covered / dprX,
         0,
-        rect.w,
-        height,
+        slice / dprX,
+        bufferH / dprY,
       )
-    })
+      covered += slice
+      shift = 0
+    }
   }
+  ctx.restore()
 }
