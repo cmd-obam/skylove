@@ -1,0 +1,35 @@
+---
+description: Finish terminal and git commands cleanly, and leave unrelated files alone
+alwaysApply: true
+---
+
+# Terminal finish and git scope
+
+A command is finished only when its exit code is known. A push is finished only when `HEAD` and `origin/main` are the same commit. Do not leave a follow-up command running after that.
+
+## Unrelated files
+
+Do not edit, delete, move, stage, or commit:
+
+- `src/assets/images/intercession/dd.png`
+- `src/assets/images/intercession/hh.png`
+- anything under `supabase/.temp/`
+
+`supabase/.temp/` is the Supabase CLI version cache. Leave the files on disk. Do not `git add .` or `git add -A`. Stage only explicit paths for the current task.
+
+## Commands
+
+- Read the exit code before starting another command.
+- Do not run a command again after it already succeeded.
+- Before a delete, name the exact path and confirm it is a file this task created. Never delete the two intercession images or `supabase/.temp/`.
+- Do not start a second Vite server. The dev server on port 5176 stays up.
+- Do not kill a process to clear a stale "running" label. If the process is already gone, say so and stop.
+- Do not background a command that should exit. A dev server is the exception, and only when one is not already running.
+
+## Push
+
+1. `git status` and stage explicit paths.
+2. Commit, then confirm the commit exists.
+3. `git push origin main` once.
+4. Compare `git rev-parse HEAD` with `git ls-remote origin refs/heads/main`.
+5. If the hashes match, stop. Do not push again.
