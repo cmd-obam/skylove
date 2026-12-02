@@ -6,9 +6,11 @@ import { drawAlleyBackground } from './background.js'
 import { runShow } from './presentation.js'
 import { slideFrameUnderOverhead, spritePixelScale } from './spriteScale.js'
 import coinImageUrl from './coin.png'
-import alley33Url from './33.png'
-import alley44Url from './44.png'
-import alley55Url from './55.png'
+import alley111Url from './111.png'
+import alley222Url from './222.png'
+import alley333Url from './333.png'
+import alley444Url from './444.png'
+import alley555Url from './555.png'
 import mainUrl from './main.png'
 import runUrl from './run.png'
 import jumpUrl from './jump.png'
@@ -28,7 +30,13 @@ function loadSprite(url) {
   return image
 }
 
-const alleySprites = [loadSprite(alley33Url), loadSprite(alley44Url), loadSprite(alley55Url)]
+const alleySprites = {
+  111: loadSprite(alley111Url),
+  222: loadSprite(alley222Url),
+  333: loadSprite(alley333Url),
+  444: loadSprite(alley444Url),
+  555: loadSprite(alley555Url),
+}
 const mainSprite = loadSprite(mainUrl)
 const runSprite = loadSprite(runUrl)
 const jumpSprite = loadSprite(jumpUrl)

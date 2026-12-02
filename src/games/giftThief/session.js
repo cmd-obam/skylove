@@ -1,3 +1,4 @@
+import { beginAlleyBackground } from './background.js'
 import { createInput } from './input.js'
 import { createWorld } from './physics.js'
 import { resetAlleyPresentation } from './presentation.js'
@@ -11,6 +12,7 @@ function createRunId() {
 export function startAlleySession() {
   resetAlleyPresentation()
   const seed = createCourseSeed()
+  beginAlleyBackground(seed)
   return {
     world: createWorld({ seed }),
     input: createInput(),
