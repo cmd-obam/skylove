@@ -9,13 +9,11 @@ A command is finished only when its exit code is known. A push is finished only 
 
 ## Unrelated files
 
-Do not edit, delete, move, stage, or commit:
+`src/assets/images/intercession/dd.png` and `src/assets/images/intercession/hh.png` belong to the intercession page, not the gift-thief mini-game. In every future task, including mini-game work, do not read, edit, replace, crop, move, delete, stage, or commit them. Leave both files exactly as they are on disk.
 
-- `src/assets/images/intercession/dd.png`
-- `src/assets/images/intercession/hh.png`
-- anything under `supabase/.temp/`
+Do not edit, delete, move, stage, or commit anything under `supabase/.temp/`. That folder is the Supabase CLI version cache. Leave the files on disk.
 
-`supabase/.temp/` is the Supabase CLI version cache. Leave the files on disk. Do not `git add .` or `git add -A`. Stage only explicit paths for the current task.
+Do not `git add .` or `git add -A`. Stage only explicit paths for the current task.
 
 ## Commands
 
