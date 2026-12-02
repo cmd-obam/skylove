@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { CAUTION_SLIP } from './config.js'
 import { FOOTREST_LAYOUT } from './platforms.js'
 import jumpUrl from './jump.png'
@@ -62,15 +63,26 @@ function HeartRow({ filled }) {
 }
 
 function GiftThiefGuide({ onStart, onBack }) {
-  return (
-    <section className="gt-guide" aria-label="게임 방법 안내">
-      <header className="gt-guide__header">
-        <h2 className="gt-guide__title">게임 방법 안내</h2>
-        <p className="gt-guide__lead">
-          선물도둑을 잡으러 출발해 볼까요? 장애물을 피하고 발판을 활용해 더 멀리 달려보세요!
-        </p>
-      </header>
+  const [step, setStep] = useState(0)
+  const rootRef = useRef(null)
+  const last = step === 2
 
+  useEffect(() => {
+    rootRef.current?.scrollIntoView({ block: 'start' })
+  }, [step])
+
+  return (
+    <section className="gt-guide" aria-label="게임 방법 안내" ref={rootRef}>
+      {step === 0 ? (
+        <header className="gt-guide__header">
+          <h2 className="gt-guide__title">게임 방법 안내</h2>
+          <p className="gt-guide__lead">
+            선물도둑을 잡으러 출발해 볼까요? 장애물을 피하고 발판을 활용해 더 멀리 달려보세요!
+          </p>
+        </header>
+      ) : null}
+
+      {step === 0 ? (
       <section className="gt-guide__section" aria-labelledby="gt-guide-controls">
         <h3 id="gt-guide-controls">작동 방법</h3>
         <div className="gt-guide__cards">
@@ -108,7 +120,9 @@ function GiftThiefGuide({ onStart, onBack }) {
           </article>
         </div>
       </section>
+      ) : null}
 
+      {step === 1 ? (
       <section className="gt-guide__section" aria-labelledby="gt-guide-hit">
         <h3 id="gt-guide-hit">장애물에 부딪히면 하트가 줄어요!</h3>
         <div className="gt-guide__heart-line" aria-label="하트 3개에서 하나씩 줄어듭니다">
@@ -128,7 +142,9 @@ function GiftThiefGuide({ onStart, onBack }) {
         </ul>
         <p>장애물에 부딪히면 하트가 하나씩 줄어들어요. 하트가 모두 사라지기 전에 장애물을 피해 보세요!</p>
       </section>
+      ) : null}
 
+      {step === 2 ? (
       <section className="gt-guide__section" aria-labelledby="gt-guide-platform">
         <h3 id="gt-guide-platform">발판을 활용해 보세요!</h3>
         <div className="gt-guide__platforms">
@@ -158,11 +174,18 @@ function GiftThiefGuide({ onStart, onBack }) {
         </div>
         <p>발판은 밟고 올라설 수 있어요! 발판 위에서도 점프와 2단 점프를 활용해 다음 장애물을 피해 보세요.</p>
       </section>
+      ) : null}
 
       <div className="gt-guide__actions">
-        <button type="button" className="gt-guide__start" onClick={onStart}>
-          게임 시작하기
-        </button>
+        {last ? (
+          <button type="button" className="gt-guide__start" onClick={onStart}>
+            시작하기
+          </button>
+        ) : (
+          <button type="button" className="gt-guide__start" onClick={() => setStep((current) => current + 1)}>
+            다음
+          </button>
+        )}
         <button type="button" className="gt-guide__back" onClick={onBack}>
           뒤로 가기
         </button>

@@ -368,7 +368,7 @@ function GiftThiefTest() {
               </div>
               <p className="gt-ready__hint">
                 {handheld
-                  ? '시작을 누르면 게임 방법을 먼저 안내합니다. 게임 시작하기에서 전체 화면으로 들어갑니다.'
+                  ? '시작을 누르면 게임 방법을 먼저 안내합니다. 시작하기에서 전체 화면으로 들어갑니다.'
                   : '위 방향키 또는 Space로 점프, 아래 방향키로 슬라이딩, Esc로 일시정지합니다.'}
               </p>
               <button type="button" className="gt-ranking-open" onClick={() => setRankingOpen(true)}>
