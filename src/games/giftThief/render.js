@@ -1,4 +1,4 @@
-import { ALLEY_CONFIG, CAUTION_SLIP, RUNNER_COLORS, pixelsPerMeter, runnerCoat } from './config.js'
+import { ALLEY_CONFIG, CAUTION_SLIP, ROAD_GROUND_RATIO, RUNNER_COLORS, pixelsPerMeter, runnerCoat } from './config.js'
 import { characterBox } from './physics.js'
 import { doubleJumpFrame } from './doubleJumpAnim.js'
 import { FOOTREST_LAYOUT, platformSpriteBox } from './platforms.js'
@@ -101,7 +101,7 @@ coinSprite.src = coinImageUrl
 
 const COIN_CROP = { x: 334, y: 91, size: 866 }
 
-export function createView(width, height, config = ALLEY_CONFIG, groundRatio = 0.84) {
+export function createView(width, height, config = ALLEY_CONFIG, groundRatio = ROAD_GROUND_RATIO) {
   const ppm = pixelsPerMeter(width, height, config)
   const groundY = height * groundRatio
 

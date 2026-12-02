@@ -33,28 +33,82 @@ function idleHud(suspended) {
   }
 }
 
-function HoldButton({ label, className, onDown, onUp }) {
+function releaseInput(input) {
+  return { ...input, jumpPressed: false, slideHeld: false }
+}
+
+function ArrowIcon({ direction }) {
+  const up = direction === 'up'
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d={up ? 'M12 5l7 8h-4.2V19h-5.6v-6H5l7-8z' : 'M12 19l-7-8h4.2V5h5.6v6H19l-7 8z'}
+        fill="currentColor"
+      />
+    </svg>
+  )
+}
+
+function PauseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 5h3.2v14H7V5zm6.8 0H17v14h-3.2V5z" fill="currentColor" />
+    </svg>
+  )
+}
+
+function PlayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor" />
+    </svg>
+  )
+}
+
+function HomeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 10.5L12 4l8 6.5V20h-5.2v-5.2H9.2V20H4V10.5z" fill="currentColor" />
+    </svg>
+  )
+}
+
+function RoundPad({ action, label, onDown, onUp }) {
+  const [held, setHeld] = useState(false)
+
+  const press = (event) => {
+    event.preventDefault()
+    setHeld(true)
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // A pointer that cannot be captured still starts the action.
+    }
+    onDown()
+  }
+
+  const release = (event) => {
+    if (event?.type === 'lostpointercapture' && event.buttons > 0) {
+      return
+    }
+    event?.preventDefault?.()
+    setHeld(false)
+    onUp()
+  }
+
   return (
     <button
       type="button"
-      className={className}
+      className={`alley-run__pad alley-run__pad--${action}${held ? ' is-down' : ''}`}
+      aria-label={label}
+      aria-pressed={held}
       onContextMenu={(event) => event.preventDefault()}
-      onPointerDown={(event) => {
-        event.preventDefault()
-        try {
-          event.currentTarget.setPointerCapture(event.pointerId)
-        } catch {
-          // A pointer that cannot be captured still starts the action.
-        }
-        onDown()
-      }}
-      onPointerUp={(event) => {
-        event.preventDefault()
-        onUp()
-      }}
-      onPointerCancel={() => onUp()}
+      onPointerDown={press}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
     >
-      {label}
+      <ArrowIcon direction={action === 'jump' ? 'up' : 'down'} />
     </button>
   )
 }
@@ -91,7 +145,6 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
   const inputRef = useRef(createInput())
   const pausedRef = useRef(false)
   const suspendedRef = useRef(suspended)
-  const showTouchRef = useRef(showTouchControls)
   const [hud, setHud] = useState(() => idleHud(false))
   const feverSeen = useRef(false)
   const bannerSeq = useRef(0)
@@ -125,7 +178,9 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
 
   useEffect(() => {
     suspendedRef.current = suspended
-    showTouchRef.current = showTouchControls
+    if (suspended) {
+      inputRef.current = releaseInput(inputRef.current)
+    }
   })
 
   useEffect(() => {
@@ -165,6 +220,10 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       event.preventDefault()
     }
 
+    const dropPointers = () => {
+      inputRef.current = releaseInput(inputRef.current)
+    }
+
     const onKeyDown = (event) => {
       if (isJumpKey(event.key) || isSlideKey(event.key) || event.key === 'Escape') {
         event.preventDefault()
@@ -172,7 +231,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       inputRef.current = applyKey(inputRef.current, event.key, true, event.repeat)
       if (event.key === 'Escape' && !event.repeat && !suspendedRef.current) {
         pausedRef.current = !pausedRef.current
-        inputRef.current.pausePressed = false
+        inputRef.current = releaseInput(inputRef.current)
         setHud((current) => ({ ...current, paused: pausedRef.current }))
       }
     }
@@ -207,9 +266,12 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       )
       inputRef.current.jumpPressed = false
       inputRef.current.pausePressed = false
+      if (frozen || worldRef.current.gameOver) {
+        inputRef.current = releaseInput(inputRef.current)
+      }
 
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const view = createView(cssWidth, cssHeight, undefined, showTouchRef.current ? 0.68 : 0.84)
+      const view = createView(cssWidth, cssHeight)
       view.feverFx = worldRef.current.feverActive && !frozen && !worldRef.current.gameOver
       drawAlley(context, worldRef.current, view)
 
@@ -253,6 +315,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     root.addEventListener('touchmove', blockTouchMove, { passive: false })
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('orientationchange', dropPointers)
     frameId = requestAnimationFrame(frame)
 
     return () => {
@@ -260,6 +323,8 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       root.removeEventListener('touchmove', blockTouchMove)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('orientationchange', dropPointers)
+      dropPointers()
     }
   }, [])
 
@@ -281,6 +346,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     if (suspendedRef.current) {
       return
     }
+    inputRef.current = releaseInput(inputRef.current)
     pausedRef.current = !pausedRef.current
     setHud((current) => ({ ...current, paused: pausedRef.current }))
   }
@@ -288,7 +354,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
   return (
     <div
       ref={rootRef}
-      className="alley-run"
+      className={showTouchControls ? 'alley-run alley-run--touch' : 'alley-run'}
       data-pose={hud.pose}
       data-distance={hud.distance}
       data-coins={hud.coins}
@@ -341,33 +407,38 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
           )}
         </div>
         <div className="alley-run__actions">
-          <button type="button" className="alley-run__pause" onClick={togglePause}>
-            {hud.paused ? '계속' : '일시정지'}
+          <button
+            type="button"
+            className="alley-run__pause"
+            aria-label={hud.paused ? '계속' : '일시정지'}
+            onClick={togglePause}
+          >
+            {showTouchControls ? (hud.paused ? <PlayIcon /> : <PauseIcon />) : (hud.paused ? '계속' : '일시정지')}
           </button>
-          <button type="button" className="alley-run__home" onClick={onExit}>
-            홈
+          <button type="button" className="alley-run__home" aria-label="홈" onClick={onExit}>
+            {showTouchControls ? <HomeIcon /> : '홈'}
           </button>
         </div>
       </div>
       {showTouchControls ? (
         <div className="alley-run__controls">
-          <HoldButton
+          <RoundPad
+            action="jump"
+            label="점프"
+            onDown={() => {
+              inputRef.current = applyPointer(inputRef.current, 'jump', true)
+            }}
+            onUp={() => {}}
+          />
+          <RoundPad
+            action="slide"
             label="슬라이딩"
-            className="alley-run__slide"
             onDown={() => {
               inputRef.current = applyPointer(inputRef.current, 'slide', true)
             }}
             onUp={() => {
               inputRef.current = applyPointer(inputRef.current, 'slide', false)
             }}
-          />
-          <HoldButton
-            label="점프"
-            className="alley-run__jump"
-            onDown={() => {
-              inputRef.current = applyPointer(inputRef.current, 'jump', true)
-            }}
-            onUp={() => {}}
           />
         </div>
       ) : null}

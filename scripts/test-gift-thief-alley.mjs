@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { coinTrail, pairCoinTrail, sampleJump, wantsDoubleJump } from '../src/games/giftThief/coins.js'
 import { DOUBLE_JUMP_FRAME, DOUBLE_JUMP_ORDER, doubleJumpFrame } from '../src/games/giftThief/doubleJumpAnim.js'
-import { ALLEY_CONFIG, CAUTION_SLIP, FEVER_COIN_GOAL, RUNNER_COLORS, cautionParts, cautionSlipBox, jumpSpeed, pixelsPerMeter, runSpeed, runnerCoat } from '../src/games/giftThief/config.js'
+import { ALLEY_CONFIG, CAUTION_SLIP, FEVER_COIN_GOAL, ROAD_GROUND_RATIO, RUNNER_COLORS, cautionParts, cautionSlipBox, jumpSpeed, pixelsPerMeter, runSpeed, runnerCoat } from '../src/games/giftThief/config.js'
 import { SPRITE_BODY_M, drawnBodyHeight, slideFrameUnderOverhead } from '../src/games/giftThief/spriteScale.js'
 import { applyKey, applyPointer } from '../src/games/giftThief/input.js'
 import {
@@ -718,6 +718,13 @@ test('장애물 간격은 겹치지 않고 점프와 슬라이딩이 동시에 �
 
 test('화면이 높아지면 같은 미터를 더 크게 그린다', () => {
   assert.ok(pixelsPerMeter(1200, 400) < pixelsPerMeter(1200, 800))
+})
+
+test('지면은 화면 크기와 상관없이 같은 도로 비율이다', () => {
+  assert.equal(ROAD_GROUND_RATIO, 0.84)
+  for (const height of [360, 390, 412, 432, 720, 1080]) {
+    assert.equal(height * ROAD_GROUND_RATIO, height * 0.84)
+  }
 })
 
 test('세로로 긴 화면에서도 주자는 왼쪽 구간에 남는다', () => {

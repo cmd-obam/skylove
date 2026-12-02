@@ -147,37 +147,85 @@
 
 .alley-run__controls {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 3;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 4;
   display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: clamp(0.7rem, 2vh, 1rem) clamp(0.75rem, 2vw, 1.1rem) calc(clamp(0.7rem, 2vh, 1rem) + env(safe-area-inset-bottom));
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
   pointer-events: none;
 }
 
-.alley-run__slide,
-.alley-run__jump {
+.alley-run__pad {
   pointer-events: auto;
-  flex: 1 1 42%;
-  min-height: clamp(4.8rem, 18vh, 6.4rem);
-  border: 0;
-  border-radius: 0.85rem;
-  font: inherit;
-  font-size: clamp(1.25rem, 3.4vh, 1.8rem);
-  font-weight: 800;
-  color: #17324d;
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 18vmin, 76px);
+  height: clamp(56px, 18vmin, 76px);
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: rgba(8, 16, 28, 0.55);
+  color: #fff;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
-.alley-run__slide {
-  background: rgba(232, 244, 255, 0.92);
+.alley-run__pad svg {
+  width: 42%;
+  height: 42%;
+  display: block;
 }
 
-.alley-run__jump {
-  background: rgba(255, 214, 120, 0.95);
+.alley-run__pad.is-down,
+.alley-run__pad:active {
+  background: rgba(255, 255, 255, 0.32);
+  transform: scale(0.96);
+}
+
+.alley-run--touch .alley-run__hearts {
+  font-size: clamp(1rem, 4.2vh, 1.35rem);
+}
+
+.alley-run--touch .alley-run__distance {
+  font-size: clamp(1rem, 4.4vh, 1.35rem);
+}
+
+.alley-run--touch .alley-run__coins,
+.alley-run--touch .alley-run__fever {
+  font-size: clamp(0.82rem, 3.2vh, 1rem);
+}
+
+.alley-run--touch .alley-run__gauge {
+  width: clamp(6.4rem, 28vw, 9rem);
+  height: 0.85rem;
+}
+
+.alley-run--touch .alley-run__gauge em {
+  font-size: 0.72rem;
+}
+
+.alley-run--touch .alley-run__pause,
+.alley-run--touch .alley-run__home {
+  display: grid;
+  place-items: center;
+  width: clamp(36px, 10vh, 44px);
+  height: clamp(36px, 10vh, 44px);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.alley-run--touch .alley-run__pause svg,
+.alley-run--touch .alley-run__home svg {
+  width: 54%;
+  height: 54%;
+  display: block;
 }
 
 .alley-run__fever-banner {

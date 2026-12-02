@@ -5,6 +5,12 @@
  */
 export const FEVER_COIN_GOAL = 50
 
+/**
+ * Feet, bins, and landings share this fraction of the view height.
+ * It is the asphalt row in the 724px street panels. Touch controls do not move it.
+ */
+export const ROAD_GROUND_RATIO = 0.84
+
 /** Caution Slip.png cropped to the barricade. openingPx is the clear gap under the bar. */
 export const CAUTION_SLIP = {
   crop: { x: 14, y: 72, w: 1508, h: 847 },
