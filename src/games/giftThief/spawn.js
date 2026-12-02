@@ -1,7 +1,7 @@
 import { PAIR_GAP, gapBetween, minimumClearGap } from './clearance.js'
 import { coinTrail, pairCoinTrail } from './coins.js'
 import { ALLEY_CONFIG, cautionParts, runSpeed } from './config.js'
-import { boxesOverlap } from './physics.js'
+import { boxesOverlap, characterBox, stepKinematics } from './physics.js'
 import { platformSpriteBox, platformSurface } from './platforms.js'
 import { buildRoute, isRoutePattern } from './routes.js'
 
@@ -377,6 +377,9 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
     const speedConfig = bandConfig(config, spawned[0].x)
     const smallBin = spawned.length === 1 && (spawned[0].type === 'trash' || spawned[0].type === 'recycling')
     const useFlat = smallBin && queueFlatCoins(world, world.tailX, spawned[0].x, config)
+    if (!useFlat) {
+      queueRewardCoins(world, world.tailX, spawned[0].x, config)
+    }
     const trail = useFlat
       ? { coins: [] }
       : spawned.length === 2
@@ -422,14 +425,25 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
 function queueFlatCoins(world, gapStart, obstacleX, config) {
   const rng = world.coinRng || world.rng || Math.random
   const roll = rng()
-  const x0 = gapStart + 0.9
-  const x1 = obstacleX - 3.4
-  if (roll > 0.46 || x1 - x0 < config.coinSpacing * 3) {
+  const x0 = gapStart + 0.55
+  const x1 = obstacleX - 1.35
+  if (roll > 0.92 || x1 - x0 < config.coinSpacing * 4) {
     return false
   }
   world.pendingGroundCoins = world.pendingGroundCoins || []
   world.pendingGroundCoins.push({ x0, x1, y: config.runCoinY, pattern: 'run' })
   return true
+}
+
+function queueRewardCoins(world, gapStart, obstacleX, config) {
+  const rng = world.coinRng || world.rng || Math.random
+  const x0 = gapStart + 0.7
+  const x1 = obstacleX - 1.45
+  if (rng() > 0.35 || x1 - x0 < config.coinSpacing * 5) {
+    return
+  }
+  world.pendingGroundCoins = world.pendingGroundCoins || []
+  world.pendingGroundCoins.push({ x0, x1, y: config.runCoinY, pattern: 'reward' })
 }
 
 function longestOpenSpan(span, blockers) {
@@ -515,15 +529,8 @@ export function settlePlatformCoins(world, config = ALLEY_CONFIG) {
     }
     platform.coined = true
     const surface = platformSurface(platform)
-    const occupied = world.coinItems.some((coin) => {
-      const center = coin.y + coin.h / 2
-      return center >= surface - 0.02 && coin.x < platform.x + platform.w && coin.x + coin.w > platform.x
-    })
-    if (occupied) {
-      continue
-    }
     const y = surface + 0.12
-    for (let x = platform.x + 0.3; x + config.coin.w < platform.x + platform.w - 0.15; x += config.coinSpacing) {
+    for (let x = platform.x + 0.18; x + config.coin.w < platform.x + platform.w - 0.1; x += config.coinSpacing) {
       const coin = { x, y, w: config.coin.w, h: config.coin.h }
       if (world.obstacles.some((item) => coinTouchesObstacle(coin, item))) {
         continue
@@ -539,5 +546,180 @@ export function settlePlatformCoins(world, config = ALLEY_CONFIG) {
     }
   }
 
+  const ordered = platforms.slice().sort((left, right) => left.x - right.x)
+  world.hopCoinGaps = world.hopCoinGaps || new Set()
+  for (let index = 0; index < ordered.length - 1; index += 1) {
+    const from = ordered[index]
+    const next = ordered[index + 1]
+    const gap = next.x - (from.x + from.w)
+    const rise = next.surface - from.surface
+    const key = `${from.id}:${next.id}`
+    if (world.hopCoinGaps.has(key) || rise < 0 || rise > 0.45 || gap < 0.32 || gap > 0.95) {
+      continue
+    }
+    world.hopCoinGaps.add(key)
+    const distance = Math.max(from.x, next.x)
+    const band = runSpeed(config, false, distance)
+    const fever = runSpeed(config, true, distance)
+    const slow = landingBodies(from, next, band, config)
+    const fast = landingBodies(from, next, fever, config)
+    if (slow.length === 0 || fast.length === 0) {
+      continue
+    }
+    let placed = 0
+    let previousX = -Infinity
+    for (let x = from.x + from.w + 0.04; x + config.coin.w < next.x - 0.02 && placed < 2; x += config.coinSpacing * 0.5) {
+      if (x < previousX + config.coinSpacing * 0.8) {
+        continue
+      }
+      const y = sharedHopY(slow, fast, x, config)
+      if (y == null) {
+        continue
+      }
+      const coin = { x, y, w: config.coin.w, h: config.coin.h }
+      if (platforms.some((platform) => coinBuriedInPlatform(coin, platform))) {
+        continue
+      }
+      if (world.obstacles.some((item) => coinTouchesObstacle(coin, item))) {
+        continue
+      }
+      if (world.coinItems.some((item) => Math.abs(item.x - x) < config.coinSpacing * 0.8)) {
+        continue
+      }
+      world.nextId += 1
+      world.coinItems.push({
+        ...createCoin(x, y, world.nextId, config),
+        pattern: 'hop',
+      })
+      previousX = x
+      placed += 1
+    }
+  }
+
+  fillSparseCoins(world, config)
   return world
+}
+
+function fillSparseCoins(world, config) {
+  const coins = world.coinItems.slice().sort((left, right) => left.x - right.x)
+  const start = Math.max(0, (world.coinFillEdge || 0) - 12)
+  world.coinFillEdge = Math.max(world.coinFillEdge || 0, world.tailX - config.coinSpacing * 6)
+  const blockers = [
+    ...(world.platforms || []).map((platform) => ({ x: platform.x - 0.15, w: platform.w + 0.3 })),
+    ...world.obstacles.map((obstacle) => ({ x: obstacle.x - 0.2, w: obstacle.w + 0.4 })),
+  ]
+  const points = coins.filter((coin) => coin.x >= start)
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const left = points[index].x + config.coin.w + 0.15
+    const right = points[index + 1].x - 0.15
+    if (right - left < config.coinSpacing * 3) {
+      continue
+    }
+    const open = longestOpenSpan({ x0: left, x1: right }, blockers)
+    if (!open || open.x1 - open.x0 < config.coinSpacing * 3) {
+      continue
+    }
+    let placed = 0
+    let previous = open.x0 - config.coinSpacing
+    for (let x = open.x0; x + config.coin.w < open.x1 && placed < 14; x += config.coinSpacing) {
+      if (x < previous + config.coinSpacing * 0.8 - 0.001) {
+        continue
+      }
+      const coin = { x, y: config.runCoinY, w: config.coin.w, h: config.coin.h }
+      if ((world.platforms || []).some((platform) => coinBuriedInPlatform(coin, platform))) {
+        continue
+      }
+      if (world.obstacles.some((obstacle) => coinTouchesObstacle(coin, obstacle))) {
+        continue
+      }
+      if (world.coinItems.some((item) => Math.abs(item.x - x) < config.coinSpacing * 0.8)) {
+        continue
+      }
+      world.nextId += 1
+      world.coinItems.push({
+        ...createCoin(x, config.runCoinY, world.nextId, config),
+        pattern: open.x1 - open.x0 >= config.coinSpacing * 6 ? 'reward' : 'run',
+      })
+      previous = x
+      placed += 1
+    }
+  }
+}
+
+const HOP_DT = 1 / 60
+
+function landingBodies(from, next, speed, config) {
+  const boxes = []
+  const probe = characterBox({ distance: 0, pose: 'run', y: 0 }, config)
+  const start = from.x + 0.08
+  const end = from.x + from.w - 0.08
+  for (let body = start; body <= end + 1e-6; body += 0.14) {
+    const takeoffDistance = body - probe.x
+    const state = {
+      distance: takeoffDistance - speed * HOP_DT,
+      elapsed: 0,
+      y: from.surface,
+      vy: 0,
+      onGround: true,
+      doubleJumpUsed: false,
+      pose: 'run',
+      platforms: [from, next],
+    }
+    let jumped = false
+    const samples = []
+    let landed = false
+    for (let frame = 0; frame < 220; frame += 1) {
+      const input = { jumpPressed: false, slideHeld: false, pausePressed: false }
+      if (!jumped && state.onGround && state.distance + speed * HOP_DT >= takeoffDistance - 1e-6) {
+        input.jumpPressed = true
+      }
+      stepKinematics(state, input, HOP_DT, config, speed)
+      if (input.jumpPressed) {
+        jumped = true
+      }
+      if (!jumped) {
+        continue
+      }
+      const box = characterBox(state, config)
+      if (box.x + box.w > from.x + from.w && box.x < next.x) {
+        samples.push(box)
+      }
+      const overNext = box.x + box.w > next.x + 0.05 && box.x < next.x + next.w - 0.05
+      if (state.onGround && overNext && Math.abs(state.y - next.surface) <= 0.03) {
+        landed = true
+        break
+      }
+      if (state.onGround && state.y <= from.surface + 0.03 && state.distance > takeoffDistance + 0.12) {
+        break
+      }
+    }
+    if (landed) {
+      boxes.push(...samples)
+    }
+  }
+  return boxes
+}
+
+function sharedHopY(slowBoxes, fastBoxes, x, config) {
+  const coin = { x, y: 0, w: config.coin.w, h: config.coin.h }
+  let low = Infinity
+  let high = -Infinity
+  for (const box of [...slowBoxes, ...fastBoxes]) {
+    if (box.x < x + coin.w && box.x + box.w > x) {
+      low = Math.min(low, box.y)
+      high = Math.max(high, box.y + box.h - coin.h)
+    }
+  }
+  if (!(high >= low)) {
+    return null
+  }
+  for (let y = low; y <= high + 0.001; y += 0.04) {
+    coin.y = y
+    const slow = slowBoxes.some((box) => boxesOverlap(box, coin))
+    const fast = fastBoxes.some((box) => boxesOverlap(box, coin))
+    if (slow && fast) {
+      return y
+    }
+  }
+  return null
 }

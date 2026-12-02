@@ -1,5 +1,6 @@
 import { sampleJump } from './coins.js'
 import { ALLEY_CONFIG, runSpeed } from './config.js'
+import { landsWithSingleJump } from './hop.js'
 
 /**
  * The fence art stays on its original anchor: the bottom of the old 0.18m box.
@@ -81,49 +82,18 @@ export function platformReach(config = ALLEY_CONFIG) {
   }
 }
 
-function airSpanAbove(config, surface, doubleJump) {
-  const samples = sampleJump(config, { doubleJump })
-  let start = null
-  let end = null
-  for (const sample of samples) {
-    if (sample.y >= surface) {
-      if (start == null) {
-        start = sample.s
-      }
-      end = sample.s
-    }
-  }
-  if (start == null || end - start < 0.35) {
-    return null
-  }
-  return { start, end }
-}
-
 function landingFits(from, platform, config) {
-  const reach = platformReach(config)
-  if (platform.surface > reach.double + 1e-6 || platform.y < -1e-6) {
+  if (platform.y < -1e-6 || !(platform.surface >= 0.52)) {
     return false
   }
-  if (from.surface <= 0.001) {
-    const needsDouble = platform.surface > reach.single
-    return airSpanAbove(config, platform.surface, needsDouble) != null && platform.x - from.x >= 1.1
-  }
-
-  const rise = platform.surface - from.surface
-  const gap = platform.x - (from.x + from.w)
-  if (gap < 0.35 || gap > 1.9) {
+  const gap = from.w > 0.2 ? platform.x - (from.x + from.w) : platform.x - (from.x || 0)
+  if (from.w > 0.2 && (gap < 0.32 || gap > 0.95)) {
     return false
   }
-  if (rise <= 0.04) {
-    return true
-  }
-  if (rise <= reach.single && gap <= 1.15) {
-    return airSpanAbove(config, rise, false) != null
-  }
-  if (rise <= reach.double && gap >= 0.7) {
-    return airSpanAbove(config, rise, true) != null
-  }
-  return false
+  const band = config.speed
+  const fever = band * (config.feverSpeedMultiplier || 1)
+  return landsWithSingleJump(from, platform, band, config)
+    && landsWithSingleJump(from, platform, fever, config)
 }
 
 function pickType(world, rng) {
@@ -137,21 +107,11 @@ function pickType(world, rng) {
   return types[Math.floor(rng() * types.length)]
 }
 
-function pickSurface(rng, fromSurface, reach, first) {
-  const roll = rng()
-  const band = roll < 0.4 ? 'low' : roll < 0.72 ? 'mid' : 'high'
-  const ranges = {
-    low: [0.52, Math.max(0.58, reach.single)],
-    mid: [Math.max(reach.single + 0.12, 0.9), Math.min(1.18, reach.double)],
-    high: [Math.min(1.28, reach.double - 0.08), reach.double],
+function pickSurface(rng, fromSurface, first) {
+  if (first || fromSurface <= 0.001) {
+    return 0.52 + rng() * 0.12
   }
-  const [low, high] = ranges[band]
-  let surface = low + rng() * Math.max(0.02, high - low)
-  if (!first) {
-    const cap = fromSurface + (rng() < 0.35 ? reach.double : reach.single)
-    surface = Math.min(surface, cap)
-  }
-  return Math.max(0.52, Math.min(surface, reach.double))
+  return fromSurface + 0.08 + rng() * 0.26
 }
 
 function pickWidth(type, surface, rng) {
@@ -201,13 +161,12 @@ function fillGap(world, gapStart, gapEnd, rng, config) {
     return
   }
 
-  const reach = platformReach(config)
   let cursor = gapStart + GROUND_LEAD
   let from = { x: gapStart, w: 0, surface: 0 }
   for (let index = 0; index < wanted; index += 1) {
-    let stepGap = index === 0 ? 0 : 0.42 + rng() * (rng() < 0.65 ? 0.5 : 0.9)
+    let stepGap = index === 0 ? 0 : 0.36 + rng() * 0.28
     const type = pickType(world, rng)
-    const surface = pickSurface(rng, from.surface, reach, index === 0)
+    const surface = pickSurface(rng, from.surface, index === 0)
     const width = pickWidth(type, surface, rng)
     if (width == null) {
       break
@@ -233,8 +192,8 @@ function fillGap(world, gapStart, gapEnd, rng, config) {
       ? config
       : { ...config, speed: runSpeed(config, false, x) }
     if (!landingFits(from, candidate, local)) {
-      const lowered = Math.min(surface, from.surface + (index === 0 ? reach.double : reach.single))
-      candidate.surface = Math.max(0.52, lowered)
+      const lowered = Math.max(0.52, (from.surface || 0) + (index === 0 ? 0.08 : 0.06))
+      candidate.surface = lowered
       candidate.y = candidate.surface - width * aspectOf(type)
       if (candidate.y < 0 || !landingFits(from, candidate, local)) {
         break

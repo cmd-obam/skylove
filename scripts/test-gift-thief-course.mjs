@@ -3,6 +3,7 @@ import test from 'node:test'
 import { ALLEY_CONFIG, runSpeed } from '../src/games/giftThief/config.js'
 import { trackClears } from '../src/games/giftThief/clearance.js'
 import { createWorld } from '../src/games/giftThief/physics.js'
+import { landsWithSingleJump } from '../src/games/giftThief/hop.js'
 import { placePlatforms, platformReach } from '../src/games/giftThief/platforms.js'
 import { createCourseSeed, mulberry32 } from '../src/games/giftThief/random.js'
 import { buildRoute, isRoutePattern, rehearseRoute, routeSpeeds } from '../src/games/giftThief/routes.js'
@@ -155,7 +156,8 @@ test('발판 경로는 착지, 발판 위 점프, 큰 장애물, 연속 발판�
     }
     const stairs = (world.platforms || []).filter((platform) => platform.role === 'stairs')
     for (let index = 1; index < stairs.length; index += 1) {
-      if (stairs[index].x - (stairs[index - 1].x + stairs[index - 1].w) < 3 && stairs[index].surface - stairs[index - 1].surface > 0.72) {
+      const gap = stairs[index].x - (stairs[index - 1].x + stairs[index - 1].w)
+      if (gap < 3 && stairs[index].surface - stairs[index - 1].surface > 0.45) {
         doubledStairs += 1
       }
     }
@@ -172,10 +174,52 @@ test('발판 경로는 착지, 발판 위 점프, 큰 장애물, 연속 발판�
   assert.ok(seen.step >= 3, `step ${seen.step}`)
   assert.ok(seen.stairs >= 3, `stairs ${seen.stairs}`)
   assert.ok(seen.vault >= 3, `vault ${seen.vault}`)
-  assert.ok(doubledStairs > 0, 'stairs double')
+  assert.equal(doubledStairs, 0)
   assert.ok(routes / pieces < 0.4, `route share ${routes}/${pieces}`)
   assert.ok(routes / pieces > 0.04, `route share ${routes}/${pieces}`)
   assert.ok(signatures.size > 8)
+})
+
+test('기본 발판 연결은 1단 점프의 착지 시점과 수평 거리로 도달한다', () => {
+  const speeds = [
+    ALLEY_CONFIG.speed,
+    runSpeed(ALLEY_CONFIG, false, 500),
+    runSpeed(ALLEY_CONFIG, true, 500),
+  ]
+  let groundHops = 0
+  let rises = 0
+  let chains = 0
+  for (let seed = 1; seed <= 24; seed += 1) {
+    const world = courseOf(seed * 131 + 9)
+    const platforms = (world.platforms || []).slice().sort((left, right) => left.x - right.x)
+    platforms.forEach((platform, index) => {
+      const earlier = platforms[index - 1]
+      const gap = earlier ? platform.x - (earlier.x + earlier.w) : Infinity
+      const fromDeck = earlier && gap < 1.2
+      const from = fromDeck
+        ? earlier
+        : { x: Math.max(0, platform.x - 6), w: 0, surface: 0 }
+      if (!fromDeck && platform.surface > 0.72) {
+        return
+      }
+      const speed = runSpeed(ALLEY_CONFIG, false, platform.x)
+      const fever = runSpeed(ALLEY_CONFIG, true, platform.x)
+      assert.equal(landsWithSingleJump(from, platform, speed, ALLEY_CONFIG), true, `seed ${seed} band ${index}`)
+      assert.equal(landsWithSingleJump(from, platform, fever, ALLEY_CONFIG), true, `seed ${seed} fever ${index}`)
+      if (!fromDeck) {
+        groundHops += 1
+      } else if (platform.surface > earlier.surface + 0.05) {
+        rises += 1
+        chains += 1
+      } else {
+        chains += 1
+      }
+    })
+  }
+  assert.ok(groundHops >= 8, `ground ${groundHops}`)
+  assert.ok(rises >= 4, `rises ${rises}`)
+  assert.ok(chains >= 8, `chains ${chains}`)
+  assert.ok(speeds[2] > speeds[1] && speeds[1] > speeds[0])
 })
 
 test('같은 시드는 같은 코스이고 다른 시드는 다른 코스다', () => {
@@ -238,15 +282,18 @@ test('시드 100개의 장애물, 발판, 동전은 서로 다르고 넘을 수 
     let patternRun = 1
     let lastGroup = world.obstacles[0]?.group
     let lastPattern = world.obstacles[0]?.pattern
+    let lastEdge = world.obstacles[0] ? world.obstacles[0].x + world.obstacles[0].w : 0
     for (let index = 1; index < world.obstacles.length; index += 1) {
       const item = world.obstacles[index]
       typeRun = item.type === world.obstacles[index - 1].type ? typeRun + 1 : 1
       assert.ok(typeRun <= 2, sequence)
       if (item.group !== lastGroup) {
-        patternRun = item.pattern === lastPattern ? patternRun + 1 : 1
+        const routeBetween = (world.platforms || []).some((platform) => platform.role && platform.x > lastEdge && platform.x < item.x)
+        patternRun = item.pattern === lastPattern && !routeBetween ? patternRun + 1 : 1
         assert.ok(patternRun <= 2, sequence)
         lastGroup = item.group
         lastPattern = item.pattern
+        lastEdge = item.x + item.w
       }
     }
     assert.ok(world.obstacles.filter((item) => item.x < 40).every((item) => item.type !== 'clothing' && item.pattern !== 'pair'))

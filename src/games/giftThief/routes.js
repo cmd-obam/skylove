@@ -114,24 +114,23 @@ function layoutStep(origin, rng) {
 }
 
 function layoutStairs(origin, rng) {
-  const count = rng() < 0.62 ? 2 : 3
+  const count = rng() < 0.35 ? 2 : 3
   const platforms = []
   let from = 0
   for (let index = 0; index < count; index += 1) {
     const type = pickType(rng)
-    const needDouble = index > 0 && rng() < 0.55
-    const rise = needDouble ? 0.78 + rng() * 0.22 : 0.08 + rng() * 0.28
+    const rise = 0.1 + rng() * 0.24
     const surface = index === 0
-      ? 0.52 + rng() * 0.16
-      : Math.min(1.5, from + rise)
-    const width = pickWidth(type, surface, rng, 1.5, index === count - 1 ? 2.2 : 1.9)
+      ? 0.52 + rng() * 0.1
+      : Math.min(1.35, from + rise)
+    const width = pickWidth(type, surface, rng, 1.65, index === count - 1 ? 2.2 : 2.05)
     if (width == null) {
       return null
     }
     const previous = platforms[index - 1]
     const x = previous
-      ? previous.x + previous.w + (needDouble ? 0.7 + rng() * 0.45 : 0.42 + rng() * 0.55)
-      : origin + 2.0 + rng() * 0.9
+      ? previous.x + previous.w + 0.36 + rng() * 0.22
+      : origin + 2.0 + rng() * 0.7
     const platform = makePlatform(type, x, surface, width, 'stairs')
     if (!platform || (previous && platform.surface > previous.surface + 1.15)) {
       return null
