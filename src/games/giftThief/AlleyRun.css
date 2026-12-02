@@ -76,8 +76,8 @@
 }
 
 .alley-run__coin-icon {
-  width: 0.95em;
-  height: 0.95em;
+  width: 1.35em;
+  height: 1.35em;
   background: url('./coin.png') center / contain no-repeat;
 }
 
