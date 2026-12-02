@@ -64,9 +64,53 @@ function unlockedPatterns(tailX) {
   return ids
 }
 
-function spacingJitter(tailX, rng, config) {
-  const progress = Math.min(1, Math.max(0, tailX) / 200)
-  return rng() * config.gapJitter * (1.4 - 0.8 * progress)
+function rhythmGap(rng) {
+  const roll = rng()
+  if (roll < 0.24) {
+    return 0.25 + rng() * 0.55
+  }
+  if (roll < 0.68) {
+    return 0.9 + rng() * 1.35
+  }
+  if (roll < 0.86) {
+    return 2.3 + rng() * 2.1
+  }
+  return 6.4 + rng() * 2.6
+}
+
+function patternWeight(id, context) {
+  const counts = context.counts || {}
+  const total = Object.values(counts).reduce((sum, count) => sum + count, 0)
+  let weight = 1
+  if (total >= 5) {
+    const share = (counts[id] || 0) / total
+    if (share >= 0.36) {
+      weight *= 0.28
+    }
+    if ((counts[id] || 0) === 0) {
+      weight *= 4
+    }
+  }
+  const recent = context.recent || []
+  if (recent[recent.length - 1] === id) {
+    weight *= 0.2
+  } else if (recent[recent.length - 2] === id) {
+    weight *= 0.5
+  }
+  return Math.max(0.05, weight)
+}
+
+function pickWeighted(ids, rng, context) {
+  const weights = ids.map((id) => patternWeight(id, context))
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  let cursor = rng() * total
+  for (let index = 0; index < ids.length; index += 1) {
+    cursor -= weights[index]
+    if (cursor <= 0) {
+      return ids[index]
+    }
+  }
+  return ids[ids.length - 1]
 }
 
 function pickPairParts(rng, lastType, repeatCount) {
@@ -85,7 +129,6 @@ function pickPairParts(rng, lastType, repeatCount) {
 }
 
 function buildChoice(id, lastType, rng, config, context) {
-  const tailX = context.tailX || 0
   const previous = context.lastParts
   if (id === 'pair') {
     const [first, second] = pickPairParts(rng, lastType, context.repeatCount || 0)
@@ -94,10 +137,12 @@ function buildChoice(id, lastType, rng, config, context) {
     if (minimum == null || !Number.isFinite(minimum)) {
       return null
     }
+    const open = rhythmGap(rng)
     return {
       pattern: 'pair',
       parts: nextParts,
-      gap: (previous?.length ? minimum : 0) + spacingJitter(tailX, rng, config),
+      gap: (previous?.length ? minimum : 0) + open,
+      open,
       innerGap: PAIR_GAP,
     }
   }
@@ -106,8 +151,8 @@ function buildChoice(id, lastType, rng, config, context) {
   if (minimum == null || !Number.isFinite(minimum)) {
     return null
   }
-  const gap = (previous?.length ? minimum : 0) + spacingJitter(tailX, rng, config)
-  return { pattern: id, parts: [id], gap, innerGap: 0 }
+  const open = rhythmGap(rng)
+  return { pattern: id, parts: [id], gap: (previous?.length ? minimum : 0) + open, open, innerGap: 0 }
 }
 
 export function chooseSpawn(lastType, rng, config = ALLEY_CONFIG, repeatCount = 0, context = {}) {
@@ -128,7 +173,7 @@ export function chooseSpawn(lastType, rng, config = ALLEY_CONFIG, repeatCount = 
 
   const attemptContext = { ...context, tailX, repeatCount }
   for (let attempt = 0; attempt < 16 && ids.length > 0; attempt += 1) {
-    const id = ids[Math.floor(rng() * ids.length)]
+    const id = pickWeighted(ids, rng, attemptContext)
     const choice = buildChoice(id, lastType, rng, config, attemptContext)
     if (choice) {
       return choice
@@ -205,13 +250,15 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       lastParts: world.lastParts,
       patternRun: world.patternRun || 0,
       repeatCount: world.spawnRun || 0,
+      counts: world.patternCounts || {},
+      recent: world.recentPatterns || [],
     })
     if (!choice) {
       break
     }
     const gap = world.lastParts?.length
       ? choice.gap
-      : Math.max(choice.gap, config.firstObstacleAt)
+      : config.firstObstacleAt + Math.min(choice.open || 0, 4) * 0.45
 
     const speedConfig = { ...config, speed: runSpeed(config, world.feverActive) }
     const spawned = []
@@ -227,9 +274,13 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       cursor = obstacle.x + obstacle.w + (index === 0 ? choice.innerGap : 0)
     }
 
-    const trail = spawned.length === 2
-      ? pairCoinTrail(spawned[0], spawned[1], speedConfig, { minX: world.tailX })
-      : coinTrail(spawned[0], speedConfig, { minX: world.tailX })
+    const smallBin = spawned.length === 1 && (spawned[0].type === 'trash' || spawned[0].type === 'recycling')
+    const useFlat = smallBin && queueFlatCoins(world, world.tailX, spawned[0].x, config)
+    const trail = useFlat
+      ? { coins: [] }
+      : spawned.length === 2
+        ? pairCoinTrail(spawned[0], spawned[1], speedConfig, { minX: world.tailX })
+        : coinTrail(spawned[0], speedConfig, { minX: world.tailX })
 
     for (const obstacle of spawned) {
       world.coinItems = world.coinItems.filter((coin) => !coinTouchesObstacle(coin, obstacle))
@@ -248,6 +299,7 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
     world.lastParts = choice.parts.slice()
     world.patternRun = choice.pattern === world.lastPattern ? (world.patternRun || 0) + 1 : 1
     world.lastPattern = choice.pattern
+    world.recentPatterns = [...(world.recentPatterns || []), choice.pattern].slice(-4)
     world.tailX = spawned[spawned.length - 1].x + spawned[spawned.length - 1].w
     world.spawnCounts = world.spawnCounts || {}
     world.patternCounts = world.patternCounts || {}
@@ -260,6 +312,77 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       if (total === 1 || total % 12 === 0) {
         console.info('[gift-thief] obstacles', { ...world.spawnCounts, patterns: { ...world.patternCounts } })
       }
+    }
+  }
+
+  return world
+}
+
+function queueFlatCoins(world, gapStart, obstacleX, config) {
+  const rng = world.coinRng || world.rng || Math.random
+  const roll = rng()
+  const x0 = gapStart + 0.9
+  const x1 = obstacleX - 3.4
+  if (roll > 0.46 || x1 - x0 < config.coinSpacing * 3) {
+    return false
+  }
+  world.pendingGroundCoins = world.pendingGroundCoins || []
+  world.pendingGroundCoins.push({ x0, x1, y: config.runCoinY, pattern: 'run' })
+  return true
+}
+
+function longestOpenSpan(span, blockers) {
+  const cuts = [span.x0, span.x1]
+  for (const blocker of blockers) {
+    const left = Math.max(span.x0, blocker.x)
+    const right = Math.min(span.x1, blocker.x + blocker.w)
+    if (right > left) {
+      cuts.push(left, right)
+    }
+  }
+  cuts.sort((left, right) => left - right)
+  let best = null
+  for (let index = 0; index < cuts.length - 1; index += 1) {
+    const start = cuts[index]
+    const end = cuts[index + 1]
+    const blocked = blockers.some((blocker) => start < blocker.x + blocker.w - 0.001 && end > blocker.x + 0.001)
+    if (!blocked && (best == null || end - start > best.x1 - best.x0)) {
+      best = { x0: start, x1: end }
+    }
+  }
+  return best
+}
+
+/** Lay one flat row in the open approach. Platforms and obstacles are already placed. */
+export function commitGroundCoins(world, config = ALLEY_CONFIG) {
+  const pending = world.pendingGroundCoins || []
+  world.pendingGroundCoins = []
+  const blockers = [
+    ...(world.platforms || []).map((platform) => ({ x: platform.x - 0.2, w: platform.w + 0.4 })),
+    ...world.obstacles.map((obstacle) => ({ x: obstacle.x - 0.25, w: obstacle.w + 0.5 })),
+  ]
+
+  for (const span of pending) {
+    const open = longestOpenSpan(span, blockers)
+    if (!open || open.x1 - open.x0 < config.coinSpacing * 3) {
+      continue
+    }
+    let previous = open.x0 - config.coinSpacing
+    for (let x = open.x0; x + config.coin.w < open.x1; x += config.coinSpacing) {
+      if (x < previous + config.coinSpacing * 0.8 - 0.001) {
+        continue
+      }
+      const coin = { x, y: span.y, w: config.coin.w, h: config.coin.h }
+      const crowded = world.coinItems.some((item) => Math.abs(item.x - x) < config.coinSpacing * 0.8)
+      if (crowded || world.obstacles.some((obstacle) => coinTouchesObstacle(coin, obstacle))) {
+        continue
+      }
+      world.nextId += 1
+      world.coinItems.push({
+        ...createCoin(x, span.y, world.nextId, config),
+        pattern: span.pattern,
+      })
+      previous = x
     }
   }
 

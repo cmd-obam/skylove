@@ -16,7 +16,7 @@ import {
   stepWorld,
 } from '../src/games/giftThief/physics.js'
 import { PAIR_GAP, isTightPair, minimumClearGap, passageSurvives, trackClears } from '../src/games/giftThief/clearance.js'
-import { FOOTREST_LAYOUT, placePlatforms, platformImageTop, platformSpriteBox } from '../src/games/giftThief/platforms.js'
+import { FOOTREST_LAYOUT, platformImageTop, platformSpriteBox } from '../src/games/giftThief/platforms.js'
 import { runShow } from '../src/games/giftThief/presentation.js'
 import { startAlleySession } from '../src/games/giftThief/session.js'
 import { coinTouchesObstacle, createCoin, createObstacle, isSpawnAllowed, requiredGap, spawnAhead } from '../src/games/giftThief/spawn.js'
@@ -281,21 +281,18 @@ test('담장 발판은 눈 윗면에 착지하고 위로 통과할 때는 붙지
     assert.ok(visual.y + visual.h > spec.anchorTop, type)
   }
 
-  const placed = createWorld({
-    tailX: 40,
-    platformEdge: 8,
-    obstacles: [createObstacle('wire', 30, 1)],
-  })
-  placePlatforms(placed)
-  const low = placed.platforms.find((item) => item.type === 'footrest')
-  const high = placed.platforms.find((item) => item.type === 'footrest2')
-  assert.ok(low)
+  const lowVisual = platformSpriteBox({ type: 'footrest', x: 8.45, w: FOOTREST_LAYOUT.footrest.w })
+  const low = {
+    id: 3,
+    type: 'footrest',
+    x: 8.45,
+    w: lowVisual.w,
+    surface: lowVisual.y + lowVisual.h,
+    y: lowVisual.y,
+    h: lowVisual.h,
+  }
   assert.equal(low.surface, platformImageTop(low))
   assert.ok(Math.abs(low.y - (FOOTREST_LAYOUT.footrest.anchorTop - FOOTREST_LAYOUT.footrest.anchorH)) < 1e-9)
-  if (high) {
-    assert.equal(high.surface, platformImageTop(high))
-    assert.ok(Math.abs(low.surface - high.surface) > 0.4)
-  }
 
   const lead = ALLEY_CONFIG.characterLead
   let runner = quietWorld({

@@ -1,9 +1,13 @@
 import { ALLEY_CONFIG, FEVER_COIN_GOAL, cautionParts, feetMeetSolid, jumpSpeed, runSpeed } from './config.js'
 import { placePlatforms, platformSurface } from './platforms.js'
-import { settlePlatformCoins, spawnAhead } from './spawn.js'
+import { createCourseSeed, createCourseStreams, mulberry32 } from './random.js'
+import { commitGroundCoins, settlePlatformCoins, spawnAhead } from './spawn.js'
 
 export function createWorld({
-  rng = Math.random,
+  seed,
+  rng,
+  platformRng,
+  coinRng,
   nextId = 1,
   tailX = 0,
   obstacles = [],
@@ -22,6 +26,9 @@ export function createWorld({
   gameOver = false,
   gameOverReason = '',
 } = {}) {
+  const courseSeed = Number.isInteger(seed) ? (seed >>> 0) : (rng ? null : createCourseSeed())
+  const streams = courseSeed == null ? null : createCourseStreams(courseSeed)
+
   return {
     distance,
     elapsed: 0,
@@ -49,7 +56,13 @@ export function createWorld({
     tailX,
     lastType: null,
     nextId,
-    rng,
+    seed: streams?.seed ?? (Number.isInteger(seed) ? (seed >>> 0) : null),
+    rng: rng || streams?.obstacle || Math.random,
+    platformRng: platformRng || streams?.platform || mulberry32(0x504c4154),
+    coinRng: coinRng || streams?.coin || mulberry32(0x434f494e),
+    recentPatterns: [],
+    pendingGroundCoins: [],
+    platformRecent: [],
   }
 }
 
@@ -280,6 +293,9 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
     platforms: (world.platforms || []).map((item) => ({ ...item })),
     platformEdge: world.platformEdge || 0,
     platformCount: world.platformCount || 0,
+    recentPatterns: [...(world.recentPatterns || [])],
+    pendingGroundCoins: (world.pendingGroundCoins || []).map((item) => ({ ...item })),
+    platformRecent: [...(world.platformRecent || [])],
   }
   const feverWasActive = next.feverActive
   const safeDt = Math.min(config.maxDt, dt)
@@ -290,6 +306,7 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
 
   spawnAhead(next, next.distance, config)
   placePlatforms(next, config)
+  commitGroundCoins(next, config)
   settlePlatformCoins(next, config)
 
   const body = characterBox(next, config)
