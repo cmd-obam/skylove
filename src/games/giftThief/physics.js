@@ -300,7 +300,7 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
   const feverWasActive = next.feverActive
   const safeDt = Math.min(config.maxDt, dt)
 
-  stepKinematics(next, input, safeDt, config, runSpeed(config, feverWasActive))
+  stepKinematics(next, input, safeDt, config, runSpeed(config, feverWasActive, next.distance))
   next.hitFlash = Math.max(0, next.hitFlash - safeDt)
   next.invulnerableTime = Math.max(0, next.invulnerableTime - safeDt)
 

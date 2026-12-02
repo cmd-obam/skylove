@@ -128,12 +128,18 @@ function pickPairParts(rng, lastType, repeatCount) {
   return [first, second]
 }
 
+function bandConfig(config, distance) {
+  const speed = runSpeed(config, false, distance)
+  return Math.abs(speed - config.speed) < 1e-12 ? config : { ...config, speed }
+}
+
 function buildChoice(id, lastType, rng, config, context) {
   const previous = context.lastParts
+  const speedConfig = bandConfig(config, (context.tailX || 0) + 24)
   if (id === 'pair') {
     const [first, second] = pickPairParts(rng, lastType, context.repeatCount || 0)
     const nextParts = [first, second]
-    const minimum = previous?.length ? gapBetween(previous, nextParts, config) : 0
+    const minimum = previous?.length ? gapBetween(previous, nextParts, speedConfig) : 0
     if (minimum == null || !Number.isFinite(minimum)) {
       return null
     }
@@ -147,7 +153,7 @@ function buildChoice(id, lastType, rng, config, context) {
     }
   }
 
-  const minimum = previous?.length ? gapBetween(previous, [id], config) : 0
+  const minimum = previous?.length ? gapBetween(previous, [id], speedConfig) : 0
   if (minimum == null || !Number.isFinite(minimum)) {
     return null
   }
@@ -260,7 +266,6 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       ? choice.gap
       : config.firstObstacleAt + Math.min(choice.open || 0, 4) * 0.45
 
-    const speedConfig = { ...config, speed: runSpeed(config, world.feverActive) }
     const spawned = []
     let cursor = world.tailX + gap
     world.nextId += 1
@@ -274,6 +279,7 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       cursor = obstacle.x + obstacle.w + (index === 0 ? choice.innerGap : 0)
     }
 
+    const speedConfig = bandConfig(config, spawned[0].x)
     const smallBin = spawned.length === 1 && (spawned[0].type === 'trash' || spawned[0].type === 'recycling')
     const useFlat = smallBin && queueFlatCoins(world, world.tailX, spawned[0].x, config)
     const trail = useFlat

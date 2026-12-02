@@ -1,5 +1,5 @@
 import { sampleJump } from './coins.js'
-import { ALLEY_CONFIG } from './config.js'
+import { ALLEY_CONFIG, runSpeed } from './config.js'
 
 /**
  * The fence art stays on its original anchor: the bottom of the old 0.18m box.
@@ -224,11 +224,14 @@ function fillGap(world, gapStart, gapEnd, rng, config) {
       }
     }
     const candidate = { x, w: width, surface, y: surface - width * aspectOf(type) }
-    if (!landingFits(from, candidate, config)) {
+    const local = Math.abs(runSpeed(config, false, x) - config.speed) < 1e-12
+      ? config
+      : { ...config, speed: runSpeed(config, false, x) }
+    if (!landingFits(from, candidate, local)) {
       const lowered = Math.min(surface, from.surface + (index === 0 ? reach.double : reach.single))
       candidate.surface = Math.max(0.52, lowered)
       candidate.y = candidate.surface - width * aspectOf(type)
-      if (candidate.y < 0 || !landingFits(from, candidate, config)) {
+      if (candidate.y < 0 || !landingFits(from, candidate, local)) {
         break
       }
     }

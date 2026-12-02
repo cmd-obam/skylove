@@ -163,9 +163,14 @@ export function runnerCoat() {
   return RUNNER_COLORS.coat
 }
 
-/** World speed. Fever multiplies every scrolling element; the timer stays on real time. */
-export function runSpeed(config = ALLEY_CONFIG, feverActive = false) {
-  return config.speed * (feverActive ? config.feverSpeedMultiplier : 1)
+/**
+ * World speed. Every 100m multiplies the base speed by 1.1.
+ * Fever multiplies that band once. It is not applied inside the band again.
+ */
+export function runSpeed(config = ALLEY_CONFIG, feverActive = false, distance = 0) {
+  const steps = Number.isFinite(distance) && distance >= 100 ? Math.floor(distance / 100) : 0
+  const fever = feverActive ? config.feverSpeedMultiplier : 1
+  return config.speed * Math.pow(1.1, steps) * fever
 }
 
 /**

@@ -30,6 +30,34 @@ function signature(world) {
   return `${obstacles}#${platforms}`
 }
 
+test('500m까지 빨라져도 장애물과 발판과 동전이 겹치지 않고 통과된다', () => {
+  for (const seed of [11, 29, 83]) {
+    const world = createWorld({ seed })
+    let guard = 0
+    while (world.tailX < 520 && guard < 80) {
+      guard += 1
+      world.distance = world.tailX
+      spawnAhead(world, world.distance)
+      placePlatforms(world)
+      commitGroundCoins(world)
+      settlePlatformCoins(world)
+    }
+    assert.ok(world.tailX >= 520, `seed ${seed}`)
+    assert.equal(trackClears(world.obstacles), true, `seed ${seed}`)
+    for (let index = 1; index < world.obstacles.length; index += 1) {
+      const gap = world.obstacles[index].x - (world.obstacles[index - 1].x + world.obstacles[index - 1].w)
+      assert.ok(gap > 0.05, `seed ${seed}`)
+    }
+    for (const coin of world.coinItems) {
+      assert.equal(world.obstacles.some((obstacle) => coinTouchesObstacle(coin, obstacle)), false, `seed ${seed}`)
+    }
+    for (let index = 1; index < world.platforms.length; index += 1) {
+      const previous = world.platforms[index - 1]
+      assert.ok(world.platforms[index].x >= previous.x + previous.w - 0.02, `seed ${seed}`)
+    }
+  }
+})
+
 test('같은 시드는 같은 코스이고 다른 시드는 다른 코스다', () => {
   const left = courseOf(481516)
   const right = courseOf(481516)

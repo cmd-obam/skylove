@@ -1,5 +1,5 @@
 import { coinTrail, pairCoinTrail, wantsDoubleJump } from './coins.js'
-import { ALLEY_CONFIG } from './config.js'
+import { ALLEY_CONFIG, runSpeed } from './config.js'
 import { bodyHitsObstacle, characterBox, stepKinematics } from './physics.js'
 
 const gapCache = new Map()
@@ -61,7 +61,11 @@ function makeObstacle(type, x, id, config) {
   }
 }
 
-function decide(state, obstacles, plans, config, dt) {
+function paceSpeed(config, distance, followDistance) {
+  return followDistance ? runSpeed(config, false, distance) : config.speed
+}
+
+function decide(state, obstacles, plans, config, dt, speed) {
   const lead = config.characterLead
   const x = state.distance + lead
   const upcoming = obstacles.find((obstacle) => obstacle.x + obstacle.w > x - 0.01)
@@ -71,7 +75,7 @@ function decide(state, obstacles, plans, config, dt) {
 
   if (upcoming.kind === 'overhead') {
     const front = x + config.runBox.w
-    const slideFrom = upcoming.x - config.speed * 0.25
+    const slideFrom = upcoming.x - speed * 0.25
     if (front >= slideFrom && x <= upcoming.x + upcoming.w + 0.05) {
       return { jumpPressed: false, slideHeld: true, pausePressed: false }
     }
@@ -83,7 +87,7 @@ function decide(state, obstacles, plans, config, dt) {
     return emptyInput()
   }
   const needDouble = Boolean(plan?.doubleJump)
-  if (state.onGround && state.distance + config.speed * dt >= plan.takeoffDistance - 1e-6) {
+  if (state.onGround && state.distance + speed * dt >= plan.takeoffDistance - 1e-6) {
     return { jumpPressed: true, slideHeld: false, pausePressed: false }
   }
   if (
@@ -141,7 +145,7 @@ export function passageSurvives(types, gap, config = ALLEY_CONFIG, dt = 1 / 60) 
 
   while (state.distance < limit && guard < guardLimit) {
     guard += 1
-    const input = decide(state, obstacles, plans, config, dt)
+    const input = decide(state, obstacles, plans, config, dt, config.speed)
     stepKinematics(state, input, dt, config, config.speed)
     const body = characterBox(state, config)
     for (const obstacle of obstacles) {
@@ -183,30 +187,39 @@ export function minimumClearGap(lastType, nextType, config = ALLEY_CONFIG) {
   return result
 }
 
-function planObstacles(obstacles, config) {
+function planConfig(config, obstacle, followDistance) {
+  if (!followDistance) {
+    return config
+  }
+  const speed = runSpeed(config, false, obstacle.x)
+  return speed === config.speed ? config : { ...config, speed }
+}
+
+function planObstacles(obstacles, config, followDistance = false) {
   const plans = new Map()
   for (let index = 0; index < obstacles.length; index += 1) {
     const obstacle = obstacles[index]
     const next = obstacles[index + 1]
+    const local = planConfig(config, obstacle, followDistance)
     if (isTightPair(obstacle, next)) {
-      const trail = pairCoinTrail(obstacle, next, config)
+      const trail = pairCoinTrail(obstacle, next, local)
       plans.set(obstacle, trail)
       plans.set(next, { ...trail, skip: true })
       index += 1
       continue
     }
     if (obstacle.kind !== 'overhead') {
-      plans.set(obstacle, coinTrail(obstacle, config))
+      plans.set(obstacle, coinTrail(obstacle, local))
     }
   }
   return plans
 }
 
-function simulateTrack(obstacles, config = ALLEY_CONFIG, dt = 1 / 60) {
+function simulateTrack(obstacles, config = ALLEY_CONFIG, dt = 1 / 60, followDistance = false) {
   if (obstacles.length === 0) {
     return { cleared: false, hit: null, state: null }
   }
-  const plans = planObstacles(obstacles, config)
+  const plans = planObstacles(obstacles, config, followDistance)
   let start = obstacles[0].x - config.characterLead - 6
   for (const obstacle of obstacles) {
     const plan = plans.get(obstacle)
@@ -231,8 +244,9 @@ function simulateTrack(obstacles, config = ALLEY_CONFIG, dt = 1 / 60) {
 
   while (state.distance < limit && guard < guardLimit) {
     guard += 1
-    const input = decide(state, obstacles, plans, config, dt)
-    stepKinematics(state, input, dt, config, config.speed)
+    const speed = paceSpeed(config, state.distance, followDistance)
+    const input = decide(state, obstacles, plans, config, dt, speed)
+    stepKinematics(state, input, dt, config, speed)
     const body = characterBox(state, config)
     for (const obstacle of obstacles) {
       if (bodyHitsObstacle(body, obstacle, config)) {
@@ -263,12 +277,12 @@ function simulateTrack(obstacles, config = ALLEY_CONFIG, dt = 1 / 60) {
 }
 
 export function trackClears(obstacles, config = ALLEY_CONFIG, dt = 1 / 60) {
-  return simulateTrack(obstacles, config, dt).cleared
+  return simulateTrack(obstacles, config, dt, true).cleared
 }
 
 /** First contact on a placed track, for spawn checks. */
 export function trackHit(obstacles, config = ALLEY_CONFIG, dt = 1 / 60) {
-  return simulateTrack(obstacles, config, dt).hit
+  return simulateTrack(obstacles, config, dt, true).hit
 }
 
 function placeSequence(steps, config) {
@@ -306,10 +320,10 @@ export function gapBetween(previousParts, nextParts, config = ALLEY_CONFIG) {
   }
 
   const known = [...(previousParts || []), ...(nextParts || [])].every((type) => config.obstacles[type])
-  const fits = (gap) => trackClears(placeSequence([
+  const fits = (gap) => simulateTrack(placeSequence([
     ...stepsFor(previousParts, 0),
     ...stepsFor(nextParts, gap),
-  ], config), config)
+  ], config), config, 1 / 60, false).cleared
 
   let result = null
   if (known && previousParts?.length && nextParts?.length && fits(12)) {

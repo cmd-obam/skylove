@@ -1203,6 +1203,43 @@ test('장애물과 동전은 월드 좌표에 고정되고 같은 달리기 속�
   assert.equal(fever.coinItems[0].x, 8)
 })
 
+test('100m마다 속도가 10%씩 늘고 피버는 그 속도에 1.6만 곱한다', () => {
+  const marks = [0, 99, 100, 199, 200, 300, 500]
+  for (const distance of marks) {
+    const expected = 2.4 * Math.pow(1.1, Math.floor(distance / 100))
+    assert.ok(Math.abs(runSpeed(ALLEY_CONFIG, false, distance) - expected) < 1e-9, String(distance))
+    assert.ok(Math.abs(runSpeed(ALLEY_CONFIG, true, distance) - expected * 1.6) < 1e-9, `fever ${distance}`)
+  }
+
+  const dt = 1 / 60
+  const stepDistance = (distance, fever = false) => {
+    const world = quietWorld({
+      distance,
+      tailX: 1e9,
+      platformEdge: 1e9,
+      feverActive: fever,
+      feverTimeLeft: 10,
+      projectileImmune: fever,
+    })
+    return stepWorld(world, empty, dt).distance - distance
+  }
+
+  assert.ok(Math.abs(stepDistance(0) - runSpeed(ALLEY_CONFIG, false, 0) * dt) < 1e-9)
+  assert.ok(Math.abs(stepDistance(99) - runSpeed(ALLEY_CONFIG, false, 99) * dt) < 1e-9)
+  assert.ok(Math.abs(stepDistance(100) - runSpeed(ALLEY_CONFIG, false, 100) * dt) < 1e-9)
+  assert.ok(Math.abs(stepDistance(199) - runSpeed(ALLEY_CONFIG, false, 199) * dt) < 1e-9)
+  assert.ok(Math.abs(stepDistance(200) - runSpeed(ALLEY_CONFIG, false, 200) * dt) < 1e-9)
+  assert.ok(Math.abs(stepDistance(300) - runSpeed(ALLEY_CONFIG, false, 300) * dt) < 1e-9)
+  assert.ok(Math.abs(stepDistance(500) - runSpeed(ALLEY_CONFIG, false, 500) * dt) < 1e-9)
+  assert.ok(Math.abs(stepDistance(200, true) - runSpeed(ALLEY_CONFIG, true, 200) * dt) < 1e-9)
+  assert.ok(stepDistance(100) > stepDistance(99))
+  assert.ok(stepDistance(200, true) > stepDistance(200))
+
+  const restarted = startAlleySession()
+  assert.equal(restarted.world.distance, 0)
+  assert.ok(Math.abs(runSpeed(ALLEY_CONFIG, false, restarted.world.distance) - 2.4) < 1e-9)
+})
+
 test('피버는 이동 속도를 배율만큼 올리고 끝나면 2.4m/s로 돌아오며 타이머는 실제 시간이다', () => {
   assert.equal(runSpeed(ALLEY_CONFIG, false), 2.4)
   assert.equal(runSpeed(ALLEY_CONFIG, true), 2.4 * ALLEY_CONFIG.feverSpeedMultiplier)
