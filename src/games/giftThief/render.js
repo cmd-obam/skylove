@@ -2,6 +2,7 @@ import { ALLEY_CONFIG, CAUTION_SLIP, RUNNER_COLORS, pixelsPerMeter, runnerCoat }
 import { characterBox } from './physics.js'
 import { doubleJumpFrame } from './doubleJumpAnim.js'
 import { FOOTREST_LAYOUT, platformSpriteBox } from './platforms.js'
+import { drawAlleyBackground } from './background.js'
 import { runShow } from './presentation.js'
 import { slideFrameUnderOverhead, spritePixelScale } from './spriteScale.js'
 import coinImageUrl from './coin.png'
@@ -41,7 +42,6 @@ const footrestSprite = loadSprite(footrestUrl)
 const footrest2Sprite = loadSprite(footrest2Url)
 const cautionSprite = loadSprite(cautionUrl)
 
-const ALLEY_FRAME = { w: 2172, h: 724 }
 const MAIN_FRAME = { x: 282, y: 79, w: 1032, h: 888, body: { x: 0, y: 0, w: 1032, h: 888 } }
 const SHEET_PX = { main: 888, run: 350, jump: 324, jump2: 246, slide: 342 }
 const RUN_FRAMES = [
@@ -122,25 +122,7 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function drawBackground(ctx, world, view) {
-  const { width, height } = view
-  ctx.fillStyle = '#16324f'
-  ctx.fillRect(0, 0, width, height)
-
-  const ready = alleySprites.every((sprite) => sprite.complete && sprite.naturalWidth > 0)
-  if (!ready) {
-    return
-  }
-
-  const panelH = height
-  const panelW = panelH * (ALLEY_FRAME.w / ALLEY_FRAME.h)
-  const scroll = world.distance * view.ppm
-  const loop = panelW * alleySprites.length
-  let start = -((scroll % loop) + loop) % loop
-  for (let index = 0; start < width; index += 1) {
-    const sprite = alleySprites[index % alleySprites.length]
-    ctx.drawImage(sprite, 0, 0, ALLEY_FRAME.w, ALLEY_FRAME.h, start, height - panelH, panelW, panelH)
-    start += panelW
-  }
+  drawAlleyBackground(ctx, world, view, alleySprites)
 }
 
 function spriteReady(image) {
