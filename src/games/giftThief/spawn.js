@@ -3,6 +3,7 @@ import { coinTrail, pairCoinTrail } from './coins.js'
 import { ALLEY_CONFIG, cautionParts, runSpeed } from './config.js'
 import { boxesOverlap } from './physics.js'
 import { platformSpriteBox, platformSurface } from './platforms.js'
+import { buildRoute, isRoutePattern } from './routes.js'
 
 const COIN_SEPARATION = 0.02
 
@@ -55,11 +56,17 @@ const SMALL_BINS = ['trash', 'recycling']
 
 function unlockedPatterns(tailX) {
   const ids = ['trash', 'recycling', 'wire']
+  if (tailX >= 24) {
+    ids.push('step')
+  }
   if (tailX >= 40) {
     ids.push('pair')
   }
+  if (tailX >= 52) {
+    ids.push('stairs')
+  }
   if (tailX >= 80) {
-    ids.push('clothing')
+    ids.push('clothing', 'vault')
   }
   return ids
 }
@@ -78,16 +85,22 @@ function rhythmGap(rng) {
   return 6.4 + rng() * 2.6
 }
 
+const ROUTE_BASE = { step: 0.28, stairs: 0.22, vault: 0.22 }
+
 function patternWeight(id, context) {
   const counts = context.counts || {}
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0)
-  let weight = 1
+  const routeBase = ROUTE_BASE[id]
+  let weight = routeBase || 1
   if (total >= 5) {
     const share = (counts[id] || 0) / total
-    if (share >= 0.36) {
+    if (!routeBase && share >= 0.36) {
       weight *= 0.28
     }
-    if ((counts[id] || 0) === 0) {
+    if (routeBase && share >= 0.2) {
+      weight *= 0.3
+    }
+    if (!routeBase && (counts[id] || 0) === 0) {
       weight *= 4
     }
   }
@@ -136,6 +149,15 @@ function bandConfig(config, distance) {
 function buildChoice(id, lastType, rng, config, context) {
   const previous = context.lastParts
   const speedConfig = bandConfig(config, (context.tailX || 0) + 24)
+  if (isRoutePattern(id)) {
+    if (isRoutePattern(context.lastPattern) || (context.tailX || 0) < 18) {
+      return null
+    }
+    if (id === 'vault' && lastType === 'clothing' && (context.repeatCount || 0) >= 2) {
+      return null
+    }
+    return buildRoute(id, context.tailX || 0, context.platformRng || rng, config)
+  }
   if (id === 'pair') {
     const [first, second] = pickPairParts(rng, lastType, context.repeatCount || 0)
     const nextParts = [first, second]
@@ -178,11 +200,19 @@ export function chooseSpawn(lastType, rng, config = ALLEY_CONFIG, repeatCount = 
   }
 
   const attemptContext = { ...context, tailX, repeatCount }
+  const skipped = new Set()
   for (let attempt = 0; attempt < 16 && ids.length > 0; attempt += 1) {
-    const id = pickWeighted(ids, rng, attemptContext)
+    const open = ids.filter((id) => !skipped.has(id))
+    if (open.length === 0) {
+      break
+    }
+    const id = pickWeighted(open, rng, attemptContext)
     const choice = buildChoice(id, lastType, rng, config, attemptContext)
     if (choice) {
       return choice
+    }
+    if (isRoutePattern(id)) {
+      skipped.add(id)
     }
   }
 
@@ -244,6 +274,66 @@ function placeTrail(world, trail, placed, config) {
   }
 }
 
+function rememberPattern(world, pattern, parts) {
+  let run = world.spawnRun || 0
+  let type = world.lastType
+  for (const part of parts) {
+    run = part === type ? run + 1 : 1
+    type = part
+  }
+  if (parts.length > 0) {
+    world.spawnRun = run
+    world.lastType = type
+    world.lastParts = parts.slice()
+  }
+  world.patternRun = pattern === world.lastPattern ? (world.patternRun || 0) + 1 : 1
+  world.lastPattern = pattern
+  world.recentPatterns = [...(world.recentPatterns || []), pattern].slice(-4)
+  world.spawnCounts = world.spawnCounts || {}
+  world.patternCounts = world.patternCounts || {}
+  for (const part of parts) {
+    world.spawnCounts[part] = (world.spawnCounts[part] || 0) + 1
+  }
+  world.patternCounts[pattern] = (world.patternCounts[pattern] || 0) + 1
+}
+
+function placeRoute(world, choice, config) {
+  world.platforms = world.platforms || []
+  for (const platform of choice.platforms) {
+    world.nextId += 1
+    world.platforms.push({ ...platform, id: world.nextId })
+    world.platformCount = (world.platformCount || 0) + 1
+    world.platformRecent = [...(world.platformRecent || []), platform.type].slice(-4)
+  }
+
+  const spawned = []
+  for (const spec of choice.obstacles) {
+    world.nextId += 1
+    const obstacle = {
+      ...spec,
+      id: world.nextId,
+      pattern: choice.pattern,
+      group: world.nextId,
+    }
+    spawned.push(obstacle)
+  }
+
+  if (spawned.length > 0) {
+    const speedConfig = bandConfig(config, spawned[0].x)
+    const trail = coinTrail(spawned[0], speedConfig, { minX: world.tailX })
+    for (const obstacle of spawned) {
+      world.coinItems = world.coinItems.filter((coin) => !coinTouchesObstacle(coin, obstacle))
+    }
+    placeTrail(world, trail, [...world.obstacles, ...spawned], config)
+    world.obstacles.push(...spawned)
+  }
+
+  world.tailX = choice.tail
+  world.platforms.sort((left, right) => left.x - right.x || (left.id || 0) - (right.id || 0))
+  rememberPattern(world, choice.pattern, choice.parts || [])
+  return world
+}
+
 /** Fill the track ahead of the runner. Spacing uses the last spawned edge, not live objects. */
 export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
   let guard = 0
@@ -258,9 +348,14 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       repeatCount: world.spawnRun || 0,
       counts: world.patternCounts || {},
       recent: world.recentPatterns || [],
+      platformRng: world.platformRng,
     })
     if (!choice) {
       break
+    }
+    if (choice.route) {
+      placeRoute(world, choice, config)
+      continue
     }
     const gap = world.lastParts?.length
       ? choice.gap

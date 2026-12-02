@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ALLEY_CONFIG } from '../src/games/giftThief/config.js'
+import { ALLEY_CONFIG, runSpeed } from '../src/games/giftThief/config.js'
 import { trackClears } from '../src/games/giftThief/clearance.js'
 import { createWorld } from '../src/games/giftThief/physics.js'
 import { placePlatforms, platformReach } from '../src/games/giftThief/platforms.js'
-import { createCourseSeed } from '../src/games/giftThief/random.js'
+import { createCourseSeed, mulberry32 } from '../src/games/giftThief/random.js'
+import { buildRoute, isRoutePattern, rehearseRoute, routeSpeeds } from '../src/games/giftThief/routes.js'
 import { coinTouchesObstacle, commitGroundCoins, settlePlatformCoins, spawnAhead } from '../src/games/giftThief/spawn.js'
 import { startAlleySession } from '../src/games/giftThief/session.js'
 
@@ -56,6 +57,125 @@ test('500m까지 빨라져도 장애물과 발판과 동전이 겹치지 않고 
       assert.ok(world.platforms[index].x >= previous.x + previous.w - 0.02, `seed ${seed}`)
     }
   }
+})
+
+test('발판 경로는 착지, 발판 위 점프, 큰 장애물, 연속 발판을 속도별로 통과한다', () => {
+  assert.equal(ALLEY_CONFIG.speed, 2.4)
+  assert.equal(ALLEY_CONFIG.feverSpeedMultiplier, 1.6)
+  assert.equal(ALLEY_CONFIG.firstJumpHeight, 0.825)
+  assert.equal(ALLEY_CONFIG.secondJumpHeight, 1.05)
+  assert.equal(ALLEY_CONFIG.gravity, 22)
+
+  const kinds = ['step', 'stairs', 'vault']
+  for (const origin of [40, 300, 500]) {
+    for (const kind of kinds) {
+      const route = buildRoute(kind, origin, mulberry32((origin + 17) * kind.length), ALLEY_CONFIG)
+      assert.ok(route, `${kind} @ ${origin}`)
+      const speeds = routeSpeeds(ALLEY_CONFIG, origin)
+      const band = rehearseRoute(route, speeds[0], ALLEY_CONFIG, true)
+      const fever = rehearseRoute(route, speeds[speeds.length - 1], ALLEY_CONFIG, false)
+      assert.ok(band?.landed, `${kind} land ${origin}`)
+      assert.equal(band.jumpReset, true, `${kind} reset ${origin}`)
+      assert.ok(band.singleCrest > 0.75 && band.singleCrest < 0.95, `${kind} single ${band?.singleCrest}`)
+      assert.ok(band.doubleCrest > 1.6 && band.doubleCrest < 2.2, `${kind} double ${band?.doubleCrest}`)
+      assert.equal(band.dismounted, true, `${kind} dismount ${origin}`)
+      assert.ok(fever?.landed && fever.dismounted, `${kind} fever ${origin}`)
+      assert.ok(Math.abs(speeds[speeds.length - 1] - runSpeed(ALLEY_CONFIG, true, origin + 16)) < 1e-5)
+      if (kind === 'vault') {
+        assert.equal(band.cleared, true)
+        assert.equal(band.singleFailed, true)
+        assert.equal(band.edgeTakeoff, true)
+        assert.equal(band.usedDouble, true)
+        const platform = route.platforms[0]
+        const obstacle = route.obstacles[0]
+        assert.ok(platform.x + platform.w < obstacle.x - 0.05)
+        assert.equal(obstacle.type, 'clothing')
+      }
+      if (kind === 'stairs') {
+        assert.ok(route.platforms.length >= 2)
+        for (let index = 1; index < route.platforms.length; index += 1) {
+          const previous = route.platforms[index - 1]
+          assert.ok(route.platforms[index].x >= previous.x + previous.w - 0.02)
+        }
+      }
+      for (const platform of route.platforms) {
+        assert.ok(platform.y >= -1e-6)
+        assert.ok(platform.w >= 1.45 - 1e-6)
+      }
+    }
+  }
+
+  const impossible = {
+    platforms: [{ type: 'footrest', x: 20, y: 1.4, w: 1.6, h: 1.2, surface: 2.6, role: 'step' }],
+    obstacles: [],
+  }
+  assert.equal(rehearseRoute(impossible, 2.4), null)
+
+  const seen = { step: 0, stairs: 0, vault: 0 }
+  let routes = 0
+  let pieces = 0
+  let doubledStairs = 0
+  const signatures = new Set()
+  for (let seed = 1; seed <= 12; seed += 1) {
+    const world = createWorld({ seed: seed * 17 + 3 })
+    let guard = 0
+    while (world.tailX < 340 && guard < 60) {
+      guard += 1
+      world.distance = world.tailX
+      spawnAhead(world, world.distance)
+      placePlatforms(world)
+    }
+    signatures.add((world.patternCounts?.vault || 0) + ':' + (world.platforms || []).map((item) => `${item.role || 'decor'}@${item.x.toFixed(0)}`).join('|'))
+    for (const name of Object.keys(world.patternCounts || {})) {
+      pieces += world.patternCounts[name]
+    }
+    const placed = []
+    for (const obstacle of world.obstacles) {
+      placed.push({ route: isRoutePattern(obstacle.pattern), role: obstacle.pattern, x: obstacle.x })
+    }
+    for (const platform of world.platforms || []) {
+      if (isRoutePattern(platform.role)) {
+        placed.push({ route: true, role: platform.role, x: platform.x })
+      }
+    }
+    placed.sort((left, right) => left.x - right.x)
+    let previous = null
+    for (const piece of placed) {
+      if (piece.route && previous?.route && previous.role === piece.role && piece.x < previous.x + 6) {
+        continue
+      }
+      if (piece.route && previous?.route) {
+        assert.fail(`seed ${seed} stacked ${previous.role} ${piece.role}`)
+      }
+      previous = piece
+    }
+    for (const name of ['step', 'stairs', 'vault']) {
+      seen[name] += world.patternCounts?.[name] || 0
+      routes += world.patternCounts?.[name] || 0
+    }
+    const stairs = (world.platforms || []).filter((platform) => platform.role === 'stairs')
+    for (let index = 1; index < stairs.length; index += 1) {
+      if (stairs[index].x - (stairs[index - 1].x + stairs[index - 1].w) < 3 && stairs[index].surface - stairs[index - 1].surface > 0.72) {
+        doubledStairs += 1
+      }
+    }
+    assert.equal(trackClears(world.obstacles), true, `seed ${seed}`)
+    for (const platform of world.platforms || []) {
+      assert.equal(world.obstacles.some((obstacle) => platform.x < obstacle.x + obstacle.w - 0.05 && platform.x + platform.w > obstacle.x + 0.05), false)
+      for (const other of world.platforms || []) {
+        if (other !== platform) {
+          assert.ok(platform.x >= other.x + other.w - 0.05 || other.x >= platform.x + platform.w - 0.05)
+        }
+      }
+    }
+  }
+  assert.ok(seen.step >= 3, `step ${seen.step}`)
+  assert.ok(seen.stairs >= 3, `stairs ${seen.stairs}`)
+  assert.ok(seen.vault >= 3, `vault ${seen.vault}`)
+  assert.ok(doubledStairs > 0, 'stairs double')
+  assert.ok(routes / pieces < 0.4, `route share ${routes}/${pieces}`)
+  assert.ok(routes / pieces > 0.04, `route share ${routes}/${pieces}`)
+  assert.ok(signatures.size > 8)
 })
 
 test('같은 시드는 같은 코스이고 다른 시드는 다른 코스다', () => {

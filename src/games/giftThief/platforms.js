@@ -224,6 +224,11 @@ function fillGap(world, gapStart, gapEnd, rng, config) {
       }
     }
     const candidate = { x, w: width, surface, y: surface - width * aspectOf(type) }
+    const blocked = (world.platforms || []).some((platform) =>
+      candidate.x < platform.x + platform.w - 0.05 && candidate.x + candidate.w > platform.x + 0.05)
+    if (blocked) {
+      break
+    }
     const local = Math.abs(runSpeed(config, false, x) - config.speed) < 1e-12
       ? config
       : { ...config, speed: runSpeed(config, false, x) }
@@ -263,5 +268,6 @@ export function placePlatforms(world, config = ALLEY_CONFIG) {
     edge = Math.max(edge, obstacle.x + obstacle.w)
   }
   world.platformEdge = edge
+  world.platforms.sort((left, right) => left.x - right.x || (left.id || 0) - (right.id || 0))
   return world
 }
