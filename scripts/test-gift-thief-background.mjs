@@ -9,7 +9,6 @@ import {
   ALLEY_PATTERNS,
   ALLEY_RUN_LENGTH,
   ALLEY_STREET_IDS,
-  ALLEY_STREET_POLE,
   alleyOrderForSeed,
   alleyPolesFor,
   alleyScreenRun,
@@ -25,7 +24,7 @@ function pngSize(path) {
 }
 
 test('배경 파일은 잘리지 않은 동일 규격이고 조합 8장 뒤에 555가 온다', () => {
-  const files = ['111.png', '222.png', '333.png', '444.png', '555.png'].map((name) => pngSize(new URL(`../src/games/giftThief/${name}`, import.meta.url)))
+  const files = ['1111.png', '2222.png', '3333.png', '4444.png', '5555.png'].map((name) => pngSize(new URL(`../src/games/giftThief/${name}`, import.meta.url)))
   for (const size of files) {
     assert.deepEqual(size, ALLEY_FRAME)
   }
@@ -77,9 +76,9 @@ test('다음 그림의 왼쪽 전봇대가 이전 그림의 오른쪽 전봇대�
   const order = alleyOrderForSeed(0)
   const poles = alleyPolesFor(order)
   const layout = alleyStripLayout(ALLEY_FRAME, poles)
-  const streetAdvance = ALLEY_STREET_POLE.right - ALLEY_STREET_POLE.left
+  const expectedWidth = poles.reduce((sum, pole) => sum + (pole.right - pole.left), 0)
   assert.equal(layout.placements.length, ALLEY_PANEL_COUNT)
-  assert.equal(layout.loopWidth, streetAdvance * ALLEY_RUN_LENGTH + (ALLEY_FINALE_POLE.right - ALLEY_FINALE_POLE.left))
+  assert.equal(layout.loopWidth, expectedWidth)
 
   layout.placements.forEach((panel, index) => {
     const pole = poles[index]
@@ -94,7 +93,7 @@ test('다음 그림의 왼쪽 전봇대가 이전 그림의 오른쪽 전봇대�
     assert.equal(panel.dx + panel.advance, nextStart)
     assert.equal(panel.dx + (panel.poleRight - panel.sx), nextStart)
   })
-  assert.equal(layout.placements[1].dx, streetAdvance)
+  assert.equal(layout.placements[1].dx, poles[0].right - poles[0].left)
   assert.equal(layout.placements.at(-1).sx, ALLEY_FINALE_POLE.left)
   assert.equal(layout.placements.at(-1).poleRight, ALLEY_FRAME.w)
 })

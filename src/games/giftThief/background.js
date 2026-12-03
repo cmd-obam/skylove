@@ -1,37 +1,44 @@
 /**
  * Winter street panels, 2172×724.
- * 111–444 share one lamp at each end. A run is eight of those panels, and
- * 555 is always last. The next painting starts at its left pole, on top of
- * the previous painting's right pole, so one pole remains. 555's right side
- * is the church and tree, so the loop returns on the last pixel of 555.
+ * 1111–4444 each have their own lamp. A run is eight of those panels, and
+ * 5555 is always last. The next painting starts at its left pole, on top of
+ * the previous painting's right pole, so one pole remains. 5555 keeps the
+ * church and tree past its right lamp, so the loop returns on the last pixel.
  * One scale, one height, and y = 0. The source files are not cropped on disk.
  */
 export const ALLEY_FRAME = { w: 2172, h: 724 }
-export const ALLEY_STREET_IDS = [111, 222, 333, 444]
-export const ALLEY_FINALE_ID = 555
+export const ALLEY_STREET_IDS = [1111, 2222, 3333, 4444]
+export const ALLEY_FINALE_ID = 5555
 export const ALLEY_RUN_LENGTH = 8
 
-/** Left edge of the left lamp, and left edge of the right lamp. 555 keeps its right edge. */
-export const ALLEY_STREET_POLE = { left: 42, right: 2102 }
-export const ALLEY_FINALE_POLE = { left: 64, right: ALLEY_FRAME.w }
+/** Left edge of each lamp shaft. 5555's right stays on the frame so the church remains. */
+export const ALLEY_POLE_BY_ID = {
+  1111: { left: 212, right: 1923 },
+  2222: { left: 204, right: 1912 },
+  3333: { left: 177, right: 1948 },
+  4444: { left: 347, right: 1765 },
+  5555: { left: 213, right: ALLEY_FRAME.w },
+}
+export const ALLEY_STREET_POLE = ALLEY_POLE_BY_ID[1111]
+export const ALLEY_FINALE_POLE = ALLEY_POLE_BY_ID[5555]
 
 /**
  * Eight street panels. Each of 111–444 appears twice, and the same picture
  * is never placed against itself.
  */
 export const ALLEY_PATTERNS = [
-  [111, 222, 333, 444, 222, 333, 444, 111],
-  [111, 333, 222, 444, 333, 111, 444, 222],
-  [111, 444, 222, 333, 444, 111, 333, 222],
-  [222, 444, 111, 333, 444, 333, 111, 222],
-  [222, 111, 444, 333, 111, 333, 222, 444],
-  [333, 111, 444, 222, 111, 222, 444, 333],
-  [333, 444, 111, 222, 444, 222, 333, 111],
-  [444, 111, 333, 222, 111, 444, 222, 333],
-  [444, 222, 111, 333, 222, 444, 333, 111],
-  [222, 333, 111, 444, 333, 222, 444, 111],
-  [111, 222, 444, 333, 222, 111, 333, 444],
-  [333, 222, 444, 111, 222, 333, 111, 444],
+  [1111, 2222, 3333, 4444, 2222, 3333, 4444, 1111],
+  [1111, 3333, 2222, 4444, 3333, 1111, 4444, 2222],
+  [1111, 4444, 2222, 3333, 4444, 1111, 3333, 2222],
+  [2222, 4444, 1111, 3333, 4444, 3333, 1111, 2222],
+  [2222, 1111, 4444, 3333, 1111, 3333, 2222, 4444],
+  [3333, 1111, 4444, 2222, 1111, 2222, 4444, 3333],
+  [3333, 4444, 1111, 2222, 4444, 2222, 3333, 1111],
+  [4444, 1111, 3333, 2222, 1111, 4444, 2222, 3333],
+  [4444, 2222, 1111, 3333, 2222, 4444, 3333, 1111],
+  [2222, 3333, 1111, 4444, 3333, 2222, 4444, 1111],
+  [1111, 2222, 4444, 3333, 2222, 1111, 3333, 4444],
+  [3333, 2222, 4444, 1111, 2222, 3333, 1111, 4444],
 ]
 
 const chosenOrders = new Map()
@@ -104,7 +111,7 @@ export function resetAlleyBackgroundChoice() {
 }
 
 export function alleyPolesFor(order) {
-  return order.map((id) => (id === ALLEY_FINALE_ID ? ALLEY_FINALE_POLE : ALLEY_STREET_POLE))
+  return order.map((id) => ALLEY_POLE_BY_ID[id])
 }
 
 export const ALLEY_PANEL_COUNT = ALLEY_RUN_LENGTH + 1
