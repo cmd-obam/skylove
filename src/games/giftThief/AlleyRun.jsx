@@ -8,6 +8,8 @@ import { startAlleySession } from './session.js'
 import { submitGiftThiefRun } from '@/services/giftThief/ranking.js'
 import { createView, drawAlley } from './render.js'
 import feverImage from './fever.png'
+import upPadUrl from './up.png'
+import downPadUrl from './down.png'
 import './AlleyRun.css'
 
 const FEVER_BANNER_MS = 1350
@@ -35,18 +37,6 @@ function idleHud(suspended) {
 
 function releaseInput(input) {
   return { ...input, jumpPressed: false, slideHeld: false }
-}
-
-function ArrowIcon({ direction }) {
-  const up = direction === 'up'
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d={up ? 'M12 5l7 8h-4.2V19h-5.6v-6H5l7-8z' : 'M12 19l-7-8h4.2V5h5.6v6H19l-7 8z'}
-        fill="currentColor"
-      />
-    </svg>
-  )
 }
 
 function PauseIcon() {
@@ -108,7 +98,7 @@ function RoundPad({ action, label, onDown, onUp }) {
       onPointerCancel={release}
       onLostPointerCapture={release}
     >
-      <ArrowIcon direction={action === 'jump' ? 'up' : 'down'} />
+      <img src={action === 'jump' ? upPadUrl : downPadUrl} alt="" draggable="false" />
     </button>
   )
 }

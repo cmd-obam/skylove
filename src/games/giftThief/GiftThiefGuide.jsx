@@ -11,6 +11,8 @@ import clothingUrl from './Clothing.png'
 import cautionUrl from './Caution Slip.png'
 import footrestUrl from './Footrest.png'
 import footrest2Url from './Footrest2.png'
+import upPadUrl from './up.png'
+import downPadUrl from './down.png'
 import './GiftThiefGuide.css'
 
 const SHEET = { w: 2172, h: 724 }
@@ -47,7 +49,14 @@ function SpriteCrop({ src, sheet, crop, alt, height }) {
 }
 
 function ControlChip({ kind, label }) {
-  return <span className={`gt-guide__chip gt-guide__chip--${kind}`}>{label}</span>
+  return (
+    <span className={`gt-guide__chip gt-guide__chip--${kind}`}>
+      <span className="gt-guide__mark">
+        <img src={kind === 'jump' ? upPadUrl : downPadUrl} alt="" draggable="false" />
+      </span>
+      <span>{label}</span>
+    </span>
+  )
 }
 
 function HeartRow({ filled }) {
@@ -89,7 +98,7 @@ function GiftThiefGuide({ onStart, onBack }) {
           <article className="gt-guide__card">
             <h4>점프</h4>
             <div className="gt-guide__visual">
-              <ControlChip kind="jump" label="↑ 점프" />
+              <ControlChip kind="jump" label="점프" />
               <SpriteCrop src={jumpUrl} sheet={SHEET} crop={JUMP_APEX} alt="점프하는 산타" height={108} />
             </div>
             <p>위 버튼을 한 번 누르면 점프합니다. 장애물을 뛰어넘어 피해 보세요!</p>
@@ -99,8 +108,8 @@ function GiftThiefGuide({ onStart, onBack }) {
             <h4>2단 점프</h4>
             <div className="gt-guide__visual">
               <span className="gt-guide__presses" aria-hidden="true">
-                <ControlChip kind="jump" label="↑ 점프" />
-                <ControlChip kind="jump" label="↑ 점프" />
+                <ControlChip kind="jump" label="점프" />
+                <ControlChip kind="jump" label="점프" />
               </span>
               <span className="gt-guide__compare">
                 <SpriteCrop src={jumpUrl} sheet={SHEET} crop={JUMP_APEX} alt="한 번 점프한 산타" height={92} />
@@ -113,7 +122,7 @@ function GiftThiefGuide({ onStart, onBack }) {
           <article className="gt-guide__card">
             <h4>슬라이딩</h4>
             <div className="gt-guide__visual">
-              <ControlChip kind="slide" label="↓ 슬라이딩" />
+              <ControlChip kind="slide" label="슬라이딩" />
               <SpriteCrop src={slideUrl} sheet={SHEET} crop={SLIDE_HOLD} alt="낮게 기는 산타" height={96} />
             </div>
             <p>아래 버튼을 누르고 있으면 슬라이딩합니다. 낮은 장애물 아래를 통과해 보세요!</p>

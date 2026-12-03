@@ -151,9 +151,9 @@
   bottom: max(16px, env(safe-area-inset-bottom));
   z-index: 4;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 4px;
   margin: 0;
   padding: 0;
   pointer-events: none;
@@ -161,30 +161,32 @@
 
 .alley-run__pad {
   pointer-events: auto;
-  display: grid;
-  place-items: center;
-  width: clamp(56px, 18vmin, 76px);
-  height: clamp(56px, 18vmin, 76px);
+  overflow: hidden;
+  width: 60px;
+  height: 68px;
   padding: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.55);
-  border-radius: 50%;
-  background: rgba(8, 16, 28, 0.55);
-  color: #fff;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 
-.alley-run__pad svg {
-  width: 42%;
-  height: 42%;
+.alley-run__pad img {
   display: block;
+  width: 128px;
+  max-width: none;
+  height: auto;
+  margin: -27px 0 0 -34px;
+  pointer-events: none;
+  user-select: none;
 }
 
 .alley-run__pad.is-down,
 .alley-run__pad:active {
-  background: rgba(255, 255, 255, 0.32);
-  transform: scale(0.96);
+  transform: scale(0.94);
+  filter: brightness(0.9);
 }
 
 .alley-run--touch .alley-run__hearts {
