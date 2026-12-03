@@ -51,6 +51,7 @@ import ElShaddaiDetail from '@/pages/worshipWord/ElShaddaiDetail'
 import ElShaddaiWrite from '@/pages/worshipWord/ElShaddaiWrite'
 import ElShaddaiEdit from '@/pages/worshipWord/ElShaddaiEdit'
 import MemberRoute from '@/components/auth/MemberRoute'
+import GiftThiefRoute from '@/components/auth/GiftThiefRoute'
 import SuperAdminRoute from '@/components/auth/SuperAdminRoute'
 import NewFamilyGuide from '@/pages/NewFamilyGuide'
 import ThanksgivingGame from '@/pages/ThanksgivingGame'
@@ -135,9 +136,9 @@ function App() {
             <Route
               path={GIFT_THIEF_PATH}
               element={
-                <SuperAdminRoute>
+                <GiftThiefRoute>
                   <GiftThiefTest />
-                </SuperAdminRoute>
+                </GiftThiefRoute>
               }
             />
             <Route element={<MemberRoute />}>

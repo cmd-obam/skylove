@@ -6,11 +6,11 @@ import { useSuperAdmin } from '@/hooks/useSuperAdmin'
 import './SitemapModal.css'
 
 function SitemapModal({ isOpen, onClose }) {
-  const { isLoggedIn } = useAuth()
+  const { isLoggedIn, profile } = useAuth()
   const { isSuperAdmin } = useSuperAdmin()
   const visibleMenuItems = useMemo(
-    () => getVisibleMenuItems({ isSuperAdmin, isLoggedIn }),
-    [isLoggedIn, isSuperAdmin],
+    () => getVisibleMenuItems({ isSuperAdmin, isLoggedIn, profile }),
+    [isLoggedIn, isSuperAdmin, profile],
   )
   useEffect(() => {
     if (!isOpen) {

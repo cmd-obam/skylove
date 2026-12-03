@@ -63,8 +63,8 @@ function SiteHeader() {
   const { isCmsAdmin } = useCmsAdmin()
   const prayerManager = isLoggedIn && canManagePrayers(profile)
   const visibleMenuItems = useMemo(
-    () => getVisibleMenuItems({ isSuperAdmin, isLoggedIn }),
-    [isLoggedIn, isSuperAdmin],
+    () => getVisibleMenuItems({ isSuperAdmin, isLoggedIn, profile }),
+    [isLoggedIn, isSuperAdmin, profile],
   )
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeMenu, setActiveMenu] = useState(null)

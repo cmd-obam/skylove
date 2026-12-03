@@ -9,6 +9,7 @@ import {
 } from '@/data/eventMenu'
 import { filterVisibleMenuItems } from '@/data/menuVisibility'
 import { PRAYER_MENU_ITEM } from '@/data/prayerMenu'
+import { canPlayGiftThief } from '@/services/auth/roles'
 
 export const AUTH_LINKS = [
   { label: '로그인', path: '/login' },
@@ -138,10 +139,15 @@ export const MENU_ITEMS = [
 ]
 
 /** Menu items visible for the current viewer. */
-export function getVisibleMenuItems({ isSuperAdmin = false, isLoggedIn = false } = {}) {
+export function getVisibleMenuItems({
+  isSuperAdmin = false,
+  isLoggedIn = false,
+  profile = null,
+} = {}) {
   return filterVisibleMenuItems(MENU_ITEMS, {
     isSuperAdmin,
     isLoggedIn,
+    canPlayGiftThief: Boolean(isLoggedIn && canPlayGiftThief(profile)),
     superAdminGate: THANKSGIVING_GAME_SUPER_ADMIN_ONLY,
   })
 }

@@ -27,9 +27,9 @@ function titlesFor(viewer) {
   }))
 }
 
-test('이벤트 메뉴는 최고관리자만 보고, 기존 경로는 유지한다', () => {
+test('추수게임은 최고관리자만, 선물도둑 잡기는 관리자와 담임목사까지 연다', () => {
   assert.equal(THANKSGIVING_GAME_SUPER_ADMIN_ONLY, true)
-  assert.equal(EVENT_MENU_ITEM.requiresSuperAdmin, true)
+  assert.equal(EVENT_MENU_ITEM.requiresSuperAdmin, undefined)
   assert.equal(EVENT_MENU_ITEM.path, THANKSGIVING_GAME_PATH)
   assert.equal(THANKSGIVING_GAME_PATH, '/thanksgiving-game')
   assert.equal(GIFT_THIEF_PATH, '/gift-thief')
@@ -39,16 +39,20 @@ test('이벤트 메뉴는 최고관리자만 보고, 기존 경로는 유지한�
       title: child.title,
       path: child.path,
       requiresSuperAdmin: child.requiresSuperAdmin,
+      requiresGiftThief: child.requiresGiftThief,
     })),
     [
-      { title: '추수게임', path: '/thanksgiving-game', requiresSuperAdmin: true },
-      { title: '선물도둑 잡기', path: '/gift-thief', requiresSuperAdmin: true },
+      { title: '추수게임', path: '/thanksgiving-game', requiresSuperAdmin: true, requiresGiftThief: undefined },
+      { title: '선물도둑 잡기', path: '/gift-thief', requiresSuperAdmin: undefined, requiresGiftThief: true },
     ],
   )
 
   const appSource = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
+  const rolesSource = readFileSync(new URL('../src/services/auth/roles.js', import.meta.url), 'utf8')
   assert.match(appSource, /<SuperAdminRoute>\s*<ThanksgivingGame \/>\s*<\/SuperAdminRoute>/)
-  assert.match(appSource, /<SuperAdminRoute>\s*<GiftThiefTest \/>\s*<\/SuperAdminRoute>/)
+  assert.match(appSource, /<GiftThiefRoute>\s*<GiftThiefTest \/>\s*<\/GiftThiefRoute>/)
+  assert.match(rolesSource, /export function canPlayGiftThief\(profile\)/)
+  assert.match(rolesSource, /isAdminRole\(getProfileRole\(profile\)\) \|\| isSeniorPastorOperator\(profile\)/)
 })
 
 test('중보기도 메뉴는 로그인 회원에게만 보인다', () => {
@@ -66,15 +70,23 @@ test('비회원에게는 중보기도와 이벤트가 보이지 않는다', () =
   ])
 })
 
-test('일반 회원과 일반 관리자에게는 중보기도만 보이고 이벤트는 없다', () => {
-  assert.deepEqual(titlesFor({ isLoggedIn: true, isSuperAdmin: false }), [
+test('일반 회원에게는 중보기도만 보이고 이벤트는 없다', () => {
+  assert.deepEqual(titlesFor({ isLoggedIn: true, isSuperAdmin: false, canPlayGiftThief: false }), [
     { title: '새가족 안내', children: ['새가족 안내'] },
     { title: '중보기도', children: ['중보기도'] },
   ])
 })
 
+test('관리자와 담임목사는 선물도둑 잡기만 본다', () => {
+  assert.deepEqual(titlesFor({ isLoggedIn: true, isSuperAdmin: false, canPlayGiftThief: true }), [
+    { title: '새가족 안내', children: ['새가족 안내'] },
+    { title: '중보기도', children: ['중보기도'] },
+    { title: '이벤트', children: ['선물도둑 잡기'] },
+  ])
+})
+
 test('최고관리자는 중보기도와 이벤트 하위 메뉴를 모두 본다', () => {
-  assert.deepEqual(titlesFor({ isLoggedIn: true, isSuperAdmin: true }), [
+  assert.deepEqual(titlesFor({ isLoggedIn: true, isSuperAdmin: true, canPlayGiftThief: true }), [
     { title: '새가족 안내', children: ['새가족 안내'] },
     { title: '중보기도', children: ['중보기도'] },
     { title: '이벤트', children: ['추수게임', '선물도둑 잡기'] },

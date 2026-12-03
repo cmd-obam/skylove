@@ -15,11 +15,11 @@ function getAuthLinkPath(item) {
 }
 
 function Navigation() {
-  const { isLoggedIn } = useAuth()
+  const { isLoggedIn, profile } = useAuth()
   const { isSuperAdmin } = useSuperAdmin()
   const visibleMenuItems = useMemo(
-    () => getVisibleMenuItems({ isSuperAdmin, isLoggedIn }),
-    [isLoggedIn, isSuperAdmin],
+    () => getVisibleMenuItems({ isSuperAdmin, isLoggedIn, profile }),
+    [isLoggedIn, isSuperAdmin, profile],
   )
   const [isOpen, setIsOpen] = useState(false)
   const [expandedItem, setExpandedItem] = useState(null)
