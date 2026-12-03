@@ -181,9 +181,7 @@ function GiftThiefTest() {
       reason: '',
     })
     enteredAtRef.current = 0
-    if (message) {
-      setNotice(message)
-    }
+    setNotice(message || '')
   }, [])
 
   useEffect(() => {
@@ -310,7 +308,7 @@ function GiftThiefTest() {
   const handleExit = async () => {
     userExitRef.current = true
     await exitDocumentFullscreen()
-    resetToPage('전체 화면을 해제하고 페이지로 돌아왔습니다.')
+    resetToPage()
     userExitRef.current = false
   }
 
