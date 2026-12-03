@@ -13,11 +13,11 @@ export const ALLEY_RUN_LENGTH = 8
 
 /** Left edge of each lamp shaft. 5555's right stays on the frame so the church remains. */
 export const ALLEY_POLE_BY_ID = {
-  1111: { left: 212, right: 1923 },
-  2222: { left: 204, right: 1912 },
-  3333: { left: 177, right: 1948 },
-  4444: { left: 347, right: 1765 },
-  5555: { left: 213, right: ALLEY_FRAME.w },
+  1111: { left: 215, right: 1929 },
+  2222: { left: 207, right: 1912 },
+  3333: { left: 179, right: 1952 },
+  4444: { left: 350, right: 1768 },
+  5555: { left: 216, right: ALLEY_FRAME.w },
 }
 export const ALLEY_STREET_POLE = ALLEY_POLE_BY_ID[1111]
 export const ALLEY_FINALE_POLE = ALLEY_POLE_BY_ID[5555]
