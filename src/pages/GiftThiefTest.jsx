@@ -58,13 +58,6 @@ function getFullscreenElement() {
   return document.fullscreenElement || document.webkitFullscreenElement || null
 }
 
-function fullscreenApiSupported() {
-  const proto = typeof HTMLElement === 'undefined' ? null : HTMLElement.prototype
-  return Boolean(
-    proto?.requestFullscreen || proto?.webkitRequestFullscreen || proto?.webkitRequestFullScreen,
-  )
-}
-
 function orientationLockSupported() {
   return typeof window !== 'undefined' && typeof window.screen?.orientation?.lock === 'function'
 }
@@ -336,18 +329,11 @@ function GiftThiefTest() {
         <div className="gt-page__intro">
           <p className="gt-kicker">이벤트 · 테스트</p>
           <h1 className="gt-title">선물도둑 잡기</h1>
-          <p className="gt-lead">
-            골목길 1단계입니다. 캐릭터는 스스로 달리며, 점프와 슬라이딩으로 장애물을 넘습니다.
-          </p>
           {notice ? (
             <p className="gt-notice" role="status">
               {notice}
             </p>
           ) : null}
-          <ul className="gt-support" aria-label="브라우저 지원 정보">
-            <li>Fullscreen API {fullscreenApiSupported() ? '지원' : '미지원'}</li>
-            <li>Screen Orientation API {orientationLockSupported() ? '지원' : '미지원'}</li>
-          </ul>
         </div>
 
         <div
