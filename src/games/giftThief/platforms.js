@@ -107,11 +107,22 @@ function pickType(world, rng) {
   return types[Math.floor(rng() * types.length)]
 }
 
-function pickSurface(rng, fromSurface, first) {
+export function climbSurface(rng, fromSurface, first, speed = 2.4) {
+  const fast = Math.min(1, Math.max(0, (speed - 2.4) / 6))
   if (first || fromSurface <= 0.001) {
-    return 0.52 + rng() * 0.12
+    const top = 0.7 - fast * 0.14
+    return top - 0.06 + rng() * 0.06
   }
-  return fromSurface + 0.08 + rng() * 0.26
+  const rise = Math.max(0.22, 0.36 - fast * 0.12)
+  return fromSurface + rise + rng() * 0.04
+}
+
+function surfaceSteps(desired, floor) {
+  const steps = []
+  for (let surface = desired; surface >= floor - 1e-6; surface -= 0.04) {
+    steps.push(Number(surface.toFixed(3)))
+  }
+  return steps
 }
 
 function pickWidth(type, surface, rng) {
@@ -164,42 +175,44 @@ function fillGap(world, gapStart, gapEnd, rng, config) {
   let cursor = gapStart + GROUND_LEAD
   let from = { x: gapStart, w: 0, surface: 0 }
   for (let index = 0; index < wanted; index += 1) {
-    let stepGap = index === 0 ? 0 : 0.36 + rng() * 0.28
+    let stepGap = index === 0 ? 0 : 0.4 + rng() * 0.28
     const type = pickType(world, rng)
-    const surface = pickSurface(rng, from.surface, index === 0)
-    const width = pickWidth(type, surface, rng)
-    if (width == null) {
-      break
-    }
-    let x = index === 0 ? cursor : from.x + from.w + stepGap
-    if (x + width > gapEnd - OBSTACLE_TAIL) {
-      if (index === 0) {
-        break
-      }
-      stepGap = 0.42
-      x = from.x + from.w + stepGap
-      if (x + width > gapEnd - OBSTACLE_TAIL) {
-        break
-      }
-    }
-    const candidate = { x, w: width, surface, y: surface - width * aspectOf(type) }
-    const blocked = (world.platforms || []).some((platform) =>
-      candidate.x < platform.x + platform.w - 0.05 && candidate.x + candidate.w > platform.x + 0.05)
-    if (blocked) {
-      break
-    }
-    const local = Math.abs(runSpeed(config, false, x) - config.speed) < 1e-12
+    const first = index === 0
+    const localSpeed = runSpeed(config, false, cursor)
+    const desired = climbSurface(rng, from.surface, first, localSpeed)
+    const fast = Math.min(1, Math.max(0, (localSpeed - 2.4) / 6))
+    const floor = first ? 0.52 + (1 - fast) * 0.08 : from.surface + 0.18
+    const local = Math.abs(localSpeed - config.speed) < 1e-12
       ? config
-      : { ...config, speed: runSpeed(config, false, x) }
-    if (!landingFits(from, candidate, local)) {
-      const lowered = Math.max(0.52, (from.surface || 0) + (index === 0 ? 0.08 : 0.06))
-      candidate.surface = lowered
-      candidate.y = candidate.surface - width * aspectOf(type)
-      if (candidate.y < 0 || !landingFits(from, candidate, local)) {
+      : { ...config, speed: localSpeed }
+    let placed = null
+    for (const surface of surfaceSteps(desired, floor)) {
+      const width = pickWidth(type, surface, rng)
+      if (width == null) {
+        continue
+      }
+      let x = first ? cursor : from.x + from.w + stepGap
+      if (x + width > gapEnd - OBSTACLE_TAIL) {
+        if (first) {
+          break
+        }
+        stepGap = 0.42
+        x = from.x + from.w + stepGap
+        if (x + width > gapEnd - OBSTACLE_TAIL) {
+          break
+        }
+      }
+      const candidate = { x, w: width, surface, y: surface - width * aspectOf(type) }
+      const blocked = (world.platforms || []).some((platform) =>
+        candidate.x < platform.x + platform.w - 0.05 && candidate.x + candidate.w > platform.x + 0.05)
+      if (blocked || candidate.y < 0 || !landingFits(from, candidate, local)) {
+        continue
+      }
+      placed = pushPlatform(world, type, x, candidate.surface, width)
+      if (placed) {
         break
       }
     }
-    const placed = pushPlatform(world, type, x, candidate.surface, width)
     if (!placed) {
       break
     }

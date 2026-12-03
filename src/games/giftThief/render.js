@@ -429,7 +429,7 @@ function drawRunner(ctx, world, view) {
 
   if (world.hitFlash > 0.05) {
     ctx.fillStyle = '#ffd0d0'
-    ctx.font = `700 ${Math.max(26, rect.h * 0.2)}px sans-serif`
+    ctx.font = `700 ${Math.max(40, rect.h * 0.55)}px sans-serif`
     ctx.textAlign = 'left'
     ctx.fillText('충돌', rect.x + rect.w + 8, rect.y)
   }

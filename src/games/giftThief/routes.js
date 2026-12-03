@@ -1,6 +1,6 @@
 import { ALLEY_CONFIG, runSpeed } from './config.js'
 import { bodyHitsObstacle, characterBox, stepKinematics } from './physics.js'
-import { FOOTREST_LAYOUT } from './platforms.js'
+import { climbSurface, FOOTREST_LAYOUT } from './platforms.js'
 
 const DT = 1 / 60
 const MIN_W = 1.45
@@ -95,9 +95,9 @@ function separated(layout) {
   return layout.platforms.every((platform) => platform.y >= -1e-6)
 }
 
-function layoutStep(origin, rng) {
+function layoutStep(origin, rng, config) {
   const type = pickType(rng)
-  const surface = 0.52 + rng() * 0.18
+  const surface = climbSurface(rng, 0, true, runSpeed(config, true, origin + 8))
   const width = pickWidth(type, surface, rng, 1.5, 2.15)
   if (width == null) {
     return null
@@ -130,10 +130,10 @@ function layoutStairs(origin, rng, config) {
   let from = 0
   for (let index = 0; index < count; index += 1) {
     const type = pickType(rng)
-    const rise = 0.1 + rng() * 0.18
+    const speed = runSpeed(config, true, origin + 8)
     const surface = index === 0
-      ? 0.52 + rng() * 0.06
-      : Math.min(1.32, from + rise)
+      ? climbSurface(rng, 0, true, speed)
+      : Math.min(from + 0.42, climbSurface(rng, from, false, speed))
     const width = nearMaxWidth(type, surface, rng, index === count - 1 ? 2.15 : 1.9)
     if (width == null) {
       return null
