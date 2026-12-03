@@ -183,39 +183,39 @@ body.gt-game-active .gt-stage--session {
 .gt-start {
   position: absolute;
   left: 50%;
-  top: 73.5%;
+  top: 74%;
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 30cqi;
-  min-height: 8.4cqi;
+  width: clamp(10.5rem, 34cqi, 17rem);
+  min-height: clamp(48px, 9.2cqi, 64px);
   margin: 0;
-  padding: 0.15em 0.4em;
-  border: 0.32cqi solid #ffe7a3;
-  border-radius: 1.5cqi;
+  padding: 0.15em 1.15em 0.22em;
+  border: clamp(3px, 0.42cqi, 4px) solid #f3d27a;
+  border-radius: clamp(12px, 1.6cqi, 18px);
   transform: translate(-50%, -50%);
-  background:
-    linear-gradient(#f0b15a 0%, #d4842d 42%, #a85a1c 100%);
+  background: linear-gradient(180deg, #d39248 0%, #b56d2c 48%, #8d4d1b 100%);
   box-shadow:
-    0 0.4cqi 0 #6a3412,
-    0 0.8cqi 1.6cqi rgba(48, 22, 8, 0.35),
-    inset 0 1px 0 rgba(255, 244, 214, 0.75);
-  color: #fff8e8;
-  font: inherit;
-  font-size: 3.05cqi;
+    0 0 0 clamp(2px, 0.22cqi, 3px) #7a3d14,
+    0 clamp(4px, 0.55cqi, 6px) 0 #5c2d10,
+    0 clamp(8px, 1.2cqi, 14px) clamp(14px, 2cqi, 22px) rgba(42, 22, 8, 0.34),
+    inset 0 1px 0 rgba(255, 236, 196, 0.45);
+  color: #fff6df;
+  font-family: var(--font-family-brand);
+  font-size: clamp(16px, 3.15cqi, 22px);
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: 0.04em;
+  line-height: 1;
+  letter-spacing: 0.08em;
   white-space: nowrap;
-  text-shadow: 0 0.18cqi 0 #7a3d12;
+  text-shadow: 0 0.08em 0 rgba(92, 42, 12, 0.55);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .gt-start:hover,
 .gt-start:focus-visible {
-  background: linear-gradient(#ffc56d 0%, #e09234 42%, #b86420 100%);
+  background: linear-gradient(180deg, #e0a45a 0%, #c47b34 48%, #9a5720 100%);
 }
 
 .gt-start:focus-visible {
@@ -224,19 +224,52 @@ body.gt-game-active .gt-stage--session {
 }
 
 .gt-start:active {
-  transform: translate(-50%, calc(-50% + 0.28cqi));
+  transform: translate(-50%, calc(-50% + 3px));
   box-shadow:
-    0 0.1cqi 0 #6a3412,
-    0 0.35cqi 0.8cqi rgba(48, 22, 8, 0.28),
-    inset 0 1px 0 rgba(255, 244, 214, 0.75);
+    0 0 0 clamp(2px, 0.22cqi, 3px) #7a3d14,
+    0 1px 0 #5c2d10,
+    0 4px 8px rgba(42, 22, 8, 0.28),
+    inset 0 1px 0 rgba(255, 236, 196, 0.45);
 }
 
-@media (max-width: 720px) {
-  .gt-start {
-    width: 42cqi;
-    min-height: 12cqi;
-    font-size: 4.15cqi;
-  }
+.gt-rank-icon {
+  position: absolute;
+  top: max(0.7rem, env(safe-area-inset-top));
+  right: max(0.7rem, env(safe-area-inset-right));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 232, 186, 0.5);
+  border-radius: 50%;
+  background: rgba(16, 28, 48, 0.58);
+  color: #f0c14a;
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.28);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.gt-rank-icon svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.gt-rank-icon:hover,
+.gt-rank-icon:focus-visible {
+  background: rgba(16, 28, 48, 0.78);
+  color: #ffe08a;
+}
+
+.gt-rank-icon:focus-visible {
+  outline: 2px solid #fff6d8;
+  outline-offset: 3px;
+}
+
+.gt-rank-icon:active {
+  transform: scale(0.96);
 }
 
 .gt-gate,
@@ -256,29 +289,6 @@ body.gt-game-active .gt-stage--session {
   margin: 0;
   font-size: var(--fs-meta);
   letter-spacing: 0.08em;
-}
-
-.gt-ready__hint {
-  margin: 0;
-  padding: 0.75rem 1rem 0.85rem;
-  background: var(--color-white);
-  color: var(--color-text-muted);
-  font-size: var(--fs-meta);
-  line-height: 1.55;
-  text-align: center;
-}
-
-.gt-ranking-open {
-  display: block;
-  width: min(16rem, 78%);
-  min-height: 2.75rem;
-  margin: 0.75rem auto 0;
-  border: 1px solid var(--color-primary-dark, #3d96eb);
-  background: var(--color-white);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
 }
 
 .gt-ranking-layer {

@@ -360,18 +360,24 @@ function GiftThiefTest() {
             <div className="gt-ready">
               <div className="gt-ready__frame">
                 <img className="gt-ready__art" src={mainScreenUrl} alt="선물도둑 잡기" />
+                <button
+                  type="button"
+                  className="gt-rank-icon"
+                  aria-label="랭킹 보기"
+                  title="랭킹 보기"
+                  onClick={() => setRankingOpen(true)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M7 3h10v2h3v3.2a4.8 4.8 0 0 1-4.2 4.76A5 5 0 0 1 13 16.1V18h3v2H8v-2h3v-1.9a5 5 0 0 1-2.8-3.14A4.8 4.8 0 0 1 4 8.2V5h3V3zm.15 4H6.1A2.8 2.8 0 0 0 7.2 9.7c.05-.8.05-1.7-.05-2.7zm9.7 0c-.1 1-.1 1.9-.05 2.7A2.8 2.8 0 0 0 17.9 7h-1.05z"
+                    />
+                  </svg>
+                </button>
                 <button type="button" className="gt-start" onClick={() => setPhase('guide')}>
                   게임 시작
                 </button>
               </div>
-              <p className="gt-ready__hint">
-                {handheld
-                  ? '시작을 누르면 게임 방법을 먼저 안내합니다. 시작하기에서 전체 화면으로 들어갑니다.'
-                  : '위 방향키 또는 Space로 점프, 아래 방향키로 슬라이딩, Esc로 일시정지합니다.'}
-              </p>
-              <button type="button" className="gt-ranking-open" onClick={() => setRankingOpen(true)}>
-                랭킹 보기
-              </button>
             </div>
           ) : null}
 
