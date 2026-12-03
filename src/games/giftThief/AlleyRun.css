@@ -154,6 +154,8 @@
   flex-direction: row;
   align-items: flex-end;
   gap: 4px;
+  transform: scale(1.2);
+  transform-origin: bottom right;
   margin: 0;
   padding: 0;
   pointer-events: none;
