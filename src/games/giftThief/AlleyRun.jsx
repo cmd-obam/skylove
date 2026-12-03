@@ -372,6 +372,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       data-fever-fx={hud.feverActive && !hud.paused && !hud.suspended && !hud.gameOver ? 'true' : 'false'}
     >
       <canvas ref={canvasRef} className="alley-run__canvas" aria-label="골목길 러닝" />
+      {hud.gameOver ? null : (
       <div className="alley-run__hud">
         <div className="alley-run__status">
           <div className="alley-run__hearts" aria-label={`하트 ${hud.hearts}개`}>
@@ -420,7 +421,8 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
           </button>
         </div>
       </div>
-      {showTouchControls ? (
+      )}
+      {showTouchControls && !hud.gameOver ? (
         <div className="alley-run__controls">
           <RoundPad
             action="jump"
@@ -455,7 +457,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
           <img src={feverImage} alt="" draggable="false" />
         </div>
       ) : null}
-      {hud.gameOver ? (
+      {hud.gameOver && !rankingOpen ? (
         <div className="alley-run__menu" role="dialog" aria-label="게임 오버">
           <p className="alley-run__menu-title">게임 오버</p>
           <GameOverScore
@@ -470,21 +472,28 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
               })
             }}
           />
-          {rankingOpen ? (
-            <div className="alley-run__ranking">
-              <GiftThiefRanking highlightRunId={runIdRef.current} onClose={() => setRankingOpen(false)} />
-            </div>
-          ) : (
-            <button type="button" className="alley-run__menu-exit" onClick={() => setRankingOpen(true)}>
-              랭킹 보기
-            </button>
-          )}
+          <button type="button" className="alley-run__menu-exit" onClick={() => setRankingOpen(true)}>
+            랭킹 보기
+          </button>
           <button type="button" className="alley-run__menu-restart" onClick={restart}>
             재시작
           </button>
           <button type="button" className="alley-run__menu-exit" onClick={onExit}>
             홈으로 이동
           </button>
+        </div>
+      ) : null}
+      {hud.gameOver && rankingOpen ? (
+        <div className="alley-run__menu alley-run__menu--rank" role="dialog" aria-label="선물도둑 잡기 랭킹">
+          <GiftThiefRanking
+            highlightRunId={runIdRef.current}
+            distance={hud.distance}
+            coins={hud.coins}
+            record={runRecord}
+            onClose={() => setRankingOpen(false)}
+            onRestart={restart}
+            onExit={onExit}
+          />
         </div>
       ) : null}
       {hud.paused && !hud.suspended && !hud.gameOver ? (

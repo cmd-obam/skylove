@@ -1,13 +1,22 @@
 .gt-rank {
+  box-sizing: border-box;
   width: min(36rem, 100%);
-  max-height: min(70vh, 34rem);
+  max-height: 90%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  overflow: hidden;
   background: #102033;
   color: #f7fbff;
   text-align: left;
+}
+
+.gt-rank__header,
+.gt-rank__summary,
+.gt-rank__actions {
+  flex: 0 0 auto;
 }
 
 .gt-rank__header {
@@ -19,14 +28,63 @@
 
 .gt-rank__title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 800;
+  line-height: 1.2;
 }
 
-.gt-rank__close,
+.gt-rank__close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gt-rank__close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.gt-rank__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.gt-rank__summary span:nth-child(2) {
+  color: #f0c14a;
+}
+
+.gt-rank__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gt-rank__state {
+  margin: 0;
+  font-size: 13px;
+}
+
 .gt-rank__retry {
-  min-height: 2.75rem;
-  padding: 0.4rem 0.9rem;
+  min-height: 36px;
+  margin-top: 0.45rem;
+  padding: 0.3rem 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.75);
   background: transparent;
   color: inherit;
@@ -35,34 +93,39 @@
   cursor: pointer;
 }
 
-.gt-rank__state {
-  margin: 0;
-}
-
 .gt-rank__columns,
 .gt-rank__row {
   display: grid;
-  grid-template-columns: 3.4rem minmax(0, 1.4fr) 4.6rem 3.4rem 4.4rem;
-  gap: 0.45rem;
+  grid-template-columns: 3.1rem minmax(0, 1.4fr) 4.2rem 2.8rem 3.6rem;
+  gap: 0.35rem;
   align-items: center;
 }
 
 .gt-rank__columns {
+  flex: 0 0 auto;
+  min-height: 28px;
   color: rgba(247, 251, 255, 0.7);
-  font-size: 0.82rem;
+  font-size: 12px;
   font-weight: 800;
 }
 
 .gt-rank__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(5 * 40px);
   margin: 0;
   padding: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
 }
 
 .gt-rank__row {
-  padding: 0.65rem 0.15rem;
+  min-height: 36px;
+  padding: 0 0.1rem;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  line-height: 1.2;
 }
 
 .gt-rank__row.is-1 {
@@ -87,41 +150,87 @@
 }
 
 .gt-rank__name,
-.gt-rank__meta {
+.gt-rank__meta,
+.gt-rank__total {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.gt-rank__meta,
+.gt-rank__total {
+  font-variant-numeric: tabular-nums;
+}
+
 .gt-rank__meta {
   color: rgba(247, 251, 255, 0.82);
-  font-variant-numeric: tabular-nums;
 }
 
 .gt-rank__total {
-  font-size: 1.45rem;
   font-weight: 800;
   color: #f0c14a;
-  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 640px) {
+.gt-rank__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.gt-rank__restart,
+.gt-rank__home {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gt-rank__restart {
+  border: 0;
+  background: #f0c14a;
+  color: #1b3148;
+}
+
+.gt-rank__home {
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: transparent;
+  color: inherit;
+}
+
+@media (max-width: 800px), (max-height: 480px) {
   .gt-rank {
-    max-height: 78vh;
-    padding: 0.85rem;
+    gap: 0.4rem;
+    padding: 0.55rem 0.65rem;
   }
 
   .gt-rank__title {
-    font-size: 1.1rem;
+    font-size: 0.95rem;
+  }
+
+  .gt-rank__summary,
+  .gt-rank__columns,
+  .gt-rank__row,
+  .gt-rank__state {
+    font-size: 12px;
   }
 
   .gt-rank__columns,
   .gt-rank__row {
-    grid-template-columns: 2.7rem minmax(0, 1fr) 3.4rem 2.4rem 3.2rem;
-    gap: 0.3rem;
+    grid-template-columns: 2.5rem minmax(0, 1fr) 3.2rem 2.2rem 2.8rem;
+    gap: 0.25rem;
   }
 
-  .gt-rank__total {
-    font-size: 1.2rem;
+  .gt-rank__row {
+    min-height: 32px;
+  }
+
+  .gt-rank__list {
+    max-height: calc(4 * 36px);
   }
 }

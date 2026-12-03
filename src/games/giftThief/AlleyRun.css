@@ -370,8 +370,13 @@
   color: #f0c14a;
 }
 
-.alley-run__ranking {
-  width: min(36rem, 100%);
+.alley-run__menu--rank {
+  overflow: hidden;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
 }
 
 .alley-run__menu-title {

@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react'
 import { fetchGiftThiefRanking } from '@/services/giftThief/ranking.js'
+import { giftThiefScore } from './score.js'
 import './GiftThiefRanking.css'
 
-function GiftThiefRanking({ highlightRunId = null, onClose }) {
+function GiftThiefRanking({
+  highlightRunId = null,
+  onClose,
+  onRestart = null,
+  onExit = null,
+  distance = null,
+  coins = null,
+  record = null,
+}) {
   const [attempt, setAttempt] = useState(0)
   const [status, setStatus] = useState('loading')
   const [rows, setRows] = useState([])
@@ -25,50 +34,83 @@ function GiftThiefRanking({ highlightRunId = null, onClose }) {
     }
   }, [attempt])
 
+  const showRun = distance != null && coins != null
+  const score = showRun ? giftThiefScore(distance, coins) : null
+  const total = record?.success ? record.total : score?.total
+  let rankLabel = '확인 중'
+  if (record && !record.success) rankLabel = '미기록'
+  else if (record?.success) rankLabel = record.rank == null ? '기록됨' : `${record.rank}위`
+
   return (
     <section className="gt-rank" aria-label="선물도둑 잡기 랭킹">
       <header className="gt-rank__header">
         <h2 className="gt-rank__title">선물도둑 잡기 랭킹</h2>
         {onClose ? (
-          <button type="button" className="gt-rank__close" onClick={onClose}>
-            닫기
+          <button type="button" className="gt-rank__close" aria-label="닫기" onClick={onClose}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         ) : null}
       </header>
-      {status === 'loading' ? <p className="gt-rank__state">랭킹을 불러오는 중입니다.</p> : null}
-      {status === 'empty' ? <p className="gt-rank__state">아직 랭킹이 없습니다.</p> : null}
-      {status === 'error' ? (
-        <div className="gt-rank__state">
-          <p>랭킹을 불러오지 못했습니다.</p>
-          <button type="button" className="gt-rank__retry" onClick={() => setAttempt((value) => value + 1)}>
-            다시 불러오기
-          </button>
-        </div>
+      {showRun && score ? (
+        <p className="gt-rank__summary">
+          <span>순위 {rankLabel}</span>
+          <span>총점 {total ?? '-'}</span>
+          <span>거리 {score.distance}m</span>
+          <span>동전 {score.coins}</span>
+        </p>
       ) : null}
-      {status === 'ready' ? (
-        <>
-          <div className="gt-rank__columns" aria-hidden="true">
-            <span>순위</span>
-            <span>이름</span>
-            <span>거리</span>
-            <span>동전</span>
-            <span>총점</span>
+      <div className="gt-rank__body">
+        {status === 'loading' ? <p className="gt-rank__state">랭킹을 불러오는 중입니다.</p> : null}
+        {status === 'empty' ? <p className="gt-rank__state">아직 랭킹이 없습니다.</p> : null}
+        {status === 'error' ? (
+          <div className="gt-rank__state">
+            <p>랭킹을 불러오지 못했습니다.</p>
+            <button type="button" className="gt-rank__retry" onClick={() => setAttempt((value) => value + 1)}>
+              다시 불러오기
+            </button>
           </div>
-          <ol className="gt-rank__list">
-            {rows.map((row) => (
-              <li
-                key={row.runId}
-                className={`gt-rank__row${row.rank <= 3 ? ` is-${row.rank}` : ''}${row.runId === highlightRunId ? ' is-mine' : ''}`}
-              >
-                <span className="gt-rank__place">{row.rank}위</span>
-                <strong className="gt-rank__name">{row.name}</strong>
-                <span className="gt-rank__meta">{row.distance}m</span>
-                <span className="gt-rank__meta">{row.coins}</span>
-                <span className="gt-rank__total">{row.total}</span>
-              </li>
-            ))}
-          </ol>
-        </>
+        ) : null}
+        {status === 'ready' ? (
+          <>
+            <div className="gt-rank__columns" aria-hidden="true">
+              <span>순위</span>
+              <span>이름</span>
+              <span>거리</span>
+              <span>동전</span>
+              <span>총점</span>
+            </div>
+            <ol className="gt-rank__list">
+              {rows.map((row) => (
+                <li
+                  key={row.runId}
+                  className={`gt-rank__row${row.rank <= 3 ? ` is-${row.rank}` : ''}${row.runId === highlightRunId ? ' is-mine' : ''}`}
+                >
+                  <span className="gt-rank__place">{row.rank}위</span>
+                  <strong className="gt-rank__name">{row.name}</strong>
+                  <span className="gt-rank__meta">{row.distance}m</span>
+                  <span className="gt-rank__meta">{row.coins}</span>
+                  <span className="gt-rank__total">{row.total}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : null}
+      </div>
+      {onRestart || onExit ? (
+        <div className="gt-rank__actions">
+          {onRestart ? (
+            <button type="button" className="gt-rank__restart" onClick={onRestart}>
+              재시작
+            </button>
+          ) : null}
+          {onExit ? (
+            <button type="button" className="gt-rank__home" onClick={onExit}>
+              홈으로 이동
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   )
