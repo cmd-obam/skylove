@@ -249,10 +249,13 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       }
 
       const frozen = suspendedRef.current || pausedRef.current
+      const view = createView(cssWidth, cssHeight)
       worldRef.current = stepWorld(
         worldRef.current,
         { ...inputRef.current, paused: frozen },
         frozen ? 0 : dt,
+        ALLEY_CONFIG,
+        view,
       )
       inputRef.current.jumpPressed = false
       inputRef.current.pausePressed = false
@@ -261,7 +264,6 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       }
 
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const view = createView(cssWidth, cssHeight)
       view.feverFx = worldRef.current.feverActive && !frozen && !worldRef.current.gameOver
       drawAlley(context, worldRef.current, view)
 

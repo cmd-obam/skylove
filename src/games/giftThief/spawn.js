@@ -1,5 +1,6 @@
 import { PAIR_GAP, gapBetween, minimumClearGap } from './clearance.js'
 import { coinTrail, pairCoinTrail } from './coins.js'
+import { overlapsChurchQuiet } from './churchPosters.js'
 import { ALLEY_CONFIG, cautionParts, runSpeed, speedStep } from './config.js'
 import { boxesOverlap, characterBox, stepKinematics } from './physics.js'
 import { platformSpriteBox, platformSurface } from './platforms.js'
@@ -312,6 +313,24 @@ function rememberPattern(world, pattern, parts) {
   world.patternCounts[pattern] = (world.patternCounts[pattern] || 0) + 1
 }
 
+function quietBlockEnd(items, zones) {
+  if (!zones?.length) {
+    return null
+  }
+  let end = null
+  for (const item of items) {
+    if (!item || !overlapsChurchQuiet(zones, item.x, item.w)) {
+      continue
+    }
+    for (const zone of zones) {
+      if (item.x < zone.end && item.x + (item.w || 0) > zone.start) {
+        end = end == null ? zone.end : Math.max(end, zone.end)
+      }
+    }
+  }
+  return end
+}
+
 function placeRoute(world, choice, config) {
   world.platforms = world.platforms || []
   for (const platform of choice.platforms) {
@@ -369,6 +388,14 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       break
     }
     if (choice.route) {
+      const blocked = quietBlockEnd(
+        [...(choice.platforms || []), ...(choice.obstacles || [])],
+        world.churchQuiet,
+      )
+      if (blocked != null) {
+        world.tailX = Math.max(world.tailX, blocked)
+        continue
+      }
       placeRoute(world, choice, config)
       continue
     }
@@ -387,6 +414,12 @@ export function spawnAhead(world, distance, config = ALLEY_CONFIG) {
       obstacle.group = group
       spawned.push(obstacle)
       cursor = obstacle.x + obstacle.w + (index === 0 ? choice.innerGap : 0)
+    }
+
+    const blocked = quietBlockEnd(spawned, world.churchQuiet)
+    if (blocked != null) {
+      world.tailX = Math.max(world.tailX, blocked)
+      continue
     }
 
     const speedConfig = bandConfig(config, spawned[0].x)
@@ -490,6 +523,7 @@ export function commitGroundCoins(world, config = ALLEY_CONFIG) {
   const blockers = [
     ...(world.platforms || []).map((platform) => ({ x: platform.x - 0.2, w: platform.w + 0.4 })),
     ...world.obstacles.map((obstacle) => ({ x: obstacle.x - 0.25, w: obstacle.w + 0.5 })),
+    ...(world.churchQuiet || []).map((zone) => ({ x: zone.start, w: zone.end - zone.start })),
   ]
 
   for (const span of pending) {

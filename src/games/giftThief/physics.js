@@ -1,6 +1,7 @@
 import { ALLEY_CONFIG, FEVER_COIN_GOAL, cautionParts, feetMeetSolid, jumpSpeed, runSpeed } from './config.js'
 import { placePlatforms, platformSurface } from './platforms.js'
 import { createCourseSeed, createCourseStreams, mulberry32 } from './random.js'
+import { churchQuietZones, overlapsChurchQuiet } from './churchPosters.js'
 import { commitGroundCoins, settlePlatformCoins, spawnAhead } from './spawn.js'
 
 export function createWorld({
@@ -281,7 +282,18 @@ export function stepKinematics(state, input, dt, config = ALLEY_CONFIG, speed = 
  * Paused, game over, or zero dt leaves the world untouched.
  * Fever duration uses the same dt as movement. Coins collected during fever do not charge it.
  */
-export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
+function dropChurchClutter(world) {
+  const zones = world.churchQuiet
+  if (!zones?.length) {
+    return
+  }
+  const keep = (item) => !overlapsChurchQuiet(zones, item.x, item.w)
+  world.obstacles = world.obstacles.filter(keep)
+  world.platforms = (world.platforms || []).filter(keep)
+  world.coinItems = world.coinItems.filter(keep)
+}
+
+export function stepWorld(world, input, dt, config = ALLEY_CONFIG, view = null) {
   if (world.gameOver || !input || input.paused || !(dt > 0)) {
     return world
   }
@@ -304,10 +316,14 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG) {
   next.hitFlash = Math.max(0, next.hitFlash - safeDt)
   next.invulnerableTime = Math.max(0, next.invulnerableTime - safeDt)
 
+  next.churchQuiet = view
+    ? churchQuietZones(view, next.distance - 12, next.distance + config.lookahead + 36)
+    : null
   spawnAhead(next, next.distance, config)
   placePlatforms(next, config)
   commitGroundCoins(next, config)
   settlePlatformCoins(next, config)
+  dropChurchClutter(next)
 
   const body = characterBox(next, config)
 

@@ -1,4 +1,5 @@
 import { sampleJump } from './coins.js'
+import { overlapsChurchQuiet } from './churchPosters.js'
 import { ALLEY_CONFIG, runSpeed } from './config.js'
 import { landsWithSingleJump } from './hop.js'
 
@@ -205,7 +206,12 @@ function fillGap(world, gapStart, gapEnd, rng, config) {
       const candidate = { x, w: width, surface, y: surface - width * aspectOf(type) }
       const blocked = (world.platforms || []).some((platform) =>
         candidate.x < platform.x + platform.w - 0.05 && candidate.x + candidate.w > platform.x + 0.05)
-      if (blocked || candidate.y < 0 || !landingFits(from, candidate, local)) {
+      if (
+        blocked
+        || overlapsChurchQuiet(world.churchQuiet, x, width)
+        || candidate.y < 0
+        || !landingFits(from, candidate, local)
+      ) {
         continue
       }
       placed = pushPlatform(world, type, x, candidate.surface, width)

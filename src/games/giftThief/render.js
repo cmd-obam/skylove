@@ -3,7 +3,7 @@ import { characterBox } from './physics.js'
 import { doubleJumpFrame } from './doubleJumpAnim.js'
 import { FOOTREST_LAYOUT, platformSpriteBox } from './platforms.js'
 import { drawAlleyBackground } from './background.js'
-import { churchPostersBetween } from './churchPosters.js'
+import { churchBanners } from './churchPosters.js'
 import { runShow } from './presentation.js'
 import { slideFrameUnderOverhead, spritePixelScale } from './spriteScale.js'
 import coinImageUrl from './coin.png'
@@ -136,18 +136,12 @@ function drawBackground(ctx, world, view) {
 }
 
 function drawChurchPosters(ctx, world, view) {
-  if (!spriteReady(churchPosterSprite) || !Number.isFinite(world?.seed)) {
+  if (!spriteReady(churchPosterSprite)) {
     return
   }
 
-  const from = world.distance - 1
-  const to = world.distance + view.width / view.ppm + 1
-  for (const poster of churchPostersBetween(world.seed, from, to)) {
-    const rect = worldBoxToScreen(poster, world.distance, view)
-    if (rect.x > view.width + 8 || rect.x + rect.w < -8) {
-      continue
-    }
-    ctx.drawImage(churchPosterSprite, rect.x, rect.y, rect.w, rect.h)
+  for (const banner of churchBanners(view, world?.distance || 0)) {
+    ctx.drawImage(churchPosterSprite, banner.x, banner.y, banner.w, banner.h)
   }
 }
 
