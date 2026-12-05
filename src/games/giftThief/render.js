@@ -3,6 +3,7 @@ import { characterBox } from './physics.js'
 import { doubleJumpFrame } from './doubleJumpAnim.js'
 import { FOOTREST_LAYOUT, platformSpriteBox } from './platforms.js'
 import { drawAlleyBackground } from './background.js'
+import { churchPostersBetween } from './churchPosters.js'
 import { runShow } from './presentation.js'
 import { slideFrameUnderOverhead, spritePixelScale } from './spriteScale.js'
 import coinImageUrl from './coin.png'
@@ -22,6 +23,7 @@ import slidingUrl from './Sliding.png'
 import footrestUrl from './Footrest.png'
 import footrest2Url from './Footrest2.png'
 import cautionUrl from './Caution Slip.png'
+import churchPosterUrl from './Heavenly Love Church.png'
 
 function loadSprite(url) {
   const image = new Image()
@@ -48,6 +50,7 @@ const slideSprite = loadSprite(slidingUrl)
 const footrestSprite = loadSprite(footrestUrl)
 const footrest2Sprite = loadSprite(footrest2Url)
 const cautionSprite = loadSprite(cautionUrl)
+const churchPosterSprite = loadSprite(churchPosterUrl)
 
 const MAIN_FRAME = { x: 282, y: 79, w: 1032, h: 888, body: { x: 0, y: 0, w: 1032, h: 888 } }
 const SHEET_PX = { main: 888, run: 350, jump: 324, jump2: 246, slide: 342 }
@@ -130,6 +133,22 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function drawBackground(ctx, world, view) {
   drawAlleyBackground(ctx, world, view, alleySprites)
+}
+
+function drawChurchPosters(ctx, world, view) {
+  if (!spriteReady(churchPosterSprite) || !Number.isFinite(world?.seed)) {
+    return
+  }
+
+  const from = world.distance - 1
+  const to = world.distance + view.width / view.ppm + 1
+  for (const poster of churchPostersBetween(world.seed, from, to)) {
+    const rect = worldBoxToScreen(poster, world.distance, view)
+    if (rect.x > view.width + 8 || rect.x + rect.w < -8) {
+      continue
+    }
+    ctx.drawImage(churchPosterSprite, rect.x, rect.y, rect.w, rect.h)
+  }
 }
 
 function spriteReady(image) {
@@ -587,6 +606,7 @@ export function drawAlley(ctx, world, view) {
   ctx.save()
   ctx.translate(shake, 0)
   drawBackground(ctx, world, view)
+  drawChurchPosters(ctx, world, view)
 
   for (const platform of world.platforms || []) {
     drawPlatform(ctx, platform, world.distance, view)
