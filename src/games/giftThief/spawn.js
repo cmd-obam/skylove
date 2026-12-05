@@ -1,6 +1,6 @@
 import { PAIR_GAP, gapBetween, minimumClearGap } from './clearance.js'
 import { coinTrail, pairCoinTrail } from './coins.js'
-import { ALLEY_CONFIG, cautionParts, runSpeed } from './config.js'
+import { ALLEY_CONFIG, cautionParts, runSpeed, speedStep } from './config.js'
 import { boxesOverlap, characterBox, stepKinematics } from './physics.js'
 import { platformSpriteBox, platformSurface } from './platforms.js'
 import { buildRoute, isRoutePattern } from './routes.js'
@@ -146,17 +146,18 @@ function bandConfig(config, distance) {
   return Math.abs(speed - config.speed) < 1e-12 ? config : { ...config, speed }
 }
 
-/** A 20% speed step must not land in the middle of a jump. */
+/** A 0.1 speed step must not land in the middle of a jump. */
 function alignToSpeedBand(x, config) {
   const runway = config.characterLead + 4
   const approach = x - runway
   if (!(x > 0) || approach < 0) {
     return x
   }
-  if (Math.floor(approach / 100) === Math.floor(x / 100)) {
+  const approachStep = speedStep(approach)
+  if (approachStep === speedStep(x)) {
     return x
   }
-  return (Math.floor(approach / 100) + 1) * 100 + runway
+  return (approachStep + 1) * 100 + 1 + runway
 }
 
 function buildChoice(id, lastType, rng, config, context) {

@@ -169,14 +169,30 @@ export function runnerCoat() {
   return RUNNER_COLORS.coat
 }
 
+/** 0 through 100 are step 0. 101 through 200 are step 1. */
+export function speedStep(distance) {
+  if (!Number.isFinite(distance) || distance <= 100) {
+    return 0
+  }
+
+  return Math.floor((distance - 1) / 100)
+}
+
 /**
- * World speed. Every 100m multiplies the current band by 1.2.
+ * Speed multiplier. 1 through 100 stay at 1.
+ * 101 through 200 are 1.1, 201 through 300 are 1.2, and so on.
+ */
+export function speedMultiplier(distance) {
+  return 1 + 0.1 * speedStep(distance)
+}
+
+/**
+ * World speed. The base pace is config.speed, then speedMultiplier.
  * Fever multiplies that band once. It is not applied inside the band again.
  */
 export function runSpeed(config = ALLEY_CONFIG, feverActive = false, distance = 0) {
-  const steps = Number.isFinite(distance) && distance >= 100 ? Math.floor(distance / 100) : 0
   const fever = feverActive ? config.feverSpeedMultiplier : 1
-  return config.speed * Math.pow(1.2, steps) * fever
+  return config.speed * speedMultiplier(distance) * fever
 }
 
 /**

@@ -1212,10 +1212,11 @@ test('장애물과 동전은 월드 좌표에 고정되고 같은 달리기 속�
   assert.equal(fever.coinItems[0].x, 8)
 })
 
-test('100m마다 속도가 20%씩 늘고 피버는 그 속도에 1.6만 곱한다', () => {
-  const marks = [0, 99, 100, 199, 200, 300, 500]
+test('100m까지는 기본 속도이고 이후 100m마다 0.1씩 늘어난다', () => {
+  const marks = [0, 1, 99, 100, 101, 200, 201, 300, 500]
   for (const distance of marks) {
-    const expected = 2.4 * Math.pow(1.2, Math.floor(distance / 100))
+    const steps = distance <= 100 ? 0 : Math.floor((distance - 1) / 100)
+    const expected = 2.4 * (1 + 0.1 * steps)
     assert.ok(Math.abs(runSpeed(ALLEY_CONFIG, false, distance) - expected) < 1e-9, String(distance))
     assert.ok(Math.abs(runSpeed(ALLEY_CONFIG, true, distance) - expected * 1.6) < 1e-9, `fever ${distance}`)
   }
@@ -1241,7 +1242,8 @@ test('100m마다 속도가 20%씩 늘고 피버는 그 속도에 1.6만 곱한�
   assert.ok(Math.abs(stepDistance(300) - runSpeed(ALLEY_CONFIG, false, 300) * dt) < 1e-9)
   assert.ok(Math.abs(stepDistance(500) - runSpeed(ALLEY_CONFIG, false, 500) * dt) < 1e-9)
   assert.ok(Math.abs(stepDistance(200, true) - runSpeed(ALLEY_CONFIG, true, 200) * dt) < 1e-9)
-  assert.ok(stepDistance(100) > stepDistance(99))
+  assert.ok(Math.abs(stepDistance(100) - stepDistance(99)) < 1e-9)
+  assert.ok(stepDistance(101) > stepDistance(100))
   assert.ok(stepDistance(200, true) > stepDistance(200))
 
   const restarted = startAlleySession()
