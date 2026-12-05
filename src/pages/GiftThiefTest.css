@@ -152,6 +152,8 @@ body.gt-game-active .gt-stage--session {
 .gt-ready__frame {
   position: relative;
   width: 100%;
+  isolation: isolate;
+  overflow: hidden;
   container-type: inline-size;
 }
 
@@ -194,6 +196,7 @@ body.gt-game-active .gt-stage--session {
   text-shadow: 0 0.08em 0 rgba(92, 42, 12, 0.55);
   cursor: pointer;
   touch-action: manipulation;
+  z-index: 1;
 }
 
 .gt-start:hover,
@@ -275,14 +278,63 @@ body.gt-game-active .gt-stage--session {
 }
 
 .gt-ranking-layer {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 40;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  overflow: hidden;
   background: rgba(8, 20, 36, 0.72);
+}
+
+.gt-ranking-layer__dialog {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(36rem, 90%);
+  max-height: 85%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.gt-ranking-layer .gt-rank {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.gt-ranking-layer .gt-rank__list {
+  max-height: none;
+}
+
+@container (max-width: 520px) {
+  .gt-ranking-layer .gt-rank {
+    gap: 0.3rem;
+    padding: 0.4rem 0.45rem;
+  }
+
+  .gt-ranking-layer .gt-rank__title {
+    font-size: 0.88rem;
+  }
+
+  .gt-ranking-layer .gt-rank__close {
+    width: 32px;
+    height: 32px;
+  }
+
+  .gt-ranking-layer .gt-rank__columns,
+  .gt-ranking-layer .gt-rank__row {
+    grid-template-columns: 2.2rem minmax(0, 1fr) 2.8rem 1.8rem 2.4rem;
+    gap: 0.2rem;
+    font-size: 11px;
+  }
+
+  .gt-ranking-layer .gt-rank__row {
+    min-height: 28px;
+  }
 }
 
 .gt-gate__note,

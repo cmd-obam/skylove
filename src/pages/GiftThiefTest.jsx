@@ -160,6 +160,12 @@ function GiftThiefTest() {
   }, [phase])
 
   useEffect(() => {
+    if (phase !== 'ready') {
+      setRankingOpen(false)
+    }
+  }, [phase])
+
+  useEffect(() => {
     modeRef.current = fullscreenMode
   }, [fullscreenMode])
 
@@ -348,9 +354,18 @@ function GiftThiefTest() {
                 <img className="gt-ready__art" src={mainScreenUrl} alt="선물도둑 잡기" />
                 <button
                   type="button"
+                  className="gt-start"
+                  tabIndex={rankingOpen ? -1 : 0}
+                  onClick={() => setPhase('guide')}
+                >
+                  게임 시작
+                </button>
+                <button
+                  type="button"
                   className="gt-rank-icon"
                   aria-label="랭킹 보기"
                   title="랭킹 보기"
+                  tabIndex={rankingOpen ? -1 : 0}
                   onClick={() => setRankingOpen(true)}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -360,16 +375,22 @@ function GiftThiefTest() {
                     />
                   </svg>
                 </button>
-                <button type="button" className="gt-start" onClick={() => setPhase('guide')}>
-                  게임 시작
-                </button>
+                {rankingOpen ? (
+                  <div
+                    className="gt-ranking-layer"
+                    onClick={() => setRankingOpen(false)}
+                  >
+                    <div
+                      className="gt-ranking-layer__dialog"
+                      role="dialog"
+                      aria-label="선물도둑 잡기 랭킹"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <GiftThiefRanking onClose={() => setRankingOpen(false)} />
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            </div>
-          ) : null}
-
-          {rankingOpen && phase === 'ready' ? (
-            <div className="gt-ranking-layer">
-              <GiftThiefRanking onClose={() => setRankingOpen(false)} />
             </div>
           ) : null}
 
