@@ -6,7 +6,8 @@ import { stepWorld } from './physics.js'
 import { giftThiefScore, shouldSaveGiftThiefRun } from './score.js'
 import { startAlleySession } from './session.js'
 import { submitGiftThiefRun } from '@/services/giftThief/ranking.js'
-import { createView, drawAlley } from './render.js'
+import { advanceCountdown, beginCountdown, pauseCountdown } from './countdown.js'
+import { alleyAssetsReady, createView, drawAlley } from './render.js'
 import feverImage from './fever.png'
 import upPadUrl from './up.png'
 import downPadUrl from './down.png'
@@ -32,6 +33,8 @@ function idleHud(suspended) {
     feverLeft: 0,
     immune: false,
     gameOver: false,
+    playPhase: 'countdown',
+    countdown: null,
   }
 }
 
@@ -135,6 +138,8 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
   const inputRef = useRef(createInput())
   const pausedRef = useRef(false)
   const suspendedRef = useRef(suspended)
+  const countdownRef = useRef(beginCountdown())
+  const suppressRef = useRef({ jump: false, slide: false })
   const [hud, setHud] = useState(() => idleHud(false))
   const feverSeen = useRef(false)
   const bannerSeq = useRef(0)
@@ -214,12 +219,22 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       inputRef.current = releaseInput(inputRef.current)
     }
 
+    const playInputOpen = () => countdownRef.current.phase === 'playing' && !suspendedRef.current
+
     const onKeyDown = (event) => {
       if (isJumpKey(event.key) || isSlideKey(event.key) || event.key === 'Escape') {
         event.preventDefault()
       }
+      if (!playInputOpen()) {
+        if (isJumpKey(event.key)) suppressRef.current.jump = true
+        if (isSlideKey(event.key)) suppressRef.current.slide = true
+        inputRef.current = releaseInput(inputRef.current)
+        return
+      }
+      if (isJumpKey(event.key) && suppressRef.current.jump) return
+      if (isSlideKey(event.key) && suppressRef.current.slide) return
       inputRef.current = applyKey(inputRef.current, event.key, true, event.repeat)
-      if (event.key === 'Escape' && !event.repeat && !suspendedRef.current) {
+      if (event.key === 'Escape' && !event.repeat) {
         pausedRef.current = !pausedRef.current
         inputRef.current = releaseInput(inputRef.current)
         setHud((current) => ({ ...current, paused: pausedRef.current }))
@@ -230,7 +245,18 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       if (isSlideKey(event.key)) {
         event.preventDefault()
       }
+      if (isJumpKey(event.key)) suppressRef.current.jump = false
+      if (isSlideKey(event.key)) suppressRef.current.slide = false
+      if (!playInputOpen()) {
+        inputRef.current = releaseInput(inputRef.current)
+        return
+      }
       inputRef.current = applyKey(inputRef.current, event.key, false, false)
+    }
+
+    const onVisibility = () => {
+      if (!document.hidden) return
+      countdownRef.current = pauseCountdown(countdownRef.current, performance.now())
     }
 
     const frame = (now) => {
@@ -248,7 +274,20 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
         canvas.height = bufferHeight
       }
 
-      const frozen = suspendedRef.current || pausedRef.current
+      const countdown = advanceCountdown(countdownRef.current, now, {
+        suspended: suspendedRef.current,
+        hidden: document.hidden,
+        ready: alleyAssetsReady(),
+        sized: cssWidth > 2 && cssHeight > 2,
+      })
+      countdownRef.current = countdown.state
+      if (countdown.resetInput) {
+        inputRef.current = releaseInput(createInput())
+      }
+      if (countdown.started) {
+        last = now
+      }
+      const frozen = suspendedRef.current || pausedRef.current || countdown.frozen
       const view = createView(cssWidth, cssHeight)
       worldRef.current = stepWorld(
         worldRef.current,
@@ -268,6 +307,11 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       drawAlley(context, worldRef.current, view)
 
       const world = worldRef.current
+      const playPhase = world.gameOver
+        ? 'gameover'
+        : pausedRef.current
+          ? 'paused'
+          : countdown.state.phase
       const nextHud = {
         distance: Math.floor(world.distance),
         coins: world.coins,
@@ -282,6 +326,8 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
         feverLeft: Math.round(world.feverTimeLeft * 10) / 10,
         immune: world.projectileImmune,
         gameOver: world.gameOver,
+        playPhase,
+        countdown: countdown.show?.label || null,
       }
       setHud((current) =>
         current.distance === nextHud.distance &&
@@ -296,7 +342,9 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
         current.feverCharge === nextHud.feverCharge &&
         current.feverLeft === nextHud.feverLeft &&
         current.immune === nextHud.immune &&
-        current.gameOver === nextHud.gameOver
+        current.gameOver === nextHud.gameOver &&
+        current.playPhase === nextHud.playPhase &&
+        current.countdown === nextHud.countdown
           ? current
           : nextHud,
       )
@@ -308,6 +356,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('orientationchange', dropPointers)
+    document.addEventListener('visibilitychange', onVisibility)
     frameId = requestAnimationFrame(frame)
 
     return () => {
@@ -316,6 +365,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('orientationchange', dropPointers)
+      document.removeEventListener('visibilitychange', onVisibility)
       dropPointers()
     }
   }, [])
@@ -326,6 +376,8 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     inputRef.current = session.input
     runIdRef.current = session.runId
     pausedRef.current = false
+    countdownRef.current = beginCountdown()
+    suppressRef.current = { jump: false, slide: false }
     feverSeen.current = false
     bannerSeq.current += 1
     setFeverBanner(null)
@@ -335,7 +387,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
   }
 
   const togglePause = () => {
-    if (suspendedRef.current) {
+    if (suspendedRef.current || countdownRef.current.phase !== 'playing') {
       return
     }
     inputRef.current = releaseInput(inputRef.current)
@@ -359,6 +411,8 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       data-fever-charge={hud.feverCharge}
       data-fever-left={hud.feverLeft}
       data-immune={hud.immune ? 'true' : 'false'}
+      data-play-phase={hud.playPhase}
+      data-countdown={hud.countdown || ''}
       data-game-over={hud.gameOver ? 'true' : 'false'}
       data-fever-banner={feverBanner && hud.feverActive && !hud.gameOver ? 'true' : 'false'}
       data-fever-fx={hud.feverActive && !hud.paused && !hud.suspended && !hud.gameOver ? 'true' : 'false'}
@@ -420,20 +474,52 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
             action="jump"
             label="점프"
             onDown={() => {
+              if (countdownRef.current.phase !== 'playing' || suspendedRef.current) {
+                suppressRef.current.jump = true
+                inputRef.current = releaseInput(inputRef.current)
+                return
+              }
+              if (suppressRef.current.jump) return
               inputRef.current = applyPointer(inputRef.current, 'jump', true)
             }}
-            onUp={() => {}}
+            onUp={() => {
+              suppressRef.current.jump = false
+            }}
           />
           <RoundPad
             action="slide"
             label="슬라이딩"
             onDown={() => {
+              if (countdownRef.current.phase !== 'playing' || suspendedRef.current) {
+                suppressRef.current.slide = true
+                inputRef.current = releaseInput(inputRef.current)
+                return
+              }
+              if (suppressRef.current.slide) return
               inputRef.current = applyPointer(inputRef.current, 'slide', true)
             }}
             onUp={() => {
+              suppressRef.current.slide = false
+              if (countdownRef.current.phase !== 'playing') {
+                inputRef.current = releaseInput(inputRef.current)
+                return
+              }
               inputRef.current = applyPointer(inputRef.current, 'slide', false)
             }}
           />
+        </div>
+      ) : null}
+      {hud.countdown ? (
+        <div className="alley-run__countdown" role="status" aria-live="polite">
+          <p
+            key={hud.countdown}
+            className={hud.countdown === '시작!' ? 'alley-run__countdown-num alley-run__countdown-num--go' : 'alley-run__countdown-num'}
+          >
+            {hud.countdown}
+          </p>
+          {hud.countdown === '시작!' ? null : (
+            <p className="alley-run__countdown-hint">잠시 후 게임이 시작됩니다</p>
+          )}
         </div>
       ) : null}
       {feverBanner && hud.feverActive && !hud.gameOver ? (

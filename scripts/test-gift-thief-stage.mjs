@@ -24,7 +24,7 @@ test('시작 전 화면은 홈페이지 레이아웃용 대기 화면이다', ()
 })
 
 test('모바일 세로는 회전 안내, 가로가 된 뒤 돌아오면 일시정지다', () => {
-  assert.equal(ROTATE_MESSAGE, '화면을 가로로 돌려주세요!\n가로 화면으로 전환하면 게임이 시작됩니다.')
+  assert.equal(ROTATE_MESSAGE, '화면을 가로로 돌려주세요!\n가로로 바뀌면 카운트다운 후 게임이 시작됩니다.')
   assert.equal(
     resolveGiftThiefScreen({ phase: 'session', handheld: true, portrait: true, seenLandscape: false }),
     'rotate',

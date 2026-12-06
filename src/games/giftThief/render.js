@@ -149,6 +149,12 @@ function spriteReady(image) {
   return image.complete && image.naturalWidth > 0
 }
 
+/** Street panels and the runner must be decoded before the start count. */
+export function alleyAssetsReady() {
+  const streets = Object.values(alleySprites).every(spriteReady)
+  return streets && spriteReady(runSprite) && spriteReady(mainSprite) && spriteReady(coinSprite)
+}
+
 function drawCropped(ctx, image, crop, x, y, w, h) {
   ctx.drawImage(image, crop.x, crop.y, crop.w, crop.h, x, y, w, h)
 }

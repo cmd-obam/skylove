@@ -149,7 +149,7 @@
   position: absolute;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 4;
+  z-index: 7;
   display: flex;
   flex-direction: row;
   align-items: flex-end;
@@ -446,4 +446,71 @@
 .alley-run--touch .alley-run__menu-restart {
   min-height: 2.5rem;
   font-size: 1rem;
+}
+
+.alley-run__countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  pointer-events: none;
+  background: rgba(18, 12, 6, 0.34);
+}
+
+.alley-run__countdown-num {
+  margin: 0;
+  font-weight: 900;
+  line-height: 0.9;
+  font-size: clamp(5.2rem, 22vh, 9.5rem);
+  color: #ffe14a;
+  -webkit-text-stroke: 0.045em #4a2a10;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.07em 0 #3b220c,
+    0 0.14em 0.22em rgba(0, 0, 0, 0.45);
+  animation: alley-count-in 0.38s ease-out both;
+}
+
+.alley-run__countdown-num--go {
+  font-size: clamp(3.4rem, 14vh, 6.6rem);
+  color: #d6ff63;
+  animation: alley-count-go 0.5s ease-out both;
+}
+
+.alley-run__countdown-hint {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(0.95rem, 2.6vh, 1.3rem);
+  color: #fff6d8;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+}
+
+@keyframes alley-count-in {
+  from {
+    transform: scale(1.38);
+    opacity: 0.35;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes alley-count-go {
+  0% {
+    transform: scale(1.32);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.94);
+    opacity: 0;
+  }
 }
