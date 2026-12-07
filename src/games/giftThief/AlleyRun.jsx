@@ -22,6 +22,7 @@ function idleHud(suspended) {
   return {
     distance: 0,
     coins: 0,
+    gifts: 0,
     pose: 'run',
     hit: false,
     paused: false,
@@ -315,6 +316,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       const nextHud = {
         distance: Math.floor(world.distance),
         coins: world.coins,
+        gifts: world.gifts || 0,
         pose: world.pose,
         hit: world.hitFlash > 0,
         paused: pausedRef.current,
@@ -332,6 +334,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       setHud((current) =>
         current.distance === nextHud.distance &&
         current.coins === nextHud.coins &&
+        current.gifts === nextHud.gifts &&
         current.pose === nextHud.pose &&
         current.hit === nextHud.hit &&
         current.paused === nextHud.paused &&
@@ -402,6 +405,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       data-pose={hud.pose}
       data-distance={hud.distance}
       data-coins={hud.coins}
+      data-gifts={hud.gifts}
       data-paused={hud.paused ? 'true' : 'false'}
       data-hit={hud.hit ? 'true' : 'false'}
       data-suspended={hud.suspended ? 'true' : 'false'}
@@ -428,9 +432,13 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
               </span>
             ))}
           </div>
-          <p className="alley-run__coins">
+          <p className="alley-run__coins" aria-label={`동전 ${hud.coins}개`}>
             <span className="alley-run__coin-icon" aria-hidden="true" />
             <span>{hud.coins}</span>
+          </p>
+          <p className="alley-run__coins alley-run__gifts" aria-label={`선물 ${hud.gifts}개`}>
+            <span className="alley-run__gift-icon" aria-hidden="true" />
+            <span>{hud.gifts}</span>
           </p>
         </div>
         <div className="alley-run__center">

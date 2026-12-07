@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { GIFT_BAND_METERS, ensureGifts, giftQuota } from '../src/games/giftThief/gifts.js'
-import { createWorld } from '../src/games/giftThief/physics.js'
+import { createWorld, stepWorld } from '../src/games/giftThief/physics.js'
 import { commitGroundCoins, settlePlatformCoins, spawnAhead } from '../src/games/giftThief/spawn.js'
 import { placePlatforms } from '../src/games/giftThief/platforms.js'
 
@@ -52,6 +52,19 @@ test('다른 시드는 선물 위치가 달라질 수 있다', () => {
   const left = layCourse(3, 220).coinItems.filter((coin) => coin.type === 'gift').map((coin) => coin.x.toFixed(2)).join('|')
   const right = layCourse(29, 220).coinItems.filter((coin) => coin.type === 'gift').map((coin) => coin.x.toFixed(2)).join('|')
   assert.notEqual(left, right)
+})
+
+test('선물을 집으면 좌상단 선물 수가 늘고 점수도 같이 오른다', () => {
+  const world = createWorld({
+    seed: 5,
+    distance: 20,
+    tailX: 20 + 42 + 31,
+    coinItems: [{ id: 7, type: 'gift', x: 22.16, y: 0.1, w: 0.32, h: 0.32, collected: false }],
+  })
+  const stepped = stepWorld(world, { jumpPressed: false, slideHeld: false, paused: false }, 1 / 60)
+  assert.equal(stepped.gifts, 1)
+  assert.equal(stepped.coins, 1)
+  assert.equal(stepped.coinItems.some((coin) => coin.id === 7), false)
 })
 
 test('이미 나온 선물을 집어도 그 자리에 새 선물을 채우지 않는다', () => {

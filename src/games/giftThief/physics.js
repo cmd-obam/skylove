@@ -19,6 +19,7 @@ export function createWorld({
   platformCount = 0,
   distance = 0,
   coins = 0,
+  gifts = 0,
   hearts = ALLEY_CONFIG.hearts,
   feverActive = false,
   feverCharge = 0,
@@ -40,6 +41,7 @@ export function createWorld({
     doubleJumpUsed: false,
     pose: 'run',
     coins,
+    gifts,
     hearts,
     feverActive,
     feverCharge,
@@ -361,6 +363,9 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG, view = null) 
     if (boxesOverlap(body, coin)) {
       coin.collected = true
       next.coins += 1
+      if (coin.type === 'gift') {
+        next.gifts += 1
+      }
       if (!next.feverActive) {
         next.feverCharge += 1
         if (next.feverCharge >= FEVER_COIN_GOAL) {

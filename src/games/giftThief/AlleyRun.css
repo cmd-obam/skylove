@@ -57,6 +57,7 @@
 
 .alley-run__distance,
 .alley-run__coins,
+.alley-run__gifts,
 .alley-run__fever,
 .alley-run__gauge {
   margin: 0;
@@ -75,10 +76,18 @@
   font-size: clamp(1.15rem, 3vh, 1.7rem);
 }
 
-.alley-run__coin-icon {
+.alley-run__coin-icon,
+.alley-run__gift-icon {
   width: 1.35em;
   height: 1.35em;
   background: url('./coin.png') center / contain no-repeat;
+}
+
+.alley-run__gift-icon {
+  background-image: url('./gift.png');
+  background-repeat: no-repeat;
+  background-size: 199.68% 196.24%;
+  background-position: 50% 42.93%;
 }
 
 .alley-run__fever {
@@ -200,6 +209,7 @@
 }
 
 .alley-run--touch .alley-run__coins,
+.alley-run--touch .alley-run__gifts,
 .alley-run--touch .alley-run__fever {
   font-size: clamp(0.82rem, 3.2vh, 1rem);
 }
