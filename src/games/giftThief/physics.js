@@ -2,6 +2,7 @@ import { ALLEY_CONFIG, FEVER_COIN_GOAL, cautionParts, feetMeetSolid, jumpSpeed, 
 import { placePlatforms, platformSurface } from './platforms.js'
 import { createCourseSeed, createCourseStreams, mulberry32 } from './random.js'
 import { churchQuietZones, overlapsChurchQuiet } from './churchPosters.js'
+import { ensureGifts } from './gifts.js'
 import { commitGroundCoins, settlePlatformCoins, spawnAhead } from './spawn.js'
 
 export function createWorld({
@@ -308,6 +309,7 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG, view = null) 
     recentPatterns: [...(world.recentPatterns || [])],
     pendingGroundCoins: (world.pendingGroundCoins || []).map((item) => ({ ...item })),
     platformRecent: [...(world.platformRecent || [])],
+    giftMarks: { ...(world.giftMarks || {}) },
   }
   const feverWasActive = next.feverActive
   const safeDt = Math.min(config.maxDt, dt)
@@ -324,6 +326,7 @@ export function stepWorld(world, input, dt, config = ALLEY_CONFIG, view = null) 
   commitGroundCoins(next, config)
   settlePlatformCoins(next, config)
   dropChurchClutter(next)
+  ensureGifts(next)
 
   const body = characterBox(next, config)
 

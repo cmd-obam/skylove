@@ -24,6 +24,7 @@ import footrestUrl from './Footrest.png'
 import footrest2Url from './Footrest2.png'
 import cautionUrl from './Caution Slip.png'
 import churchPosterUrl from './Heavenly Love Church.png'
+import giftUrl from './gift.png'
 
 function loadSprite(url) {
   const image = new Image()
@@ -101,8 +102,10 @@ const FOOTREST2_CROP = FOOTREST_LAYOUT.footrest2.crop
 const coinSprite = new Image()
 coinSprite.decoding = 'async'
 coinSprite.src = coinImageUrl
+const giftSprite = loadSprite(giftUrl)
 
 const COIN_CROP = { x: 334, y: 91, size: 866 }
+const GIFT_CROP = { x: 313, y: 264, w: 628, h: 639 }
 
 export function createView(width, height, config = ALLEY_CONFIG, groundRatio = ROAD_GROUND_RATIO) {
   const ppm = pixelsPerMeter(width, height, config)
@@ -152,7 +155,7 @@ function spriteReady(image) {
 /** Street panels and the runner must be decoded before the start count. */
 export function alleyAssetsReady() {
   const streets = Object.values(alleySprites).every(spriteReady)
-  return streets && spriteReady(runSprite) && spriteReady(mainSprite) && spriteReady(coinSprite)
+  return streets && spriteReady(runSprite) && spriteReady(mainSprite) && spriteReady(coinSprite) && spriteReady(giftSprite)
 }
 
 function drawCropped(ctx, image, crop, x, y, w, h) {
@@ -280,7 +283,11 @@ function drawCoin(ctx, coin, distance, view, time) {
       ctx.fillRect(Math.cos(angle) * rect.w * 0.95 - 1.5, Math.sin(angle) * rect.h * 0.95 - 1.5, 3, 3)
     }
   }
-  if (coinSprite.complete && coinSprite.naturalWidth > 0) {
+  if (coin.type === 'gift' && spriteReady(giftSprite)) {
+    const w = rect.w * 1.7
+    const h = w * (GIFT_CROP.h / GIFT_CROP.w)
+    ctx.drawImage(giftSprite, GIFT_CROP.x, GIFT_CROP.y, GIFT_CROP.w, GIFT_CROP.h, -w / 2, -h / 2, w, h)
+  } else if (coinSprite.complete && coinSprite.naturalWidth > 0) {
     ctx.drawImage(
       coinSprite,
       COIN_CROP.x,
