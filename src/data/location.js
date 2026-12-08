@@ -2,6 +2,20 @@ export const LOCATION_DATA = {
   address: '충청남도 천안시 동남구 통정8로 66',
   phone: '041-579-0191',
   churchName: '하늘사랑교회',
+  legalName: '하늘사랑감리교회',
+}
+
+/**
+ * Coordinates published on the Naver place page for place id 13129595.
+ * x is longitude and y is latitude. They are not estimated.
+ */
+export const CHURCH_POINT = {
+  name: '하늘사랑교회',
+  legalName: '하늘사랑감리교회',
+  latitude: 36.7699866,
+  longitude: 127.1328297,
+  placeId: '13129595',
+  zoom: 16,
 }
 
 export const LOCATION_INFO_BANNER = {
