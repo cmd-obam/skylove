@@ -1,3 +1,5 @@
+import { GIFT_THIEF_TITLE } from './giftThiefPromo.js'
+
 /**
  * Event menu.
  * Set EVENT_MENU_ENABLED to false to hide the Event nav item.
@@ -23,7 +25,7 @@ export const EVENT_MENU_ITEM = {
       requiresSuperAdmin: true,
     },
     {
-      title: '선물도둑 잡기',
+      title: GIFT_THIEF_TITLE,
       path: GIFT_THIEF_PATH,
       requiresGiftThief: true,
     },

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import AlleyRun from '@/games/giftThief/AlleyRun'
 import GiftThiefGuide from '@/games/giftThief/GiftThiefGuide'
 import GiftThiefRanking from '@/games/giftThief/GiftThiefRanking'
+import GiftThiefStory from '@/games/giftThief/GiftThiefStory'
 import mainScreenUrl from '@/games/giftThief/Main Screen.png'
+import { GIFT_THIEF_TITLE, applyGiftThiefPageMeta } from '@/data/giftThiefPromo'
 import {
   PAUSE_MESSAGE,
   ROTATE_MESSAGE,
@@ -154,6 +156,8 @@ function GiftThiefTest() {
   })
   const [notice, setNotice] = useState('')
   const [rankingOpen, setRankingOpen] = useState(false)
+
+  useEffect(() => applyGiftThiefPageMeta(), [])
 
   useEffect(() => {
     phaseRef.current = phase
@@ -324,6 +328,7 @@ function GiftThiefTest() {
     handheld ? 'gt-stage--handheld' : 'gt-stage--desktop',
     phase === 'session' ? 'gt-stage--session' : '',
     phase === 'guide' ? 'gt-stage--guide' : '',
+    phase === 'story' ? 'gt-stage--story' : '',
     fullscreenMode === 'fallback' ? 'gt-stage--fallback' : '',
   ]
     .filter(Boolean)
@@ -334,7 +339,7 @@ function GiftThiefTest() {
       <div className="gt-column">
         <div className="gt-page__intro">
           <p className="gt-kicker">이벤트 · 테스트</p>
-          <h1 className="gt-title">선물도둑 잡기</h1>
+          <h1 className="gt-title">{GIFT_THIEF_TITLE}</h1>
           {notice ? (
             <p className="gt-notice" role="status">
               {notice}
@@ -351,12 +356,12 @@ function GiftThiefTest() {
           {phase === 'ready' ? (
             <div className="gt-ready">
               <div className="gt-ready__frame">
-                <img className="gt-ready__art" src={mainScreenUrl} alt="선물도둑 잡기" />
+                <img className="gt-ready__art" src={mainScreenUrl} alt={GIFT_THIEF_TITLE} />
                 <button
                   type="button"
                   className="gt-start"
                   tabIndex={rankingOpen ? -1 : 0}
-                  onClick={() => setPhase('guide')}
+                  onClick={() => setPhase('story')}
                 >
                   게임 시작
                 </button>
@@ -383,7 +388,7 @@ function GiftThiefTest() {
                     <div
                       className="gt-ranking-layer__dialog"
                       role="dialog"
-                      aria-label="선물도둑 잡기 랭킹"
+                      aria-label={`${GIFT_THIEF_TITLE} 랭킹`}
                       onClick={(event) => event.stopPropagation()}
                     >
                       <GiftThiefRanking onClose={() => setRankingOpen(false)} />
@@ -393,6 +398,8 @@ function GiftThiefTest() {
               </div>
             </div>
           ) : null}
+
+          {phase === 'story' ? <GiftThiefStory onDone={() => setPhase('guide')} /> : null}
 
           {phase === 'guide' ? (
             <GiftThiefGuide onStart={handleStart} onBack={() => setPhase('ready')} />

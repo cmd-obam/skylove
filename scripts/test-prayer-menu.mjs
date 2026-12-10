@@ -27,7 +27,7 @@ function titlesFor(viewer) {
   }))
 }
 
-test('추수게임은 최고관리자만, 선물도둑 잡기는 관리자와 담임목사까지 연다', () => {
+test('추수게임은 최고관리자만, 나도 산타크로스가 되어는 관리자와 담임목사까지 연다', () => {
   assert.equal(THANKSGIVING_GAME_SUPER_ADMIN_ONLY, true)
   assert.equal(EVENT_MENU_ITEM.requiresSuperAdmin, undefined)
   assert.equal(EVENT_MENU_ITEM.path, THANKSGIVING_GAME_PATH)
@@ -43,7 +43,7 @@ test('추수게임은 최고관리자만, 선물도둑 잡기는 관리자와 �
     })),
     [
       { title: '추수게임', path: '/thanksgiving-game', requiresSuperAdmin: true, requiresGiftThief: undefined },
-      { title: '선물도둑 잡기', path: '/gift-thief', requiresSuperAdmin: undefined, requiresGiftThief: true },
+      { title: '나도 산타크로스가 되어', path: '/gift-thief', requiresSuperAdmin: undefined, requiresGiftThief: true },
     ],
   )
 
@@ -77,11 +77,11 @@ test('일반 회원에게는 중보기도만 보이고 이벤트는 없다', () 
   ])
 })
 
-test('관리자와 담임목사는 선물도둑 잡기만 본다', () => {
+test('관리자와 담임목사는 나도 산타크로스가 되어만 본다', () => {
   assert.deepEqual(titlesFor({ isLoggedIn: true, isSuperAdmin: false, canPlayGiftThief: true }), [
     { title: '새가족 안내', children: ['새가족 안내'] },
     { title: '중보기도', children: ['중보기도'] },
-    { title: '이벤트', children: ['선물도둑 잡기'] },
+    { title: '이벤트', children: ['나도 산타크로스가 되어'] },
   ])
 })
 
@@ -89,6 +89,6 @@ test('최고관리자는 중보기도와 이벤트 하위 메뉴를 모두 본�
   assert.deepEqual(titlesFor({ isLoggedIn: true, isSuperAdmin: true, canPlayGiftThief: true }), [
     { title: '새가족 안내', children: ['새가족 안내'] },
     { title: '중보기도', children: ['중보기도'] },
-    { title: '이벤트', children: ['추수게임', '선물도둑 잡기'] },
+    { title: '이벤트', children: ['추수게임', '나도 산타크로스가 되어'] },
   ])
 })

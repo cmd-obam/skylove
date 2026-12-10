@@ -3,6 +3,7 @@ import { ALLEY_CONFIG, FEVER_COIN_GOAL } from './config.js'
 import { applyKey, applyPointer, createInput, isJumpKey, isSlideKey } from './input.js'
 import GiftThiefRanking from './GiftThiefRanking.jsx'
 import { stepWorld } from './physics.js'
+import { GIFT_THIEF_TITLE } from '@/data/giftThiefPromo'
 import { giftThiefScore, shouldSaveGiftThiefRun } from './score.js'
 import { startAlleySession } from './session.js'
 import { submitGiftThiefRun } from '@/services/giftThief/ranking.js'
@@ -570,7 +571,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
         </div>
       ) : null}
       {hud.gameOver && rankingOpen ? (
-        <div className="alley-run__menu alley-run__menu--rank" role="dialog" aria-label="선물도둑 잡기 랭킹">
+        <div className="alley-run__menu alley-run__menu--rank" role="dialog" aria-label={`${GIFT_THIEF_TITLE} 랭킹`}>
           <GiftThiefRanking
             highlightRunId={runIdRef.current}
             distance={hud.distance}

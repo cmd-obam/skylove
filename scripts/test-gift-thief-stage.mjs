@@ -7,6 +7,14 @@ import {
   shouldLockLandscape,
 } from '../src/pages/giftThiefStage.js'
 
+test('시작 만화는 조작 안내 전이고 게임 세션이 아니다', () => {
+  assert.equal(resolveGiftThiefScreen({ phase: 'story' }), 'story')
+  assert.equal(
+    resolveGiftThiefScreen({ phase: 'story', handheld: true, portrait: true }),
+    'story',
+  )
+})
+
 test('가이드는 시작 전 안내이고 게임 세션이 아니다', () => {
   assert.equal(resolveGiftThiefScreen({ phase: 'guide' }), 'guide')
   assert.equal(

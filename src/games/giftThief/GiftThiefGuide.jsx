@@ -86,7 +86,7 @@ function GiftThiefGuide({ onStart, onBack }) {
         <header className="gt-guide__header">
           <h2 className="gt-guide__title">게임 방법 안내</h2>
           <p className="gt-guide__lead">
-            선물도둑을 잡으러 출발해 볼까요? 장애물을 피하고 발판을 활용해 더 멀리 달려보세요!
+            산타크로스가 되어 선물을 배달하러 출발해 볼까요? 장애물을 피하고 발판을 활용해 더 멀리 달려보세요!
           </p>
         </header>
       ) : null}

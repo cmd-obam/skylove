@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { GIFT_THIEF_TITLE } from '@/data/giftThiefPromo'
 import { fetchGiftThiefRanking } from '@/services/giftThief/ranking.js'
 import { giftThiefScore } from './score.js'
 import './GiftThiefRanking.css'
@@ -42,9 +43,9 @@ function GiftThiefRanking({
   else if (record?.success) rankLabel = record.rank == null ? '기록됨' : `${record.rank}위`
 
   return (
-    <section className="gt-rank" aria-label="선물도둑 잡기 랭킹">
+    <section className="gt-rank" aria-label={`${GIFT_THIEF_TITLE} 랭킹`}>
       <header className="gt-rank__header">
-        <h2 className="gt-rank__title">선물도둑 잡기 랭킹</h2>
+        <h2 className="gt-rank__title">{GIFT_THIEF_TITLE} 랭킹</h2>
         {onClose ? (
           <button type="button" className="gt-rank__close" aria-label="닫기" onClick={onClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true">

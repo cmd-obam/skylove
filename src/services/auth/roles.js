@@ -300,7 +300,7 @@ export function canManagePrayers(profile) {
   return isSuperAdminRole(getProfileRole(profile)) || isSeniorPastorOperator(profile)
 }
 
-/** 선물도둑 잡기. 최고관리자, 관리자, 담임목사(지정 계정 포함). */
+/** 나도 산타크로스가 되어. 최고관리자, 관리자, 담임목사(지정 계정 포함). */
 export function canPlayGiftThief(profile) {
   return isAdminRole(getProfileRole(profile)) || isSeniorPastorOperator(profile)
 }

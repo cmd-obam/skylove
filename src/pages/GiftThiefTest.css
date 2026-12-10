@@ -64,7 +64,8 @@
   aspect-ratio: auto;
 }
 
-.gt-stage--guide {
+.gt-stage--guide,
+.gt-stage--story {
   overflow: visible;
 }
 

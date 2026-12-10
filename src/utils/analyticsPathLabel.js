@@ -49,7 +49,7 @@ const EXACT_PATH_LABELS = {
   '/album/write': '교회앨범 등록',
   '/new-family': '새가족 안내',
   '/thanksgiving-game': '추수게임',
-  '/gift-thief': '선물도둑 잡기',
+  '/gift-thief': '나도 산타크로스가 되어',
   '/education': '교육&양육',
   '/mission': '전도&선교',
   '/fellowship': '나눔&교제',
