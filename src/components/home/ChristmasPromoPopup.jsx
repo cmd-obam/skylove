@@ -17,9 +17,20 @@ import {
 import './ChristmasPromoPopup.css'
 
 const SLIDES = [
-  { src: post1Url, alt: '나도 산타크로스가 되어 4컷 만화' },
-  { src: post2Url, alt: '12월 15일부터 12월 25일까지 선물 배달 기간' },
+  { src: post1Url, alt: '나도 산타크로스가 되어 4컷 만화', width: 1122, height: 1402 },
+  { src: post2Url, alt: '12월 15일부터 12월 25일까지 선물 배달 기간', width: 1254, height: 1254 },
 ]
+
+function GiftMark() {
+  return (
+    <svg className="xmas-promo__join-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M20 7h-2.05A2.99 2.99 0 0 0 15.5 3.5c-1.2 0-2.18.7-2.7 1.72L12 6.3l-.8-1.08A2.99 2.99 0 0 0 8.5 3.5 3 3 0 0 0 6.05 7H4a1 1 0 0 0-1 1v3h8V7h2v4h8V8a1 1 0 0 0-1-1zM8.5 5.5c.55 0 1 .45 1 1h-2a1 1 0 0 1 1-1zm7 0a1 1 0 0 1 1 1h-2c0-.55.45-1 1-1zM3 13v7a1 1 0 0 0 1 1h7v-8H3zm11 8h6a1 1 0 0 0 1-1v-7h-7v8z"
+      />
+    </svg>
+  )
+}
 
 function readPromoOpen() {
   if (typeof window === 'undefined') {
@@ -39,6 +50,7 @@ function ChristmasPromoDialog({ onDismiss }) {
   const dragRef = useRef(null)
   const phase = giftThiefPromoPhase(new Date())
   const openForPlay = phase === 'open'
+  const slide = SLIDES[index]
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -99,24 +111,28 @@ function ChristmasPromoDialog({ onDismiss }) {
         role="dialog"
         aria-modal="true"
         aria-label={GIFT_THIEF_TITLE}
+        style={{
+          '--xmas-fade': `${PROMO_FADE_MS}ms`,
+          '--slide-w': slide.width,
+          '--slide-h': slide.height,
+        }}
       >
-        <button
-          type="button"
-          className="xmas-promo__close"
-          aria-label="닫기"
-          onClick={() => onDismiss(hideToday)}
-        >
-          ×
-        </button>
         <div
           className="xmas-promo__frame"
-          style={{ '--xmas-fade': `${PROMO_FADE_MS}ms` }}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
           onPointerCancel={() => {
             dragRef.current = null
           }}
         >
+          <button
+            type="button"
+            className="xmas-promo__close"
+            aria-label="닫기"
+            onClick={() => onDismiss(hideToday)}
+          >
+            ×
+          </button>
           {SLIDES.map((slide, slideIndex) => (
             <img
               key={slide.src}
@@ -162,12 +178,13 @@ function ChristmasPromoDialog({ onDismiss }) {
         </div>
         <div className="xmas-promo__actions">
           {openForPlay ? (
-            <Link className="xmas-promo__join" to={GIFT_THIEF_PATH} onClick={() => onDismiss(hideToday)}>
+            <Link className="xmas-promo__join xmas-promo__join--live" to={GIFT_THIEF_PATH} onClick={() => onDismiss(hideToday)}>
               이벤트 참여하기
             </Link>
           ) : (
             <button type="button" className="xmas-promo__join" disabled>
-              이벤트 오픈 예정
+              <GiftMark />
+              12월 15일 오픈 예정
             </button>
           )}
           <div className="xmas-promo__row">
