@@ -1,7 +1,16 @@
 -- ============================================================
 -- 아이디 찾기 / 비밀번호 찾기 즉시 복구
--- Supabase Dashboard → SQL Editor → 전체 실행
+-- 이 파일은 다시 실행하지 않는다. 실행하면 088에서 막은
+-- set_profile_security_recovery 가 anon 에게 다시 열린다.
+-- 새 환경은 supabase/migrations 를 번호 순서로 실행한다.
 -- ============================================================
+
+DO $guard$
+BEGIN
+  RAISE EXCEPTION
+    'fix_account_recovery.sql 은 다시 실행하지 않습니다. 보안 질문은 088 또는 089 마이그레이션을 사용합니다.';
+END
+$guard$;
 
 CREATE OR REPLACE FUNCTION public.find_username_by_name_email(
   p_name text,

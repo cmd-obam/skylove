@@ -212,11 +212,26 @@ async function finalizeOAuthProfile(userId, formData) {
   return { success: true, profile: saved.profile ?? null }
 }
 
+function profileFieldsForMemberUpdate(payload) {
+  const {
+    role: _role,
+    user_id: _userId,
+    id: _id,
+    security_question: _question,
+    security_answer_hash: _hash,
+    created_at: _createdAt,
+    ...fields
+  } = payload
+
+  return fields
+}
+
 async function updateOAuthProfileRow(userId, formData, fullPayload) {
-  let { error } = await supabase.from('profiles').update(fullPayload).eq('user_id', userId)
+  const fields = profileFieldsForMemberUpdate(fullPayload)
+  let { error } = await supabase.from('profiles').update(fields).eq('user_id', userId)
 
   if (error && /nickname|42703|PGRST204|schema cache/i.test(`${error.code || ''} ${error.message || ''}`)) {
-    const { nickname: _n, nickname_enabled: _e, ...withoutNickname } = fullPayload
+    const { nickname: _n, nickname_enabled: _e, ...withoutNickname } = fields
     ;({ error } = await supabase.from('profiles').update(withoutNickname).eq('user_id', userId))
   }
 

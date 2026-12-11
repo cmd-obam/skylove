@@ -2,6 +2,10 @@
 
 Migration 파일을 **번호 순서대로** Supabase SQL Editor에서 실행하세요.
 
+이미 적용한 운영 데이터베이스에서 `008_security_questions.sql`, `017_normalize_security_answer.sql`, `fix_account_recovery.sql` 을 다시 실행하지 마세요. 이 파일들은 보안 질문 함수를 비로그인에도 열립니다. 그 파일을 다시 실행했다면 `089_restrict_profile_role_update.sql` 을 다시 적용합니다. 이전의 열린 함수로 되돌리지 않습니다.
+
+`089` 이후에는 `profiles.role` 을 SQL로 직접 바꾸지 않습니다. 최고관리자 회원관리 화면의 권한 변경을 사용합니다.
+
 ## 실행 순서
 
 | 순서 | 파일 | 설명 |
@@ -147,9 +151,4 @@ supabase/apply_intercessory_prayer.sql
 이벤트(추수감사 미니게임) 테이블과 데이터는 바꾸지 않습니다.  
 실행 후 중보기도 메뉴는 로그인한 회원에게만, 이벤트 메뉴는 최고관리자에게만 동작합니다.
 
-관리자 지정 예시:
-
-```sql
-UPDATE public.profiles SET role = 'admin' WHERE username = 'your_username';
-UPDATE public.profiles SET role = 'super_admin' WHERE username = 'your_username';
-```
+관리자 권한은 최고관리자 회원관리 화면에서 바꿉니다. `089_restrict_profile_role_update.sql` 적용 이후에는 `profiles.role` 직접 UPDATE가 일반 세션에서 거절됩니다.

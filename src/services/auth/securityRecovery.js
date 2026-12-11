@@ -17,7 +17,7 @@ async function fetchQuestionFromTable({ name, email }) {
       return {
         success: false,
         message:
-          '보안 질문 기능이 아직 설정되지 않았습니다. Supabase SQL Editor에서 supabase/fix_account_recovery.sql 을 실행해주세요.',
+          '보안 질문 기능을 불러오지 못했습니다. 관리자에게 문의해주세요.',
       }
     }
 
@@ -202,7 +202,7 @@ export async function verifyPasswordRecoveryAnswer({ name, email, answer }) {
     return {
       success: false,
       message:
-        '답변 확인 기능이 아직 설정되지 않았습니다. Supabase SQL Editor에서 supabase/fix_account_recovery.sql 을 실행해주세요.',
+        '답변 확인 기능을 사용할 수 없습니다. 관리자에게 문의해주세요.',
     }
   }
 

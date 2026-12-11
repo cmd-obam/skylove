@@ -1,4 +1,6 @@
 -- 비밀번호 찾기 보안 질문/답변
+-- 이 파일을 088 이후에 다시 실행하면 보안 질문 함수가 다시 열린다.
+-- 이미 적용된 운영 DB에서는 실행하지 않는다. 복구는 088 또는 089를 다시 적용한다.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 ALTER TABLE public.profiles
