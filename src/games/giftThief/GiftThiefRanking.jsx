@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { GIFT_THIEF_TITLE, giftThiefRankingOpen } from '@/data/giftThiefPromo'
+import { GIFT_THIEF_TITLE, giftThiefPromoPhase } from '@/data/giftThiefPromo'
 import { GIFT_THIEF_TEST_RANKING_MESSAGE } from '@/services/giftThief/ranking.js'
 import { fetchGiftThiefRanking } from '@/services/giftThief/ranking.js'
 import { giftThiefScore } from './score.js'
@@ -46,7 +46,7 @@ function GiftThiefRanking({
   if (record?.code === 'preview') rankLabel = '테스트'
   else if (record && !record.success) rankLabel = '미기록'
   else if (record?.success) rankLabel = record.rank == null ? '기록됨' : `${record.rank}위`
-  const rankingOpen = giftThiefRankingOpen()
+  const rankingPreview = giftThiefPromoPhase() === 'preview'
 
   return (
     <section className="gt-rank" aria-label={`${GIFT_THIEF_TITLE} 랭킹`}>
@@ -68,7 +68,7 @@ function GiftThiefRanking({
           <span>동전 {score.coins}</span>
         </p>
       ) : null}
-      {record?.code === 'preview' || !rankingOpen ? (
+      {record?.code === 'preview' || rankingPreview ? (
         <p className="gt-rank__note">{record?.message || GIFT_THIEF_TEST_RANKING_MESSAGE}</p>
       ) : null}
       <div className="gt-rank__body">
