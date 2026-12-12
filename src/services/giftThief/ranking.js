@@ -1,8 +1,15 @@
 import { supabase } from '@/lib/supabase'
+import { giftThiefRankingOpen } from '@/data/giftThiefPromo.js'
 import { createRunSubmitter, giftThiefScore } from '@/games/giftThief/score.js'
+
+export const GIFT_THIEF_TEST_RANKING_MESSAGE =
+  '오늘은 테스트 기간입니다. 12월 14일부터 랭킹에 기록됩니다.'
 
 function saveMessage(error) {
   const text = String(error?.message || error?.details || '')
+  if (/ranking not open/i.test(text)) {
+    return GIFT_THIEF_TEST_RANKING_MESSAGE
+  }
   if (/authentication required/i.test(text)) {
     return '로그인한 회원의 기록만 랭킹에 남습니다.'
   }
@@ -23,6 +30,19 @@ async function sendRun({ runId, distance, coins }) {
     return { success: false, code: 'auth', message: '로그인한 회원의 기록만 랭킹에 남습니다.' }
   }
 
+  if (!giftThiefRankingOpen()) {
+    return {
+      success: false,
+      code: 'preview',
+      message: GIFT_THIEF_TEST_RANKING_MESSAGE,
+      distance: score.distance,
+      coins: score.coins,
+      total: score.total,
+      rank: null,
+      inserted: false,
+    }
+  }
+
   const { data, error } = await supabase.rpc('submit_gift_thief_run', {
     p_run_id: runId,
     p_distance: score.distance,
@@ -30,7 +50,17 @@ async function sendRun({ runId, distance, coins }) {
   })
 
   if (error) {
-    return { success: false, code: 'error', message: saveMessage(error) }
+    const message = saveMessage(error)
+    return {
+      success: false,
+      code: message === GIFT_THIEF_TEST_RANKING_MESSAGE ? 'preview' : 'error',
+      message,
+      distance: score.distance,
+      coins: score.coins,
+      total: score.total,
+      rank: null,
+      inserted: false,
+    }
   }
 
   const row = Array.isArray(data) ? data[0] : data

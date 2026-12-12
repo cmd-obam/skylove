@@ -7,6 +7,7 @@ import {
   GIFT_THIEF_OPEN_LABEL,
   GIFT_THIEF_TITLE,
   giftThiefPromoPhase,
+  giftThiefRankingOpen,
   nextPromoSlide,
   seoulDateKey,
   shouldShowGiftThiefPromo,
@@ -29,6 +30,10 @@ test('홍보 기간은 한국 날짜로 12월 10일부터 25일까지다', () =>
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-15', '00:00:00')), 'open')
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-25', '23:59:59')), 'open')
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-26', '00:00:00')), 'closed')
+  assert.equal(giftThiefRankingOpen(atSeoul('2026-12-13', '23:59:59')), false)
+  assert.equal(giftThiefRankingOpen(atSeoul('2026-12-14', '00:00:00')), true)
+  assert.equal(giftThiefRankingOpen(atSeoul('2026-12-25', '23:59:59')), true)
+  assert.equal(giftThiefRankingOpen(atSeoul('2026-12-26', '00:00:00')), false)
   assert.equal(new Intl.DateTimeFormat('en-CA', { timeZone: SEOUL }).resolvedOptions().timeZone, SEOUL)
 })
 

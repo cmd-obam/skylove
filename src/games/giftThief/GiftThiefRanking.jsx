@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { GIFT_THIEF_TITLE } from '@/data/giftThiefPromo'
+import { GIFT_THIEF_TITLE, giftThiefRankingOpen } from '@/data/giftThiefPromo'
+import { GIFT_THIEF_TEST_RANKING_MESSAGE } from '@/services/giftThief/ranking.js'
 import { fetchGiftThiefRanking } from '@/services/giftThief/ranking.js'
 import { giftThiefScore } from './score.js'
 import './GiftThiefRanking.css'
@@ -42,8 +43,10 @@ function GiftThiefRanking({
   const score = showRun ? giftThiefScore(distance, coins) : null
   const total = record?.success ? record.total : score?.total
   let rankLabel = '확인 중'
-  if (record && !record.success) rankLabel = '미기록'
+  if (record?.code === 'preview') rankLabel = '테스트'
+  else if (record && !record.success) rankLabel = '미기록'
   else if (record?.success) rankLabel = record.rank == null ? '기록됨' : `${record.rank}위`
+  const rankingOpen = giftThiefRankingOpen()
 
   return (
     <section className="gt-rank" aria-label={`${GIFT_THIEF_TITLE} 랭킹`}>
@@ -64,6 +67,9 @@ function GiftThiefRanking({
           <span>거리 {score.distance}m</span>
           <span>동전 {score.coins}</span>
         </p>
+      ) : null}
+      {record?.code === 'preview' || !rankingOpen ? (
+        <p className="gt-rank__note">{record?.message || GIFT_THIEF_TEST_RANKING_MESSAGE}</p>
       ) : null}
       <div className="gt-rank__body">
         {status === 'loading' ? <p className="gt-rank__state">랭킹을 불러오는 중입니다.</p> : null}

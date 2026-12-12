@@ -15,6 +15,7 @@
 
 .gt-rank__header,
 .gt-rank__summary,
+.gt-rank__note,
 .gt-rank__actions {
   flex: 0 0 auto;
 }
@@ -67,6 +68,14 @@
 
 .gt-rank__summary span:nth-child(2) {
   color: #f0c14a;
+}
+
+.gt-rank__note {
+  margin: 0;
+  color: #f0c14a;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .gt-rank__body {

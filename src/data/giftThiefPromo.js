@@ -45,6 +45,11 @@ export function giftThiefPromoPhase(date = new Date()) {
   return 'open'
 }
 
+/** Ranking rows count only while the event is open. Dec 13 stays a test day. */
+export function giftThiefRankingOpen(date = new Date()) {
+  return giftThiefPromoPhase(date) === 'open'
+}
+
 export function shouldShowGiftThiefPromo({
   pathname = '/',
   now = new Date(),
