@@ -4,13 +4,11 @@ import post1Url from '@/games/giftThief/post1.png'
 import post2Url from '@/games/giftThief/post2.png'
 import { GIFT_THIEF_PATH } from '@/data/eventMenu'
 import {
-  GIFT_THIEF_OPEN_LABEL,
   GIFT_THIEF_TITLE,
   PROMO_FADE_MS,
   PROMO_HIDE_DATE_KEY,
   PROMO_SESSION_KEY,
   PROMO_SLIDE_MS,
-  giftThiefPromoPhase,
   nextPromoSlide,
   seoulDateKey,
   shouldShowGiftThiefPromo,
@@ -21,17 +19,6 @@ const SLIDES = [
   { src: post1Url, alt: '나도 산타크로스가 되어 4컷 만화', width: 1122, height: 1402 },
   { src: post2Url, alt: '12월 14일부터 12월 25일까지 선물 배달 기간', width: 1254, height: 1254 },
 ]
-
-function GiftMark() {
-  return (
-    <svg className="xmas-promo__join-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M20 7h-2.05A2.99 2.99 0 0 0 15.5 3.5c-1.2 0-2.18.7-2.7 1.72L12 6.3l-.8-1.08A2.99 2.99 0 0 0 8.5 3.5 3 3 0 0 0 6.05 7H4a1 1 0 0 0-1 1v3h8V7h2v4h8V8a1 1 0 0 0-1-1zM8.5 5.5c.55 0 1 .45 1 1h-2a1 1 0 0 1 1-1zm7 0a1 1 0 0 1 1 1h-2c0-.55.45-1 1-1zM3 13v7a1 1 0 0 0 1 1h7v-8H3zm11 8h6a1 1 0 0 0 1-1v-7h-7v8z"
-      />
-    </svg>
-  )
-}
 
 function readPromoOpen() {
   if (typeof window === 'undefined') {
@@ -49,8 +36,6 @@ function ChristmasPromoDialog({ onDismiss }) {
   const [index, setIndex] = useState(0)
   const [hideToday, setHideToday] = useState(false)
   const dragRef = useRef(null)
-  const phase = giftThiefPromoPhase(new Date())
-  const openForPlay = phase === 'open'
   const slide = SLIDES[index]
 
   useEffect(() => {
@@ -178,16 +163,9 @@ function ChristmasPromoDialog({ onDismiss }) {
           </div>
         </div>
         <div className="xmas-promo__actions">
-          {openForPlay ? (
-            <Link className="xmas-promo__join xmas-promo__join--live" to={GIFT_THIEF_PATH} onClick={() => onDismiss(hideToday)}>
-              이벤트 참여하기
-            </Link>
-          ) : (
-            <button type="button" className="xmas-promo__join" disabled>
-              <GiftMark />
-              {GIFT_THIEF_OPEN_LABEL}
-            </button>
-          )}
+          <Link className="xmas-promo__join xmas-promo__join--live" to={GIFT_THIEF_PATH} onClick={() => onDismiss(hideToday)}>
+            이벤트 참여하기
+          </Link>
           <div className="xmas-promo__row">
             <label className="xmas-promo__hide">
               <input

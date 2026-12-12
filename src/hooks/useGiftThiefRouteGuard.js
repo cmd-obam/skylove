@@ -1,24 +1,22 @@
-import { useCallback, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
-import { canPlayGiftThief } from '@/services/auth/roles'
+import { buildLoginRedirectPath } from '@/utils/loginRedirect'
 
-/** 나도 산타크로스가 되어. 최고관리자, 관리자, 담임목사만 입장 */
+/** 나도 산타크로스가 되어. 로그인한 회원만 입장 */
 export function useGiftThiefRouteGuard() {
-  const { profile, isLoggedIn, loading } = useAuth()
+  const { isLoggedIn, loading } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
-  const isAllowed = useMemo(
-    () => isLoggedIn && canPlayGiftThief(profile),
-    [isLoggedIn, profile],
-  )
+  const returnPath = `${location.pathname}${location.search}${location.hash}`
 
-  const goMypage = useCallback(() => {
-    navigate('/member/edit', { replace: true })
-  }, [navigate])
+  const goToLogin = useCallback(() => {
+    navigate(buildLoginRedirectPath(returnPath), { replace: true })
+  }, [navigate, returnPath])
 
   return {
     loading,
-    isAllowed,
-    goMypage,
+    isAllowed: isLoggedIn,
+    goToLogin,
   }
 }

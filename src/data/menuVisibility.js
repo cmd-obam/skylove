@@ -22,7 +22,7 @@ function canSeeMenuItem(item, { isSuperAdmin, isLoggedIn, superAdminGate, canPla
  * Hide menu entries the viewer must not see.
  * requiresAuth: logged-in members only.
  * requiresSuperAdmin: super admin only while superAdminGate is on.
- * requiresGiftThief: super admin, admin, and senior pastor.
+ * requiresGiftThief: any logged-in member.
  * A group with no remaining children is hidden.
  */
 export function filterVisibleMenuItems(

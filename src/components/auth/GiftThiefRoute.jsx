@@ -1,16 +1,16 @@
 import { Outlet } from 'react-router-dom'
-import AccessDeniedModal from '@/components/auth/AccessDeniedModal'
+import LoginRequiredModal from '@/components/auth/LoginRequiredModal'
 import { useGiftThiefRouteGuard } from '@/hooks/useGiftThiefRouteGuard'
 
 function GiftThiefRoute({ children }) {
-  const { loading, isAllowed, goMypage } = useGiftThiefRouteGuard()
+  const { loading, isAllowed, goToLogin } = useGiftThiefRouteGuard()
 
   if (loading) {
     return null
   }
 
   if (!isAllowed) {
-    return <AccessDeniedModal isOpen onConfirm={goMypage} />
+    return <LoginRequiredModal isOpen onLogin={goToLogin} />
   }
 
   return children ?? <Outlet />

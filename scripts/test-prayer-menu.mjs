@@ -27,7 +27,7 @@ function titlesFor(viewer) {
   }))
 }
 
-test('추수게임은 최고관리자만, 나도 산타크로스가 되어는 관리자와 담임목사까지 연다', () => {
+test('추수게임은 최고관리자만, 나도 산타크로스가 되어는 로그인한 회원에게 연다', () => {
   assert.equal(THANKSGIVING_GAME_SUPER_ADMIN_ONLY, true)
   assert.equal(EVENT_MENU_ITEM.requiresSuperAdmin, undefined)
   assert.equal(EVENT_MENU_ITEM.path, THANKSGIVING_GAME_PATH)
@@ -52,7 +52,7 @@ test('추수게임은 최고관리자만, 나도 산타크로스가 되어는 �
   assert.match(appSource, /<SuperAdminRoute>\s*<ThanksgivingGame \/>\s*<\/SuperAdminRoute>/)
   assert.match(appSource, /<GiftThiefRoute>\s*<GiftThiefTest \/>\s*<\/GiftThiefRoute>/)
   assert.match(rolesSource, /export function canPlayGiftThief\(profile\)/)
-  assert.match(rolesSource, /isAdminRole\(getProfileRole\(profile\)\) \|\| isSeniorPastorOperator\(profile\)/)
+  assert.match(rolesSource, /export function canPlayGiftThief\(profile\) \{\r?\n  return Boolean\(profile\)/)
 })
 
 test('중보기도 메뉴는 로그인 회원에게만 보인다', () => {
@@ -77,7 +77,7 @@ test('일반 회원에게는 중보기도만 보이고 이벤트는 없다', () 
   ])
 })
 
-test('관리자와 담임목사는 나도 산타크로스가 되어만 본다', () => {
+test('로그인한 회원은 나도 산타크로스가 되어를 본다', () => {
   assert.deepEqual(titlesFor({ isLoggedIn: true, isSuperAdmin: false, canPlayGiftThief: true }), [
     { title: '새가족 안내', children: ['새가족 안내'] },
     { title: '중보기도', children: ['중보기도'] },
