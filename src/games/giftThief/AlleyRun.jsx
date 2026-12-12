@@ -108,8 +108,8 @@ function RoundPad({ action, label, onDown, onUp }) {
   )
 }
 
-function GameOverScore({ distance, coins, record }) {
-  const score = giftThiefScore(distance, coins)
+function GameOverScore({ distance, coins, gifts, record }) {
+  const score = giftThiefScore(distance, coins, gifts)
   const total = record?.success ? record.total : score?.total
   let status = '기록을 저장하는 중입니다.'
   if (record?.success) {
@@ -122,6 +122,7 @@ function GameOverScore({ distance, coins, record }) {
     <div className="alley-run__score">
       <p>거리 {score?.distance ?? 0}m</p>
       <p>동전 {score?.coins ?? 0}</p>
+      <p>선물 {score?.gifts ?? 0}개 {score?.giftPoints ?? 0}점</p>
       <p className="alley-run__score-total">총점 {total ?? '-'}</p>
       <p>{status}</p>
     </div>
@@ -158,7 +159,12 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     }
     const runId = runIdRef.current
     let active = true
-    submitGiftThiefRun({ runId, distance: hud.distance, coins: hud.coins }).then((result) => {
+    submitGiftThiefRun({
+      runId,
+      distance: hud.distance,
+      coins: hud.coins,
+      gifts: hud.gifts,
+    }).then((result) => {
       if (active && runIdRef.current === runId) {
         setRunRecord(result)
       }
@@ -166,7 +172,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
     return () => {
       active = false
     }
-  }, [hud.gameOver, hud.distance, hud.coins])
+  }, [hud.gameOver, hud.distance, hud.coins, hud.gifts])
 
   useEffect(() => {
     suspendedRef.current = suspended
@@ -542,7 +548,12 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
       {hud.gameOver && !rankingOpen ? (
         <div className="alley-run__menu" role="dialog" aria-label="게임 오버">
           <p className="alley-run__menu-title">게임 오버</p>
-          <GameOverScore distance={hud.distance} coins={hud.coins} record={runRecord} />
+          <GameOverScore
+            distance={hud.distance}
+            coins={hud.coins}
+            gifts={hud.gifts}
+            record={runRecord}
+          />
           <button type="button" className="alley-run__menu-exit" onClick={() => setRankingOpen(true)}>
             랭킹 보기
           </button>
@@ -560,6 +571,7 @@ function AlleyRun({ suspended = false, showTouchControls = false, onExit }) {
             highlightRunId={runIdRef.current}
             distance={hud.distance}
             coins={hud.coins}
+            gifts={hud.gifts}
             record={runRecord}
             onClose={() => setRankingOpen(false)}
             onRestart={restart}

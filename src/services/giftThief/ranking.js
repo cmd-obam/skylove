@@ -19,8 +19,8 @@ function saveMessage(error) {
   return '기록을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'
 }
 
-async function sendRun({ runId, distance, coins }) {
-  const score = giftThiefScore(distance, coins)
+async function sendRun({ runId, distance, coins, gifts = 0 }) {
+  const score = giftThiefScore(distance, coins, gifts)
   if (!score) {
     return { success: false, code: 'invalid', message: '점수 값이 올바르지 않아 저장하지 못했습니다.' }
   }
@@ -37,6 +37,8 @@ async function sendRun({ runId, distance, coins }) {
       message: GIFT_THIEF_TEST_RANKING_MESSAGE,
       distance: score.distance,
       coins: score.coins,
+      gifts: score.gifts,
+      giftPoints: score.giftPoints,
       total: score.total,
       rank: null,
       inserted: false,
@@ -47,6 +49,7 @@ async function sendRun({ runId, distance, coins }) {
     p_run_id: runId,
     p_distance: score.distance,
     p_coins: score.coins,
+    p_gifts: score.gifts,
   })
 
   if (error) {
@@ -57,6 +60,8 @@ async function sendRun({ runId, distance, coins }) {
       message,
       distance: score.distance,
       coins: score.coins,
+      gifts: score.gifts,
+      giftPoints: score.giftPoints,
       total: score.total,
       rank: null,
       inserted: false,
@@ -69,6 +74,8 @@ async function sendRun({ runId, distance, coins }) {
     runId: row?.run_id ?? runId,
     distance: Number(row?.distance_m ?? score.distance),
     coins: Number(row?.coins ?? score.coins),
+    gifts: score.gifts,
+    giftPoints: score.giftPoints,
     total: Number(row?.total_score ?? score.total),
     rank: row?.rank == null ? null : Number(row.rank),
     inserted: Boolean(row?.inserted),

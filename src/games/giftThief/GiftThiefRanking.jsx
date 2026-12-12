@@ -12,6 +12,7 @@ function GiftThiefRanking({
   onExit = null,
   distance = null,
   coins = null,
+  gifts = 0,
   record = null,
 }) {
   const [attempt, setAttempt] = useState(0)
@@ -40,7 +41,7 @@ function GiftThiefRanking({
   }, [attempt])
 
   const showRun = distance != null && coins != null
-  const score = showRun ? giftThiefScore(distance, coins) : null
+  const score = showRun ? giftThiefScore(distance, coins, gifts) : null
   const total = record?.success ? record.total : score?.total
   let rankLabel = '확인 중'
   if (record?.code === 'preview') rankLabel = '테스트'
@@ -66,6 +67,7 @@ function GiftThiefRanking({
           <span>총점 {total ?? '-'}</span>
           <span>거리 {score.distance}m</span>
           <span>동전 {score.coins}</span>
+          <span>선물 {score.gifts}개 {score.giftPoints}점</span>
         </p>
       ) : null}
       {record?.code === 'preview' || rankingPreview ? (

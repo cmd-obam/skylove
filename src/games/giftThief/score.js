@@ -1,18 +1,34 @@
 import { getPublicDisplayName } from '../../utils/getPublicDisplayName.js'
 
-/** Completed meters and coins only. The server applies the same sum. */
+/** Completed meters, coins, and gift boxes. One gift is worth GIFT_THIEF_GIFT_POINTS. */
 export const GIFT_THIEF_SCORE_MAX = 1000000
+export const GIFT_THIEF_GIFT_POINTS = 5
 
-export function giftThiefScore(distance, coins) {
+export function giftThiefScore(distance, coins, gifts = 0) {
   const meters = Math.floor(Number(distance))
   const coinCount = Math.floor(Number(coins))
-  if (!Number.isInteger(meters) || !Number.isInteger(coinCount)) {
+  const giftCount = Math.floor(Number(gifts))
+  if (!Number.isInteger(meters) || !Number.isInteger(coinCount) || !Number.isInteger(giftCount)) {
     return null
   }
-  if (meters < 0 || coinCount < 0 || meters > GIFT_THIEF_SCORE_MAX || coinCount > GIFT_THIEF_SCORE_MAX) {
+  if (
+    meters < 0 ||
+    coinCount < 0 ||
+    giftCount < 0 ||
+    meters > GIFT_THIEF_SCORE_MAX ||
+    coinCount > GIFT_THIEF_SCORE_MAX ||
+    giftCount > GIFT_THIEF_SCORE_MAX
+  ) {
     return null
   }
-  return { distance: meters, coins: coinCount, total: meters + coinCount }
+  const giftPoints = giftCount * GIFT_THIEF_GIFT_POINTS
+  return {
+    distance: meters,
+    coins: coinCount,
+    gifts: giftCount,
+    giftPoints,
+    total: meters + coinCount + giftPoints,
+  }
 }
 
 /** A run is stored only after the hearts run out. Leaving for home does not qualify. */

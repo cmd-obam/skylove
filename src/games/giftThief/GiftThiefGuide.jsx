@@ -62,7 +62,7 @@ function ControlChip({ kind, label }) {
 function HeartRow({ filled }) {
   return (
     <span className="gt-guide__hearts" aria-hidden="true">
-      {Array.from({ length: 3 }, (_, index) => (
+      {Array.from({ length: 5 }, (_, index) => (
         <span key={index} className={index < filled ? 'is-full' : 'is-empty'}>
           ♥
         </span>
@@ -134,7 +134,11 @@ function GiftThiefGuide({ onStart, onBack }) {
       {step === 1 ? (
       <section className="gt-guide__section" aria-labelledby="gt-guide-hit">
         <h3 id="gt-guide-hit">장애물에 부딪히면 하트가 줄어요!</h3>
-        <div className="gt-guide__heart-line" aria-label="하트 3개에서 하나씩 줄어듭니다">
+        <div className="gt-guide__heart-line" aria-label="하트 5개에서 하나씩 줄어듭니다">
+          <HeartRow filled={5} />
+          <span className="gt-guide__heart-arrow" aria-hidden="true">→</span>
+          <HeartRow filled={4} />
+          <span className="gt-guide__heart-arrow" aria-hidden="true">→</span>
           <HeartRow filled={3} />
           <span className="gt-guide__heart-arrow" aria-hidden="true">→</span>
           <HeartRow filled={2} />
@@ -149,7 +153,8 @@ function GiftThiefGuide({ onStart, onBack }) {
             </li>
           ))}
         </ul>
-        <p>장애물에 부딪히면 하트가 하나씩 줄어들어요. 하트가 모두 사라지기 전에 장애물을 피해 보세요!</p>
+        <p>장애물에 부딪히면 하트가 하나씩 줄어들어요. 하트는 5개이고, 모두 사라지기 전에 장애물을 피해 보세요!</p>
+        <p>선물 상자 1개는 5점입니다.</p>
       </section>
       ) : null}
 

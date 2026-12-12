@@ -63,7 +63,7 @@ export const ALLEY_CONFIG = {
   gapJitter: 1.15,
   hitFlash: 0.4,
   groundInset: 0,
-  hearts: 3,
+  hearts: 5,
   feverDuration: 10,
   feverSpeedMultiplier: 1.6,
   invulnerableTime: 1.2,

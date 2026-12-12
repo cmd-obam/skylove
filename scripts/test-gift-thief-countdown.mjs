@@ -133,6 +133,7 @@ test('카운트다운 동안 멈춘 월드는 거리와 점수와 체력을 올�
   }
   assert.equal(current.distance, 0)
   assert.equal(current.coins, 0)
+  assert.equal(ALLEY_CONFIG.hearts, 5)
   assert.equal(current.hearts, ALLEY_CONFIG.hearts)
   assert.equal(current.elapsed, world.elapsed)
   assert.equal(current.feverTimeLeft, 0)

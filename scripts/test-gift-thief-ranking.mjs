@@ -11,12 +11,31 @@ import {
 } from '../src/games/giftThief/score.js'
 import { startAlleySession } from '../src/games/giftThief/session.js'
 
-test('거리의 소수점은 버리고 동전과 더한다', () => {
-  assert.deepEqual(giftThiefScore(100, 50), { distance: 100, coins: 50, total: 150 })
-  assert.deepEqual(giftThiefScore(350, 120), { distance: 350, coins: 120, total: 470 })
-  assert.deepEqual(giftThiefScore(99.9, 10), { distance: 99, coins: 10, total: 109 })
+test('거리의 소수점은 버리고 동전과 선물 점수를 더한다', () => {
+  assert.deepEqual(giftThiefScore(100, 50), {
+    distance: 100,
+    coins: 50,
+    gifts: 0,
+    giftPoints: 0,
+    total: 150,
+  })
+  assert.deepEqual(giftThiefScore(350, 120, 3), {
+    distance: 350,
+    coins: 120,
+    gifts: 3,
+    giftPoints: 15,
+    total: 485,
+  })
+  assert.deepEqual(giftThiefScore(99.9, 10, 1.9), {
+    distance: 99,
+    coins: 10,
+    gifts: 1,
+    giftPoints: 5,
+    total: 114,
+  })
   assert.equal(giftThiefScore(-1, 10), null)
   assert.equal(giftThiefScore(10, -1), null)
+  assert.equal(giftThiefScore(10, 0, -1), null)
   assert.equal(giftThiefScore(1000001, 0), null)
 })
 

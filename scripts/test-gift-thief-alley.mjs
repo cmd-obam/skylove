@@ -1276,16 +1276,16 @@ test('피버는 이동 속도를 배율만큼 올리고 끝나면 2.4m/s로 돌�
   assert.ok(Math.abs(slowed.distance - endedAt - 2.4) < 0.001)
 })
 
-test('장애물 충돌은 하트 1개만 깎고 무적 뒤에는 다시 깎이며 3개면 게임 오버다', () => {
+test('장애물 충돌은 하트 1개만 깎고 무적 뒤에는 다시 깎이며 5개면 게임 오버다', () => {
   const lead = ALLEY_CONFIG.characterLead
   const first = createObstacle('trash', lead, 1)
   const second = createObstacle('recycling', lead + 0.05, 2)
   const overlapped = stepWorld(quietWorld({ obstacles: [first, second] }), empty, 0.016)
-  assert.equal(overlapped.hearts, 2)
+  assert.equal(overlapped.hearts, 4)
   assert.equal(overlapped.hits, 1)
 
   const held = run(overlapped, empty, 0.016, 8)
-  assert.equal(held.hearts, 2)
+  assert.equal(held.hearts, 4)
   assert.ok(held.invulnerableTime > 0)
 
   let open = run(held, empty, 0.05, 30)
@@ -1295,10 +1295,25 @@ test('장애물 충돌은 하트 1개만 깎고 무적 뒤에는 다시 깎이�
     empty,
     0.016,
   )
-  assert.equal(open.hearts, 1)
+  assert.equal(open.hearts, 3)
 
   open = stepWorld(
     { ...open, invulnerableTime: 0, obstacles: [createObstacle('clothing', open.distance + lead, 4)] },
+    empty,
+    0.016,
+  )
+  assert.equal(open.hearts, 2)
+  assert.equal(open.gameOver, false)
+
+  open = stepWorld(
+    { ...open, invulnerableTime: 0, obstacles: [createObstacle('trash', open.distance + lead, 5)] },
+    empty,
+    0.016,
+  )
+  assert.equal(open.hearts, 1)
+
+  open = stepWorld(
+    { ...open, invulnerableTime: 0, obstacles: [createObstacle('recycling', open.distance + lead, 6)] },
     empty,
     0.016,
   )
