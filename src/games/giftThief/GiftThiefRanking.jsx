@@ -16,6 +16,7 @@ function GiftThiefRanking({
   const [attempt, setAttempt] = useState(0)
   const [status, setStatus] = useState('loading')
   const [rows, setRows] = useState([])
+  const [currentUserId, setCurrentUserId] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -24,10 +25,12 @@ function GiftThiefRanking({
       if (!active) return
       if (!result.success) {
         setRows([])
+        setCurrentUserId(null)
         setStatus('error')
         return
       }
       setRows(result.rows)
+      setCurrentUserId(result.currentUserId ?? null)
       setStatus(result.rows.length ? 'ready' : 'empty')
     })
     return () => {
@@ -86,7 +89,7 @@ function GiftThiefRanking({
               {rows.map((row) => (
                 <li
                   key={row.runId}
-                  className={`gt-rank__row${row.rank <= 3 ? ` is-${row.rank}` : ''}${row.runId === highlightRunId ? ' is-mine' : ''}`}
+                  className={`gt-rank__row${row.rank <= 3 ? ` is-${row.rank}` : ''}${row.runId === highlightRunId || (currentUserId && row.userId === currentUserId) ? ' is-mine' : ''}`}
                 >
                   <span className="gt-rank__place">{row.rank}위</span>
                   <strong className="gt-rank__name">{row.name}</strong>

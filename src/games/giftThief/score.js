@@ -31,6 +31,20 @@ export function rankGiftThiefRuns(rows) {
   return [...rows].sort(compareGiftThiefRuns).map((row, index) => ({ ...row, rank: index + 1 }))
 }
 
+/** One row per player: the run that sorts first for that user. */
+export function bestGiftThiefRuns(rows) {
+  const bestByUser = new Map()
+
+  for (const row of rows) {
+    const current = bestByUser.get(row.userId)
+    if (!current || compareGiftThiefRuns(row, current) < 0) {
+      bestByUser.set(row.userId, row)
+    }
+  }
+
+  return rankGiftThiefRuns([...bestByUser.values()])
+}
+
 /** Live profile label. The run stays attached to userId, so a nickname edit does not delete it. */
 export function giftThiefRankingName(profile) {
   return getPublicDisplayName(profile, { fallback: '회원' })

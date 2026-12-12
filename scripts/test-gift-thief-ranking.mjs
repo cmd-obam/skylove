@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  bestGiftThiefRuns,
   compareGiftThiefRuns,
   createRunSubmitter,
   giftThiefScore,
@@ -32,6 +33,37 @@ test('랭킹은 총점, 거리, 동전, 먼저 기록한 순서다', () => {
   assert.deepEqual(rows.map((row) => row.id), ['high', 'far', 'early', 'near', 'coins', 'low'])
   assert.deepEqual(rows.map((row) => row.rank), [1, 2, 3, 4, 5, 6])
   assert.ok(compareGiftThiefRuns(rows[2], rows[3]) < 0)
+})
+
+test('랭킹은 사용자마다 최고 총점 한 줄만 보여 준다', () => {
+  const runs = [
+    ...[299, 599, 466, 388, 699].map((total, index) => ({
+      userId: 'A',
+      id: `A-${index}`,
+      total,
+      distance: total,
+      coins: 0,
+      createdAt: index,
+    })),
+    ...[602, 1765, 394, 304].map((total, index) => ({
+      userId: 'B',
+      id: `B-${index}`,
+      total,
+      distance: total,
+      coins: 0,
+      createdAt: index,
+    })),
+  ]
+
+  const ranked = bestGiftThiefRuns(runs)
+
+  assert.deepEqual(
+    ranked.map((row) => [row.userId, row.total, row.rank]),
+    [
+      ['B', 1765, 1],
+      ['A', 699, 2],
+    ],
+  )
 })
 
 test('닉네임을 바꾸면 같은 회원 기록의 표시 이름만 바뀐다', () => {

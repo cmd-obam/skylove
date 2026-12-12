@@ -61,14 +61,21 @@ export async function fetchGiftThiefRanking(limitCount = 50) {
     return { success: false, rows: [], message: '랭킹을 불러오지 못했습니다.' }
   }
 
+  const { data: sessionData } = await supabase.auth.getSession()
   const rows = (data ?? []).map((row) => ({
     rank: Number(row.rank),
     runId: row.run_id,
+    userId: row.user_id ?? null,
     name: row.display_name || '회원',
     distance: Number(row.distance_m),
     coins: Number(row.coins),
     total: Number(row.total_score),
   }))
 
-  return { success: true, rows, message: '' }
+  return {
+    success: true,
+    rows,
+    currentUserId: sessionData?.session?.user?.id ?? null,
+    message: '',
+  }
 }
