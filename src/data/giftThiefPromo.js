@@ -11,8 +11,10 @@ export const PROMO_SESSION_KEY = 'hlck-gift-thief-promo-session'
 export const PROMO_HIDE_DATE_KEY = 'hlck-gift-thief-promo-hide-date'
 
 const PROMO_START = '2026-12-10'
-const EVENT_START = '2026-12-15'
+const EVENT_START = '2026-12-14'
 const PROMO_END = '2026-12-26'
+
+export const GIFT_THIEF_OPEN_LABEL = '12월 14일 오픈 예정'
 
 const META_SELECTORS = [
   'meta[name="description"]',
@@ -31,7 +33,7 @@ export function seoulDateKey(date = new Date()) {
   }).format(date)
 }
 
-/** preview: Dec 10–14, open: Dec 15–25, closed outside that window. Seoul dates. */
+/** preview: Dec 10–13, open: Dec 14–25, closed outside that window. Seoul dates. */
 export function giftThiefPromoPhase(date = new Date()) {
   const key = seoulDateKey(date)
   if (key < PROMO_START || key >= PROMO_END) {

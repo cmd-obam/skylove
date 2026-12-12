@@ -4,6 +4,7 @@ import post1Url from '@/games/giftThief/post1.png'
 import post2Url from '@/games/giftThief/post2.png'
 import { GIFT_THIEF_PATH } from '@/data/eventMenu'
 import {
+  GIFT_THIEF_OPEN_LABEL,
   GIFT_THIEF_TITLE,
   PROMO_FADE_MS,
   PROMO_HIDE_DATE_KEY,
@@ -18,7 +19,7 @@ import './ChristmasPromoPopup.css'
 
 const SLIDES = [
   { src: post1Url, alt: '나도 산타크로스가 되어 4컷 만화', width: 1122, height: 1402 },
-  { src: post2Url, alt: '12월 15일부터 12월 25일까지 선물 배달 기간', width: 1254, height: 1254 },
+  { src: post2Url, alt: '12월 14일부터 12월 25일까지 선물 배달 기간', width: 1254, height: 1254 },
 ]
 
 function GiftMark() {
@@ -184,7 +185,7 @@ function ChristmasPromoDialog({ onDismiss }) {
           ) : (
             <button type="button" className="xmas-promo__join" disabled>
               <GiftMark />
-              12월 15일 오픈 예정
+              {GIFT_THIEF_OPEN_LABEL}
             </button>
           )}
           <div className="xmas-promo__row">

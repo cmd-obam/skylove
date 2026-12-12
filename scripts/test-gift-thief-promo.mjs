@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import {
+  GIFT_THIEF_OPEN_LABEL,
   GIFT_THIEF_TITLE,
   giftThiefPromoPhase,
   nextPromoSlide,
@@ -22,7 +23,9 @@ function atSeoul(isoDate, time = '12:00:00') {
 test('홍보 기간은 한국 날짜로 12월 10일부터 25일까지다', () => {
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-09', '23:59:59')), 'closed')
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-10', '00:00:00')), 'preview')
-  assert.equal(giftThiefPromoPhase(atSeoul('2026-12-14', '23:59:59')), 'preview')
+  assert.equal(giftThiefPromoPhase(atSeoul('2026-12-13', '23:59:59')), 'preview')
+  assert.equal(giftThiefPromoPhase(atSeoul('2026-12-14', '00:00:00')), 'open')
+  assert.equal(giftThiefPromoPhase(atSeoul('2026-12-14', '23:59:59')), 'open')
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-15', '00:00:00')), 'open')
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-25', '23:59:59')), 'open')
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-26', '00:00:00')), 'closed')
@@ -45,6 +48,7 @@ test('슬라이드는 두 장만 오가고 처음은 만화다', () => {
   assert.equal(nextPromoSlide(1, 2, 1), 0)
   assert.equal(nextPromoSlide(0, 2, -1), 1)
   assert.equal(GIFT_THIEF_TITLE, '나도 산타크로스가 되어')
+  assert.equal(GIFT_THIEF_OPEN_LABEL, '12월 14일 오픈 예정')
 })
 
 function sourceFiles(dir, found = []) {
