@@ -7,7 +7,6 @@ import {
   GIFT_THIEF_TITLE,
   PROMO_FADE_MS,
   PROMO_HIDE_DATE_KEY,
-  PROMO_SESSION_KEY,
   PROMO_SLIDE_MS,
   nextPromoSlide,
   seoulDateKey,
@@ -27,7 +26,6 @@ function readPromoOpen() {
   return shouldShowGiftThiefPromo({
     pathname: '/',
     now: new Date(),
-    sessionDismissed: window.sessionStorage.getItem(PROMO_SESSION_KEY) === '1',
     hiddenDate: window.localStorage.getItem(PROMO_HIDE_DATE_KEY) || '',
   })
 }
@@ -188,9 +186,10 @@ function ChristmasPromoDialog({ onDismiss }) {
 function ChristmasPromoPopup() {
   const [open, setOpen] = useState(readPromoOpen)
   const dismiss = useCallback((hideToday) => {
-    window.sessionStorage.setItem(PROMO_SESSION_KEY, '1')
     if (hideToday) {
       window.localStorage.setItem(PROMO_HIDE_DATE_KEY, seoulDateKey(new Date()))
+    } else {
+      window.localStorage.removeItem(PROMO_HIDE_DATE_KEY)
     }
     setOpen(false)
   }, [])

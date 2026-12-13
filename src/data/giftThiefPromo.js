@@ -7,7 +7,6 @@ export const PROMO_SLIDE_MS = 5000
 export const PROMO_FADE_MS = 300
 export const STORY_HOLD_MS = 5000
 
-export const PROMO_SESSION_KEY = 'hlck-gift-thief-promo-session'
 export const PROMO_HIDE_DATE_KEY = 'hlck-gift-thief-promo-hide-date'
 
 const PROMO_START = '2026-12-10'
@@ -53,16 +52,12 @@ export function giftThiefRankingOpen(date = new Date()) {
 export function shouldShowGiftThiefPromo({
   pathname = '/',
   now = new Date(),
-  sessionDismissed = false,
   hiddenDate = '',
 } = {}) {
   if (pathname !== '/') {
     return false
   }
   if (giftThiefPromoPhase(now) === 'closed') {
-    return false
-  }
-  if (sessionDismissed) {
     return false
   }
   if (hiddenDate && hiddenDate === seoulDateKey(now)) {

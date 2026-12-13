@@ -37,11 +37,10 @@ test('홍보 기간은 한국 날짜로 12월 10일부터 25일까지다', () =>
   assert.equal(new Intl.DateTimeFormat('en-CA', { timeZone: SEOUL }).resolvedOptions().timeZone, SEOUL)
 })
 
-test('메인 화면에서만, 닫기 전과 오늘 숨김이 아닐 때 팝업을 연다', () => {
+test('메인 화면에서만, 오늘 하루 보지 않기를 고른 날에만 팝업을 숨긴다', () => {
   const now = atSeoul('2026-12-10')
   assert.equal(shouldShowGiftThiefPromo({ pathname: '/', now }), true)
   assert.equal(shouldShowGiftThiefPromo({ pathname: '/about', now }), false)
-  assert.equal(shouldShowGiftThiefPromo({ pathname: '/', now, sessionDismissed: true }), false)
   assert.equal(shouldShowGiftThiefPromo({ pathname: '/', now, hiddenDate: '2026-12-10' }), false)
   assert.equal(shouldShowGiftThiefPromo({ pathname: '/', now, hiddenDate: '2026-12-09' }), true)
   assert.equal(shouldShowGiftThiefPromo({ pathname: '/', now: atSeoul('2026-12-26') }), false)
