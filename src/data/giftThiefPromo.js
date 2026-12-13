@@ -10,10 +10,10 @@ export const STORY_HOLD_MS = 5000
 export const PROMO_HIDE_DATE_KEY = 'hlck-gift-thief-promo-hide-date'
 
 const PROMO_START = '2026-12-10'
-const EVENT_START = '2026-12-14'
-const PROMO_END = '2026-12-26'
+const EVENT_START = '2026-12-19'
+const PROMO_END = '2026-12-24'
 
-export const GIFT_THIEF_OPEN_LABEL = '12월 14일 오픈 예정'
+export const GIFT_THIEF_OPEN_LABEL = '12월 19일 오픈 예정'
 
 const META_SELECTORS = [
   'meta[name="description"]',
@@ -32,7 +32,7 @@ export function seoulDateKey(date = new Date()) {
   }).format(date)
 }
 
-/** preview: Dec 10–13, open: Dec 14–25, closed outside that window. Seoul dates. */
+/** preview: Dec 10–18, open: Dec 19–23, closed outside that window. Seoul dates. */
 export function giftThiefPromoPhase(date = new Date()) {
   const key = seoulDateKey(date)
   if (key < PROMO_START || key >= PROMO_END) {
@@ -44,7 +44,7 @@ export function giftThiefPromoPhase(date = new Date()) {
   return 'open'
 }
 
-/** Ranking rows count only while the event is open. Dec 13 stays a test day. */
+/** Ranking rows count only from 19 December through 23 December. */
 export function giftThiefRankingOpen(date = new Date()) {
   return giftThiefPromoPhase(date) === 'open'
 }

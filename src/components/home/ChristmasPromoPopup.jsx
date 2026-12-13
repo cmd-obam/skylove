@@ -16,7 +16,7 @@ import './ChristmasPromoPopup.css'
 
 const SLIDES = [
   { src: post1Url, alt: '나도 산타크로스가 되어 4컷 만화', width: 1122, height: 1402 },
-  { src: post2Url, alt: '12월 14일부터 12월 25일까지 선물 배달 기간', width: 1254, height: 1254 },
+  { src: post2Url, alt: '12월 19일부터 12월 23일까지 선물 배달 기간', width: 1254, height: 1254 },
 ]
 
 function readPromoOpen() {

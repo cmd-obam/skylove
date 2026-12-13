@@ -1,14 +1,23 @@
 import { supabase } from '@/lib/supabase'
-import { giftThiefRankingOpen } from '@/data/giftThiefPromo.js'
+import { giftThiefPromoPhase, giftThiefRankingOpen } from '@/data/giftThiefPromo.js'
 import { createRunSubmitter, giftThiefScore } from '@/games/giftThief/score.js'
 
 export const GIFT_THIEF_TEST_RANKING_MESSAGE =
-  '오늘은 테스트 기간입니다. 12월 14일부터 랭킹에 기록됩니다.'
+  '오늘은 테스트 기간입니다. 12월 19일부터 12월 23일까지 랭킹에 기록됩니다.'
+
+export const GIFT_THIEF_RANKING_CLOSED_MESSAGE =
+  '랭킹 기간은 12월 19일부터 12월 23일까지입니다.'
+
+function rankingHoldMessage() {
+  return giftThiefPromoPhase() === 'preview'
+    ? GIFT_THIEF_TEST_RANKING_MESSAGE
+    : GIFT_THIEF_RANKING_CLOSED_MESSAGE
+}
 
 function saveMessage(error) {
   const text = String(error?.message || error?.details || '')
   if (/ranking not open/i.test(text)) {
-    return GIFT_THIEF_TEST_RANKING_MESSAGE
+    return rankingHoldMessage()
   }
   if (/authentication required/i.test(text)) {
     return '로그인한 회원의 기록만 랭킹에 남습니다.'
@@ -31,10 +40,11 @@ async function sendRun({ runId, distance, coins, gifts = 0 }) {
   }
 
   if (!giftThiefRankingOpen()) {
+    const preview = giftThiefPromoPhase() === 'preview'
     return {
       success: false,
-      code: 'preview',
-      message: GIFT_THIEF_TEST_RANKING_MESSAGE,
+      code: preview ? 'preview' : 'closed',
+      message: rankingHoldMessage(),
       distance: score.distance,
       coins: score.coins,
       gifts: score.gifts,
@@ -56,7 +66,11 @@ async function sendRun({ runId, distance, coins, gifts = 0 }) {
     const message = saveMessage(error)
     return {
       success: false,
-      code: message === GIFT_THIEF_TEST_RANKING_MESSAGE ? 'preview' : 'error',
+      code: message === GIFT_THIEF_TEST_RANKING_MESSAGE
+        ? 'preview'
+        : message === GIFT_THIEF_RANKING_CLOSED_MESSAGE
+          ? 'closed'
+          : 'error',
       message,
       distance: score.distance,
       coins: score.coins,

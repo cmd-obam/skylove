@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { GIFT_THIEF_TITLE, giftThiefPromoPhase } from '@/data/giftThiefPromo'
-import { GIFT_THIEF_TEST_RANKING_MESSAGE } from '@/services/giftThief/ranking.js'
+import {
+  GIFT_THIEF_RANKING_CLOSED_MESSAGE,
+  GIFT_THIEF_TEST_RANKING_MESSAGE,
+} from '@/services/giftThief/ranking.js'
 import { fetchGiftThiefRanking } from '@/services/giftThief/ranking.js'
 import { giftThiefScore } from './score.js'
 import './GiftThiefRanking.css'
@@ -45,6 +48,7 @@ function GiftThiefRanking({
   const total = record?.success ? record.total : score?.total
   let rankLabel = '확인 중'
   if (record?.code === 'preview') rankLabel = '테스트'
+  else if (record?.code === 'closed') rankLabel = '종료'
   else if (record && !record.success) rankLabel = '미기록'
   else if (record?.success) rankLabel = record.rank == null ? '기록됨' : `${record.rank}위`
   const rankingPreview = giftThiefPromoPhase() === 'preview'
@@ -70,8 +74,10 @@ function GiftThiefRanking({
           <span>선물 {score.gifts}개 {score.giftPoints}점</span>
         </p>
       ) : null}
-      {record?.code === 'preview' || rankingPreview ? (
-        <p className="gt-rank__note">{record?.message || GIFT_THIEF_TEST_RANKING_MESSAGE}</p>
+      {record?.code === 'preview' || record?.code === 'closed' || rankingPreview ? (
+        <p className="gt-rank__note">
+          {record?.message || (rankingPreview ? GIFT_THIEF_TEST_RANKING_MESSAGE : GIFT_THIEF_RANKING_CLOSED_MESSAGE)}
+        </p>
       ) : null}
       <div className="gt-rank__body">
         {status === 'loading' ? <p className="gt-rank__state">랭킹을 불러오는 중입니다.</p> : null}
