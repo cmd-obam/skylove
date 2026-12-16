@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import KakaoRoughMap from '@/components/location/KakaoRoughMap'
+import NaverChurchMap from '@/components/location/NaverChurchMap'
 import { HOME_LOCATION } from '@/data/home'
 import HomeSectionHeader from '@/components/sections/HomeSectionHeader'
 import './HomeSections.css'
@@ -36,7 +36,7 @@ function HomeLocation() {
           </div>
 
           <div className="home-location__map">
-            <KakaoRoughMap hideInfoHeader />
+            <NaverChurchMap scrollWheelZoom={false} />
           </div>
         </div>
       </div>

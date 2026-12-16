@@ -63,7 +63,7 @@ function MapFallback() {
   )
 }
 
-function NaverChurchMap() {
+function NaverChurchMap({ scrollWheelZoom = true }) {
   const mapNode = useRef(null)
   const mapRef = useRef(null)
   const [failed, setFailed] = useState(false)
@@ -88,7 +88,7 @@ function NaverChurchMap() {
         maxZoom: 18,
         zoomControl: false,
         attributionControl: true,
-        scrollWheelZoom: true,
+        scrollWheelZoom,
       })
       map.attributionControl.setPrefix(false)
       const tiles = L.tileLayer(TILE_URL, {
@@ -139,7 +139,7 @@ function NaverChurchMap() {
       map?.remove()
       mapRef.current = null
     }
-  }, [])
+  }, [scrollWheelZoom])
 
   const changeZoom = (delta) => {
     const map = mapRef.current

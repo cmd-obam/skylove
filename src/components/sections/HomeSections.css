@@ -814,9 +814,9 @@
   border: 1px solid #e8edf2;
 }
 
-.home-location__map .roughmap {
-  width: 100%;
+.home-location__map .naver-church-map {
   height: 100%;
+  min-height: 320px;
 }
 
 @media (max-width: 1100px) {
