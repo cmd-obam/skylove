@@ -35,7 +35,7 @@ function HomeLocation() {
             </Link>
           </div>
 
-          <div className="home-location__map">
+          <div className="home-location__map" data-map="naver">
             <NaverChurchMap scrollWheelZoom={false} />
           </div>
         </div>
