@@ -21,15 +21,15 @@ function atSeoul(isoDate, time = '12:00:00') {
   return stamp
 }
 
-test('홍보는 12월 10일부터이고 랭킹은 12월 19일부터 23일까지다', () => {
+test('홍보는 12월 10일부터이고 랭킹은 12월 18일부터 23일까지다', () => {
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-09', '23:59:59')), 'closed')
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-10', '00:00:00')), 'preview')
-  assert.equal(giftThiefPromoPhase(atSeoul('2026-12-18', '23:59:59')), 'preview')
-  assert.equal(giftThiefPromoPhase(atSeoul('2026-12-19', '00:00:00')), 'open')
+  assert.equal(giftThiefPromoPhase(atSeoul('2026-12-17', '23:59:59')), 'preview')
+  assert.equal(giftThiefPromoPhase(atSeoul('2026-12-18', '00:00:00')), 'open')
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-23', '23:59:59')), 'open')
   assert.equal(giftThiefPromoPhase(atSeoul('2026-12-24', '00:00:00')), 'closed')
-  assert.equal(giftThiefRankingOpen(atSeoul('2026-12-18', '23:59:59')), false)
-  assert.equal(giftThiefRankingOpen(atSeoul('2026-12-19', '00:00:00')), true)
+  assert.equal(giftThiefRankingOpen(atSeoul('2026-12-17', '23:59:59')), false)
+  assert.equal(giftThiefRankingOpen(atSeoul('2026-12-18', '00:00:00')), true)
   assert.equal(giftThiefRankingOpen(atSeoul('2026-12-23', '23:59:59')), true)
   assert.equal(giftThiefRankingOpen(atSeoul('2026-12-24', '00:00:00')), false)
   assert.equal(new Intl.DateTimeFormat('en-CA', { timeZone: SEOUL }).resolvedOptions().timeZone, SEOUL)
@@ -51,7 +51,7 @@ test('슬라이드는 두 장만 오가고 처음은 만화다', () => {
   assert.equal(nextPromoSlide(1, 2, 1), 0)
   assert.equal(nextPromoSlide(0, 2, -1), 1)
   assert.equal(GIFT_THIEF_TITLE, '나도 산타크로스가 되어')
-  assert.equal(GIFT_THIEF_OPEN_LABEL, '12월 19일 오픈 예정')
+  assert.equal(GIFT_THIEF_OPEN_LABEL, '12월 18일부터 이용 가능')
 })
 
 function sourceFiles(dir, found = []) {

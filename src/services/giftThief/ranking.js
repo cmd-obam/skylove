@@ -3,10 +3,10 @@ import { giftThiefPromoPhase, giftThiefRankingOpen } from '@/data/giftThiefPromo
 import { createRunSubmitter, giftThiefScore } from '@/games/giftThief/score.js'
 
 export const GIFT_THIEF_TEST_RANKING_MESSAGE =
-  '오늘은 테스트 기간입니다. 12월 19일부터 12월 23일까지 랭킹에 기록됩니다.'
+  '오늘은 테스트 기간입니다. 12월 18일부터 12월 23일까지 랭킹에 기록됩니다.'
 
 export const GIFT_THIEF_RANKING_CLOSED_MESSAGE =
-  '랭킹 기간은 12월 19일부터 12월 23일까지입니다.'
+  '랭킹 기간은 12월 18일부터 12월 23일까지입니다.'
 
 function rankingHoldMessage() {
   return giftThiefPromoPhase() === 'preview'

@@ -304,7 +304,7 @@ function GiftThiefTest() {
     setNotice(
       fullscreenResult.ok
         ? ''
-        : '전체 화면 진입에 실패했습니다. 화면을 채운 대체 모드로 테스트를 계속합니다.',
+        : '전체 화면 진입에 실패했습니다. 화면을 채운 대체 모드로 게임을 계속합니다.',
     )
   }
 
@@ -338,7 +338,7 @@ function GiftThiefTest() {
     <div className={`gt-page${handheld ? ' gt-page--handheld' : ' gt-page--desktop'}`}>
       <div className="gt-column">
         <div className="gt-page__intro">
-          <p className="gt-kicker">이벤트 · 테스트</p>
+          <p className="gt-kicker">이벤트</p>
           <h1 className="gt-title">{GIFT_THIEF_TITLE}</h1>
           {notice ? (
             <p className="gt-notice" role="status">
