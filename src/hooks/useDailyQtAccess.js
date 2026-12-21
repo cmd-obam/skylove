@@ -29,7 +29,7 @@ export function useDailyQtAccess() {
 
   useEffect(() => {
     if (authLoading) {
-      setAccess((current) => ({ ...current, loading: true, canAccess: false }))
+      setAccess((current) => ({ ...current, loading: current.canAccess ? false : true }))
       return undefined
     }
 

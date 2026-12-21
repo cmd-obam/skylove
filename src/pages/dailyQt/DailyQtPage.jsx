@@ -65,6 +65,13 @@ function DailyQtPage() {
   const [dateNotice, setDateNotice] = useState('')
 
   useEffect(() => {
+    document.title = '일일 큐티 | 하늘사랑교회'
+    return () => {
+      document.title = '하늘사랑교회'
+    }
+  }, [])
+
+  useEffect(() => {
     setDraftQuery(query)
     setDraftField(searchField)
   }, [query, searchField])
@@ -271,16 +278,20 @@ function DailyQtPage() {
               )}
             </section>
 
-            {canWrite && drafts.length > 0 ? (
+            {canWrite ? (
               <section className="daily-qt-card" aria-labelledby="daily-qt-drafts-title">
                 <h2 id="daily-qt-drafts-title" className="daily-qt-section-title">임시저장 · 예약 게시글</h2>
-                <div className="daily-qt-drafts">
-                  {drafts.map((post) => (
-                    <Link key={post.id} to={dailyQtEditPath(post.id)}>
-                      {post.status === 'scheduled' ? '예약' : '임시저장'} · {post.title} · {formatQtDate(post.qtDate)}
-                    </Link>
-                  ))}
-                </div>
+                {drafts.length === 0 ? (
+                  <p className="daily-qt-empty">이어 쓸 임시저장 글이 없습니다.</p>
+                ) : (
+                  <div className="daily-qt-drafts">
+                    {drafts.map((post) => (
+                      <Link key={post.id} to={dailyQtEditPath(post.id)}>
+                        {post.status === 'scheduled' ? '예약' : '임시저장'} · {post.title} · {formatQtDate(post.qtDate)}
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </section>
             ) : null}
 
@@ -312,7 +323,7 @@ function DailyQtPage() {
                 </button>
               </form>
 
-              {dateNotice ? <p className="daily-qt-notice">{dateNotice}</p> : null}
+              {dateNotice && posts.length > 0 ? <p className="daily-qt-notice">{dateNotice}</p> : null}
               {message ? <p className="daily-qt-notice">{message}</p> : null}
 
               {loading ? (

@@ -24,6 +24,9 @@ function BoardRichEditor({
   onSelectThumbnail,
   placeholder = '내용을 입력해 주세요.',
   disabled = false,
+  stickyToolbar = false,
+  showCharacterCount = false,
+  onEditorReady,
 }) {
   const fileInputRef = useRef(null)
   const videoInputRef = useRef(null)
@@ -201,7 +204,8 @@ function BoardRichEditor({
 
   useEffect(() => {
     editorRef.current = editor
-  }, [editor])
+    onEditorReady?.(editor)
+  }, [editor, onEditorReady])
 
   useEffect(() => {
     if (!editor) {
@@ -243,7 +247,7 @@ function BoardRichEditor({
 
   return (
     <BoardThumbnailSelectContext.Provider value={thumbnailContextValue}>
-      <div className={`board-editor${disabled ? ' board-editor--disabled' : ''}`}>
+      <div className={`board-editor${disabled ? ' board-editor--disabled' : ''}${stickyToolbar ? ' board-editor--sticky' : ''}`}>
         <BoardEditorToolbar
           editor={editor}
           onInsertImage={handleInsertImageClick}
@@ -271,6 +275,13 @@ function BoardRichEditor({
           </p>
         ) : null}
         {error ? <p className="board-editor__error">{error}</p> : null}
+        {showCharacterCount && editor ? (
+          <p className="board-editor__count">
+            글자 수 (공백 포함) {editor.getText().length}
+            {' · '}
+            공백 제외 {editor.getText().replace(/\s+/g, '').length}
+          </p>
+        ) : null}
       </div>
     </BoardThumbnailSelectContext.Provider>
   )

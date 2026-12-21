@@ -55,6 +55,13 @@ function DailyQtDetailPage() {
   const listPath = fromQuery ? `${DAILY_QT_PATH}?${fromQuery}` : DAILY_QT_PATH
 
   useEffect(() => {
+    document.title = `${post?.title ? `${post.title} | ` : ''}일일 큐티 | 하늘사랑교회`
+    return () => {
+      document.title = '하늘사랑교회'
+    }
+  }, [post?.title])
+
+  useEffect(() => {
     let cancelled = false
 
     async function load() {

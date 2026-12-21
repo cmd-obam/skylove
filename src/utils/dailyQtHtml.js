@@ -20,9 +20,14 @@ const ALLOWED_TAGS = [
   'h4',
   'a',
   'img',
+  'video',
   'span',
   'div',
   'hr',
+  'pre',
+  'code',
+  'label',
+  'input',
 ]
 
 const ALLOWED_ATTR = [
@@ -39,6 +44,19 @@ const ALLOWED_ATTR = [
   'data-align',
   'data-layout',
   'data-qt-path',
+  'data-youtube-id',
+  'data-book',
+  'data-chapter',
+  'data-verse',
+  'data-indent',
+  'data-type',
+  'data-checked',
+  'type',
+  'checked',
+  'disabled',
+  'controls',
+  'playsinline',
+  'preload',
 ]
 
 export function sanitizeDailyQtHtml(html) {
@@ -59,11 +77,16 @@ export function isDailyQtHtmlEmpty(html) {
     return true
   }
 
-  if (/<img\b/i.test(html)) {
+  const value = String(html)
+  const hasRealImage = /<img\b[^>]*\ssrc=["'][^"']+["']/i.test(value)
+  const hasYoutube = /data-youtube-id=["'][A-Za-z0-9_-]{11}["']/i.test(value)
+  const hasVideo = /<video\b[^>]*\ssrc=["'][^"']+["']/i.test(value)
+
+  if (hasRealImage || hasYoutube || hasVideo) {
     return false
   }
 
-  const text = String(html)
+  const text = value
     .replace(/<br\s*\/?>/gi, '')
     .replace(/&nbsp;/gi, ' ')
     .replace(/<[^>]+>/g, '')
@@ -71,6 +94,59 @@ export function isDailyQtHtmlEmpty(html) {
     .trim()
 
   return text.length === 0
+}
+
+export const DAILY_QT_TEMPLATE_HTML = [
+  '<h2>오늘의 말씀</h2>',
+  '<p></p>',
+  '<h2>성경 구절</h2>',
+  '<blockquote class="daily-qt-scripture"><p></p></blockquote>',
+  '<h2>말씀 묵상</h2>',
+  '<p></p>',
+  '<h2>오늘의 기도</h2>',
+  '<p></p>',
+  '<h2>실천 한 가지</h2>',
+  '<p></p>',
+].join('')
+
+export function extractDailyQtTemplateHtml(html) {
+  if (!html || typeof DOMParser === 'undefined') {
+    return DAILY_QT_TEMPLATE_HTML
+  }
+
+  const doc = new DOMParser().parseFromString(String(html), 'text/html')
+  const parts = []
+
+  doc.body.childNodes.forEach((node) => {
+    if (node.nodeType !== 1) {
+      return
+    }
+
+    const tag = node.tagName.toLowerCase()
+    if (/^h[1-4]$/.test(tag)) {
+      const text = node.textContent?.trim()
+      if (text) {
+        parts.push(`<${tag}>${text}</${tag}><p></p>`)
+      }
+      return
+    }
+
+    if (tag === 'blockquote') {
+      const scripture = node.classList?.contains('daily-qt-scripture')
+      parts.push(
+        scripture
+          ? '<blockquote class="daily-qt-scripture"><p></p></blockquote>'
+          : '<blockquote><p></p></blockquote>',
+      )
+      return
+    }
+
+    if (tag === 'hr') {
+      parts.push('<hr>')
+    }
+  })
+
+  return parts.length > 0 ? parts.join('') : DAILY_QT_TEMPLATE_HTML
 }
 
 export function plainTextFromDailyQtHtml(html) {

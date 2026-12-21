@@ -1,4 +1,4 @@
-import { mergeAttributes, Node } from '@tiptap/core'
+import { Extension, mergeAttributes, Node } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import Link from '@tiptap/extension-link'
@@ -249,9 +249,17 @@ const BoardYouTube = Node.create({
   addCommands() {
     return {
       insertBoardYoutube:
-        () =>
-        ({ commands }) =>
-          commands.insertContent({ type: this.name }),
+        (videoId) =>
+        ({ commands }) => {
+          if (videoId && !YOUTUBE_ID.test(videoId)) {
+            return false
+          }
+
+          return commands.insertContent({
+            type: this.name,
+            attrs: videoId ? { videoId } : {},
+          })
+        },
       moveBoardYoutube:
         (direction) =>
         ({ state, dispatch }) =>
@@ -261,6 +269,114 @@ const BoardYouTube = Node.create({
 
   addNodeView() {
     return ReactNodeViewRenderer(BoardYouTubeNodeView)
+  },
+})
+
+const BlockFormat = Extension.create({
+  name: 'blockFormat',
+
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['paragraph', 'heading'],
+        attributes: {
+          indent: {
+            default: 0,
+            parseHTML: (element) => Number(element.getAttribute('data-indent') || 0) || 0,
+            renderHTML: (attributes) => {
+              const indent = Number(attributes.indent) || 0
+              if (!indent) {
+                return {}
+              }
+
+              return {
+                'data-indent': String(indent),
+                style: `margin-left: ${indent * 1.5}em`,
+              }
+            },
+          },
+          lineHeight: {
+            default: null,
+            parseHTML: (element) => element.style.lineHeight || null,
+            renderHTML: (attributes) => {
+              if (!attributes.lineHeight) {
+                return {}
+              }
+
+              return { style: `line-height: ${attributes.lineHeight}` }
+            },
+          },
+        },
+      },
+    ]
+  },
+
+  addCommands() {
+    const shiftIndent = (delta) => ({ editor, commands }) => {
+      const type = editor.isActive('heading') ? 'heading' : 'paragraph'
+      const current = Number(editor.getAttributes(type).indent || 0)
+      const next = Math.max(0, Math.min(6, current + delta))
+      return commands.updateAttributes(type, { indent: next })
+    }
+
+    return {
+      indentBlock: () => shiftIndent(1),
+      outdentBlock: () => shiftIndent(-1),
+      setLineHeight:
+        (lineHeight) =>
+        ({ editor, commands }) => {
+          const type = editor.isActive('heading') ? 'heading' : 'paragraph'
+          return commands.updateAttributes(type, { lineHeight: lineHeight || null })
+        },
+    }
+  },
+})
+
+const QtScripture = Node.create({
+  name: 'qtScripture',
+  group: 'block',
+  content: 'inline*',
+  defining: true,
+
+  addAttributes() {
+    return {
+      book: {
+        default: '',
+        parseHTML: (element) => element.getAttribute('data-book') || '',
+        renderHTML: (attributes) => (attributes.book ? { 'data-book': attributes.book } : {}),
+      },
+      chapter: {
+        default: '',
+        parseHTML: (element) => element.getAttribute('data-chapter') || '',
+        renderHTML: (attributes) => (attributes.chapter ? { 'data-chapter': attributes.chapter } : {}),
+      },
+      verse: {
+        default: '',
+        parseHTML: (element) => element.getAttribute('data-verse') || '',
+        renderHTML: (attributes) => (attributes.verse ? { 'data-verse': attributes.verse } : {}),
+      },
+    }
+  },
+
+  parseHTML() {
+    return [{ tag: 'blockquote.daily-qt-scripture' }]
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ['blockquote', mergeAttributes(HTMLAttributes, { class: 'daily-qt-scripture' }), 0]
+  },
+
+  addCommands() {
+    return {
+      insertQtScripture:
+        ({ book = '', chapter = '', verse = '', text = '' } = {}) =>
+        ({ commands }) =>
+          commands.insertContent({
+            type: this.name,
+            attrs: { book, chapter, verse },
+            content: text ? [{ type: 'text', text }] : [],
+          }),
+    }
   },
 })
 
@@ -279,8 +395,11 @@ export function createBoardEditorExtensions({ placeholder } = {}) {
     FontSize,
     Color,
     Highlight.configure({ multicolor: true }),
+    BlockFormat,
+    QtScripture,
     TextAlign.configure({
       types: ['heading', 'paragraph'],
+      alignments: ['left', 'center', 'right', 'justify'],
     }),
     Link.configure({
       openOnClick: false,

@@ -9,15 +9,15 @@ import './SitemapModal.css'
 function SitemapModal({ isOpen, onClose }) {
   const { isLoggedIn, profile } = useAuth()
   const { isSuperAdmin } = useSuperAdmin()
-  const { canAccess: canAccessDailyQt, loading: dailyQtAccessLoading } = useDailyQtAccess()
+  const { canAccess: canAccessDailyQt } = useDailyQtAccess()
   const visibleMenuItems = useMemo(
     () => getVisibleMenuItems({
       isSuperAdmin,
       isLoggedIn,
       profile,
-      canAccessDailyQt: !dailyQtAccessLoading && canAccessDailyQt,
+      canAccessDailyQt,
     }),
-    [canAccessDailyQt, dailyQtAccessLoading, isLoggedIn, isSuperAdmin, profile],
+    [canAccessDailyQt, isLoggedIn, isSuperAdmin, profile],
   )
   useEffect(() => {
     if (!isOpen) {

@@ -1,8 +1,18 @@
 .board-editor {
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid #d7e3f0;
   border-radius: 12px;
   background: #fff;
+}
+
+.board-editor--sticky {
+  overflow: visible;
+}
+
+.board-editor--sticky .board-editor__toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
 }
 
 .board-editor--disabled {
@@ -37,8 +47,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2rem;
-  height: 2rem;
+  min-width: 40px;
+  height: 40px;
   padding: 0 0.4rem;
   border: 0;
   border-radius: 8px;
@@ -78,7 +88,8 @@
 }
 
 .board-editor__select {
-  height: 2rem;
+  min-height: 40px;
+  height: 40px;
   border: 1px solid #d7e3f0;
   border-radius: 8px;
   background: #fff;
@@ -87,26 +98,112 @@
   font-size: 0.8125rem;
 }
 
-.board-editor__color {
+.board-editor__color-menu,
+.board-editor__more {
+  position: relative;
+}
+
+.board-editor__color-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
-  height: 2rem;
-  padding: 0 0.35rem;
+  gap: 0.3rem;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 0.45rem;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
+  color: #35506f;
+  font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #35506f;
   cursor: pointer;
 }
 
-.board-editor__color input {
-  width: 1.35rem;
-  height: 1.35rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
+.board-editor__color-swatch {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #c5d5e6;
+  border-radius: 3px;
+}
+
+.board-editor__color-pop,
+.board-editor__more-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  width: 148px;
+  padding: 0.45rem;
+  border: 1px solid #d7e3f0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(31, 58, 95, 0.12);
+}
+
+.board-editor__color-choice {
+  width: 22px;
+  height: 22px;
+  border: 1px solid #d7e3f0;
+  border-radius: 4px;
   cursor: pointer;
+}
+
+.board-editor__dialog {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border: 1px solid #d7e3f0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.board-editor__dialog label {
+  display: grid;
+  gap: 0.25rem;
+  color: #35506f;
+  font-size: 0.8125rem;
+}
+
+.board-editor__dialog input {
+  min-height: 40px;
+  padding: 0 0.6rem;
+  border: 1px solid #d7e3f0;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.board-editor__dialog-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.board-editor__dialog-actions button {
+  min-height: 40px;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 8px;
+  background: #e8f2fc;
+  color: #1f3a5f;
+  font: inherit;
+  cursor: pointer;
+}
+
+.board-editor__dialog-error {
+  margin: 0;
+  color: #c62828;
+  font-size: 0.8125rem;
+}
+
+.board-editor__count {
+  margin: 0;
+  padding: 0.45rem 1rem 0.7rem;
+  color: #5a7189;
+  font-size: 0.8125rem;
 }
 
 .board-editor .tiptap,
@@ -548,6 +645,8 @@
 
 @media (max-width: 768px) {
   .board-editor__toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
     gap: 0.4rem;
     padding: 0.55rem;
   }

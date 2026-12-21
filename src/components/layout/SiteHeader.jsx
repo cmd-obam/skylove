@@ -62,16 +62,16 @@ function SiteHeader() {
   const { isLoggedIn, profile, signOut } = useAuth()
   const { isSuperAdmin } = useSuperAdmin()
   const { isCmsAdmin } = useCmsAdmin()
-  const { canAccess: canAccessDailyQt, loading: dailyQtAccessLoading } = useDailyQtAccess()
+  const { canAccess: canAccessDailyQt } = useDailyQtAccess()
   const prayerManager = isLoggedIn && canManagePrayers(profile)
   const visibleMenuItems = useMemo(
     () => getVisibleMenuItems({
       isSuperAdmin,
       isLoggedIn,
       profile,
-      canAccessDailyQt: !dailyQtAccessLoading && canAccessDailyQt,
+      canAccessDailyQt,
     }),
-    [canAccessDailyQt, dailyQtAccessLoading, isLoggedIn, isSuperAdmin, profile],
+    [canAccessDailyQt, isLoggedIn, isSuperAdmin, profile],
   )
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeMenu, setActiveMenu] = useState(null)
