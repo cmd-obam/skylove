@@ -293,7 +293,7 @@ body.gt-game-active .gt-stage--session {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: min(36rem, 90%);
+  width: min(58rem, 96%);
   max-height: 85%;
   min-height: 0;
   overflow: hidden;

@@ -4,6 +4,7 @@ import {
   bestGiftThiefRuns,
   compareGiftThiefRuns,
   createRunSubmitter,
+  giftThiefDeveloperMessage,
   giftThiefScore,
   rankGiftThiefRuns,
   shouldSaveGiftThiefRun,
@@ -37,6 +38,14 @@ test('거리의 소수점은 버리고 동전과 선물 점수를 더한다', ()
   assert.equal(giftThiefScore(10, -1), null)
   assert.equal(giftThiefScore(10, 0, -1), null)
   assert.equal(giftThiefScore(1000001, 0), null)
+})
+
+test('개발자 기록 안내는 본인 최고 총점과 비교한다', () => {
+  assert.equal(giftThiefDeveloperMessage(null, 100), '아직 도전 전입니다!')
+  assert.equal(giftThiefDeveloperMessage(2000, null), '개발자의 기록에 도전해보세요!')
+  assert.equal(giftThiefDeveloperMessage(2000, 1999), '개발자의 기록에 도전해보세요!')
+  assert.equal(giftThiefDeveloperMessage(2000, 2000), '개발자와 같은 기록이에요!')
+  assert.equal(giftThiefDeveloperMessage(2000, 2001), '개발자의 기록을 넘어섰어요!')
 })
 
 test('랭킹은 총점, 거리, 동전, 먼저 기록한 순서다', () => {

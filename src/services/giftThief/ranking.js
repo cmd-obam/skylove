@@ -103,17 +103,28 @@ export function submitGiftThiefRun(input) {
   return submitRun(input)
 }
 
-export async function fetchGiftThiefRanking(limitCount = 50) {
-  const { data, error } = await supabase.rpc('get_gift_thief_ranking', {
-    limit_count: limitCount,
-  })
+function mapDeveloperBest(data) {
+  const row = Array.isArray(data) ? data[0] : data
+  if (!row || row.total_score == null) return null
+  return {
+    distance: Number(row.distance_m),
+    coins: Number(row.coins),
+    total: Number(row.total_score),
+  }
+}
 
-  if (error) {
-    return { success: false, rows: [], message: '랭킹을 불러오지 못했습니다.' }
+export async function fetchGiftThiefRanking(limitCount = 50) {
+  const [rankingResult, developerResult, sessionResult] = await Promise.all([
+    supabase.rpc('get_gift_thief_ranking', { limit_count: limitCount }),
+    supabase.rpc('get_gift_thief_developer_best'),
+    supabase.auth.getSession(),
+  ])
+
+  if (rankingResult.error) {
+    return { success: false, rows: [], developer: null, developerStatus: 'error', message: '랭킹을 불러오지 못했습니다.' }
   }
 
-  const { data: sessionData } = await supabase.auth.getSession()
-  const rows = (data ?? []).map((row) => ({
+  const rows = (rankingResult.data ?? []).map((row) => ({
     rank: Number(row.rank),
     runId: row.run_id,
     userId: row.user_id ?? null,
@@ -122,11 +133,14 @@ export async function fetchGiftThiefRanking(limitCount = 50) {
     coins: Number(row.coins),
     total: Number(row.total_score),
   }))
+  const developer = developerResult.error ? null : mapDeveloperBest(developerResult.data)
 
   return {
     success: true,
     rows,
-    currentUserId: sessionData?.session?.user?.id ?? null,
+    developer,
+    developerStatus: developerResult.error ? 'error' : developer ? 'ready' : 'empty',
+    currentUserId: sessionResult.data?.session?.user?.id ?? null,
     message: '',
   }
 }

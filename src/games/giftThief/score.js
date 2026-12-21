@@ -61,6 +61,19 @@ export function bestGiftThiefRuns(rows) {
   return rankGiftThiefRuns([...bestByUser.values()])
 }
 
+/** Side-panel copy. A missing personal best keeps the default challenge. */
+export function giftThiefDeveloperMessage(developerTotal, myBestTotal) {
+  if (developerTotal == null) return '아직 도전 전입니다!'
+  if (myBestTotal == null || !Number.isFinite(myBestTotal)) return '개발자의 기록에 도전해보세요!'
+  if (myBestTotal > developerTotal) return '개발자의 기록을 넘어섰어요!'
+  if (myBestTotal === developerTotal) return '개발자와 같은 기록이에요!'
+  return '개발자의 기록에 도전해보세요!'
+}
+
+export function formatGiftThiefCount(value) {
+  return Number(value).toLocaleString('ko-KR')
+}
+
 /** Live profile label. The run stays attached to userId, so a nickname edit does not delete it. */
 export function giftThiefRankingName(profile) {
   return getPublicDisplayName(profile, { fallback: '회원' })
