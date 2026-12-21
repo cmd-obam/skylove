@@ -23,9 +23,14 @@ import {
 } from '@/utils/koreaDateTime'
 import {
   DAILY_QT_TEMPLATE_HTML,
+  DAILY_QT_TEMPLATE_SECTION_TYPES,
+  DEFAULT_DAILY_QT_TEMPLATE_SECTIONS,
+  buildDailyQtTemplateHtml,
+  createDailyQtTemplateSection,
   extractDailyQtTemplateHtml,
   hydrateDailyQtHtml,
   isDailyQtHtmlEmpty,
+  normalizeDailyQtTemplateSections,
   sanitizeDailyQtHtml,
 } from '@/utils/dailyQtHtml'
 import { resizeThumbnailFile } from '@/utils/resizeImageFile'
@@ -33,6 +38,25 @@ import './DailyQt.css'
 
 function draftKey(userId, postId) {
   return `daily-qt-autosave:${userId || 'guest'}:${postId || 'new'}`
+}
+
+function customTemplateKey(userId) {
+  return `daily-qt-custom-template:${userId || 'guest'}`
+}
+
+function readCustomTemplate(userId) {
+  try {
+    const raw = window.localStorage.getItem(customTemplateKey(userId))
+    if (!raw) {
+      return null
+    }
+    const parsed = JSON.parse(raw)
+    const sections = normalizeDailyQtTemplateSections(parsed?.sections)
+    const html = buildDailyQtTemplateHtml(sections)
+    return html ? { sections, html } : null
+  } catch {
+    return null
+  }
 }
 
 function readDraft(key) {
@@ -90,6 +114,12 @@ function DailyQtWritePage({ mode = 'create' }) {
   const [insertChoiceOpen, setInsertChoiceOpen] = useState(false)
   const [pendingTemplate, setPendingTemplate] = useState('')
   const [scripture, setScripture] = useState({ book: '', chapter: '', verse: '', text: '' })
+  const [templateBuilderOpen, setTemplateBuilderOpen] = useState(false)
+  const [templateSections, setTemplateSections] = useState(() => (
+    DEFAULT_DAILY_QT_TEMPLATE_SECTIONS.map((section) => ({ ...section }))
+  ))
+  const [savedTemplate, setSavedTemplate] = useState(null)
+  const [templateMessage, setTemplateMessage] = useState('')
   const editorRef = useRef(null)
   const baselineRef = useRef('')
   const readyRef = useRef(false)
@@ -152,6 +182,8 @@ function DailyQtWritePage({ mode = 'create' }) {
         setRestoreDraft(saved)
       }
 
+      setSavedTemplate(readCustomTemplate(userId))
+
       setLoading(false)
       readyRef.current = true
       setHydrated(true)
@@ -161,7 +193,7 @@ function DailyQtWritePage({ mode = 'create' }) {
     return () => {
       cancelled = true
     }
-  }, [id, isEdit, storageKey])
+  }, [id, isEdit, storageKey, userId])
 
   useEffect(() => {
     if (!hydrated || restoreDraft || baselineRef.current) {
@@ -222,6 +254,58 @@ function DailyQtWritePage({ mode = 'create' }) {
     }
     setPendingTemplate(html)
     setInsertChoiceOpen(true)
+  }
+
+  const openTemplateBuilder = () => {
+    const saved = readCustomTemplate(userId)
+    setTemplateSections(
+      saved?.sections
+        || DEFAULT_DAILY_QT_TEMPLATE_SECTIONS.map((section) => ({ ...section })),
+    )
+    setTemplateMessage('')
+    setTemplateBuilderOpen(true)
+  }
+
+  const updateTemplateSection = (id, patch) => {
+    setTemplateSections((current) => current.map((section) => (
+      section.id === id ? { ...section, ...patch } : section
+    )))
+  }
+
+  const moveTemplateSection = (index, delta) => {
+    setTemplateSections((current) => {
+      const target = index + delta
+      if (target < 0 || target >= current.length) {
+        return current
+      }
+      const next = [...current]
+      const [moved] = next.splice(index, 1)
+      next.splice(target, 0, moved)
+      return next
+    })
+  }
+
+  const saveCustomTemplate = () => {
+    const sections = normalizeDailyQtTemplateSections(templateSections)
+    const html = buildDailyQtTemplateHtml(sections)
+    if (!html) {
+      setTemplateMessage('양식에 넣을 항목을 하나 이상 남겨 주세요.')
+      return ''
+    }
+    window.localStorage.setItem(customTemplateKey(userId), JSON.stringify({ sections }))
+    setSavedTemplate({ sections, html })
+    setTemplateSections(sections)
+    setTemplateMessage('만든 양식을 저장했습니다.')
+    return html
+  }
+
+  const insertCustomTemplate = () => {
+    const html = saveCustomTemplate()
+    if (!html) {
+      return
+    }
+    setTemplateBuilderOpen(false)
+    requestTemplate(html)
   }
 
   const loadRecentTemplate = async () => {
@@ -387,6 +471,14 @@ function DailyQtWritePage({ mode = 'create' }) {
                 <button type="button" className="daily-qt-secondary-button" onClick={loadRecentTemplate}>
                   최근 큐티 양식 불러오기
                 </button>
+                <button type="button" className="daily-qt-secondary-button" onClick={openTemplateBuilder}>
+                  큐티 양식 만들기
+                </button>
+                {savedTemplate?.html ? (
+                  <button type="button" className="daily-qt-secondary-button" onClick={() => requestTemplate(savedTemplate.html)}>
+                    만든 양식 넣기
+                  </button>
+                ) : null}
               </div>
 
               <div className="daily-qt-scripture-form">
@@ -524,6 +616,90 @@ function DailyQtWritePage({ mode = 'create' }) {
             }}
           >
             복원
+          </button>
+        </div>
+      </Modal>
+
+      <Modal isOpen={templateBuilderOpen} title="큐티 양식 만들기" onClose={() => setTemplateBuilderOpen(false)}>
+        <p className="daily-qt-help">항목 이름과 순서를 정해 양식을 만듭니다. 저장한 양식은 이 브라우저에만 남고, 본문 내용은 넣지 않습니다.</p>
+        <div className="daily-qt-template-builder">
+          {templateSections.map((section, index) => (
+            <div key={section.id} className="daily-qt-template-builder__row">
+              <label>
+                종류
+                <select
+                  value={section.type}
+                  onChange={(event) => updateTemplateSection(section.id, { type: event.target.value })}
+                >
+                  {DAILY_QT_TEMPLATE_SECTION_TYPES.map((item) => (
+                    <option key={item.value} value={item.value}>{item.label}</option>
+                  ))}
+                </select>
+              </label>
+              {section.type === 'heading' || section.type === 'scripture' ? (
+                <label>
+                  항목 이름
+                  <input
+                    value={section.title}
+                    maxLength={80}
+                    onChange={(event) => updateTemplateSection(section.id, { title: event.target.value })}
+                  />
+                </label>
+              ) : (
+                <p className="daily-qt-help">{section.type === 'quote' ? '빈 인용문' : section.type === 'divider' ? '구분선' : '빈 문단'}</p>
+              )}
+              <div className="daily-qt-template-builder__controls">
+                <button type="button" className="daily-qt-secondary-button" onClick={() => moveTemplateSection(index, -1)} disabled={index === 0}>
+                  위로
+                </button>
+                <button type="button" className="daily-qt-secondary-button" onClick={() => moveTemplateSection(index, 1)} disabled={index === templateSections.length - 1}>
+                  아래로
+                </button>
+                <button
+                  type="button"
+                  className="daily-qt-secondary-button"
+                  onClick={() => setTemplateSections((current) => current.filter((item) => item.id !== section.id))}
+                  disabled={templateSections.length <= 1}
+                >
+                  삭제
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="daily-qt-template-actions">
+          <button
+            type="button"
+            className="daily-qt-secondary-button"
+            onClick={() => setTemplateSections((current) => [...current, createDailyQtTemplateSection('heading')])}
+          >
+            항목 추가
+          </button>
+          <button
+            type="button"
+            className="daily-qt-secondary-button"
+            onClick={() => {
+              setTemplateSections(DEFAULT_DAILY_QT_TEMPLATE_SECTIONS.map((section) => ({ ...section })))
+              setTemplateMessage('기본 양식 항목으로 되돌렸습니다.')
+            }}
+          >
+            기본 항목으로 되돌리기
+          </button>
+        </div>
+        <div className="daily-qt-template-preview">
+          <p className="daily-qt-section-title">양식 미리보기</p>
+          <div
+            className="daily-qt-detail__content"
+            dangerouslySetInnerHTML={{ __html: sanitizeDailyQtHtml(buildDailyQtTemplateHtml(templateSections)) }}
+          />
+        </div>
+        {templateMessage ? <p className="daily-qt-notice">{templateMessage}</p> : null}
+        <div className="daily-qt-form__actions">
+          <button type="button" className="daily-qt-secondary-button" onClick={saveCustomTemplate}>
+            양식 저장
+          </button>
+          <button type="button" className="daily-qt-primary-button" onClick={insertCustomTemplate}>
+            저장하고 본문에 넣기
           </button>
         </div>
       </Modal>

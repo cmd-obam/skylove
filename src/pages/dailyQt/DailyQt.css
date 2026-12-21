@@ -600,6 +600,60 @@
   gap: 0.5rem;
 }
 
+.daily-qt-template-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0.85rem 0;
+}
+
+.daily-qt-template-builder__row {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.4fr) auto;
+  gap: 0.6rem;
+  align-items: end;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.daily-qt-template-builder__row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: #1f3a5f;
+  font-weight: 600;
+}
+
+.daily-qt-template-builder__row input,
+.daily-qt-template-builder__row select {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  font-family: inherit;
+}
+
+.daily-qt-template-builder__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.daily-qt-template-preview {
+  margin-top: 0.85rem;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #f8fbff;
+}
+
+@media (max-width: 767px) {
+  .daily-qt-template-builder__row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .daily-qt-scripture-form {
   display: flex;
   flex-direction: column;

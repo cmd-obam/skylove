@@ -109,6 +109,95 @@ export const DAILY_QT_TEMPLATE_HTML = [
   '<p></p>',
 ].join('')
 
+export const DAILY_QT_TEMPLATE_SECTION_TYPES = [
+  { value: 'heading', label: '제목' },
+  { value: 'scripture', label: '성경 구절' },
+  { value: 'quote', label: '인용문' },
+  { value: 'paragraph', label: '빈 문단' },
+  { value: 'divider', label: '구분선' },
+]
+
+export const DEFAULT_DAILY_QT_TEMPLATE_SECTIONS = [
+  { id: 'word', type: 'heading', title: '오늘의 말씀' },
+  { id: 'scripture', type: 'scripture', title: '성경 구절' },
+  { id: 'meditation', type: 'heading', title: '말씀 묵상' },
+  { id: 'prayer', type: 'heading', title: '오늘의 기도' },
+  { id: 'practice', type: 'heading', title: '실천 한 가지' },
+]
+
+function escapeDailyQtTemplateText(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+export function createDailyQtTemplateSection(type = 'heading') {
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    type,
+    title: type === 'scripture' ? '성경 구절' : type === 'heading' ? '새 항목' : '',
+  }
+}
+
+export function normalizeDailyQtTemplateSections(sections) {
+  if (!Array.isArray(sections)) {
+    return DEFAULT_DAILY_QT_TEMPLATE_SECTIONS.map((section) => ({ ...section }))
+  }
+
+  const allowed = new Set(DAILY_QT_TEMPLATE_SECTION_TYPES.map((item) => item.value))
+  const next = sections
+    .filter((section) => section && allowed.has(section.type))
+    .map((section, index) => ({
+      id: String(section.id || `section-${index}`),
+      type: section.type,
+      title: String(section.title || '').slice(0, 80),
+    }))
+
+  return next.length > 0
+    ? next
+    : DEFAULT_DAILY_QT_TEMPLATE_SECTIONS.map((section) => ({ ...section }))
+}
+
+export function buildDailyQtTemplateHtml(sections) {
+  const parts = []
+
+  normalizeDailyQtTemplateSections(sections).forEach((section) => {
+    const title = escapeDailyQtTemplateText(section.title.trim())
+
+    if (section.type === 'heading') {
+      if (!title) {
+        return
+      }
+      parts.push(`<h2>${title}</h2>`, '<p></p>')
+      return
+    }
+
+    if (section.type === 'scripture') {
+      parts.push(`<h2>${title || '성경 구절'}</h2>`)
+      parts.push('<blockquote class="daily-qt-scripture"><p></p></blockquote>')
+      return
+    }
+
+    if (section.type === 'quote') {
+      parts.push('<blockquote><p></p></blockquote>')
+      return
+    }
+
+    if (section.type === 'paragraph') {
+      parts.push('<p></p>')
+      return
+    }
+
+    if (section.type === 'divider') {
+      parts.push('<hr>')
+    }
+  })
+
+  return parts.join('')
+}
+
 export function extractDailyQtTemplateHtml(html) {
   if (!html || typeof DOMParser === 'undefined') {
     return DAILY_QT_TEMPLATE_HTML
