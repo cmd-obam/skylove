@@ -74,6 +74,10 @@ export const SUNDAY_BULLETIN_ONE_TIME_BY_POST_ID = {
   '9607869d-920a-4205-8842-07e0deb027ac': {
     seasonWeek: '대림절\n제 3 주',
   },
+  // 2026-12-20 주일예배 주보 — 절기만 1회성
+  'fba6c84e-8c3f-4667-b89b-60814d6bd0c5': {
+    seasonWeek: '대림절\n제 4 주',
+  },
 }
 
 export const EMPTY_SUNDAY_BULLETIN_WEEKLY = {
