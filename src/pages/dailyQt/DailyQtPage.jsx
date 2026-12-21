@@ -20,7 +20,7 @@ import {
 } from '@/services/dailyQt/posts'
 import { fetchTodayDailyQtParticipants } from '@/services/dailyQt/participants'
 import { getKoreaDateString } from '@/utils/koreaDateTime'
-import { plainTextFromDailyQtHtml } from '@/utils/dailyQtHtml'
+import { getDailyQtExcerpt } from '@/utils/dailyQtHtml'
 import { AUTOCOMPLETE_OFF } from '@/constants/autocomplete'
 import './DailyQt.css'
 
@@ -256,12 +256,14 @@ function DailyQtPage() {
                     </Link>
                   ) : null}
                   <div className="daily-qt-featured__body">
-                    <h3 className="daily-qt-featured__title">
-                      <Link to={detailTo(featured.id)}>{featured.title}</Link>
-                    </h3>
-                    <p className="daily-qt-featured__author">{featured.authorName}</p>
+                    <div className="daily-qt-featured__heading">
+                      <h3 className="daily-qt-featured__title">
+                        <Link to={detailTo(featured.id)}>{featured.title}</Link>
+                      </h3>
+                      <p className="daily-qt-featured__author">{featured.authorName}</p>
+                    </div>
                     <p className="daily-qt-featured__excerpt">
-                      {plainTextFromDailyQtHtml(featured.content) || '본문 미리보기가 없습니다.'}
+                      {getDailyQtExcerpt(featured.content) || '본문 미리보기가 없습니다.'}
                     </p>
                     <div className="daily-qt-featured__footer">
                       <time className="daily-qt-featured__date" dateTime={featured.qtDate}>

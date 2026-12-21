@@ -48,6 +48,7 @@ const ALLOWED_ATTR = [
   'data-book',
   'data-chapter',
   'data-verse',
+  'data-reference',
   'data-indent',
   'data-type',
   'data-checked',
@@ -236,6 +237,92 @@ export function extractDailyQtTemplateHtml(html) {
   })
 
   return parts.length > 0 ? parts.join('') : DAILY_QT_TEMPLATE_HTML
+}
+
+const DAILY_QT_TEMPLATE_HEADINGS = new Set([
+  '오늘의 말씀',
+  '성경 구절',
+  '말씀 묵상',
+  '오늘의 기도',
+  '실천 한 가지',
+])
+
+function dailyQtNodeText(node) {
+  if (!node) {
+    return ''
+  }
+
+  if (node.nodeType === 3) {
+    return node.textContent || ''
+  }
+
+  if (node.nodeType !== 1) {
+    return ''
+  }
+
+  const tag = node.tagName.toLowerCase()
+  if (tag === 'img' || tag === 'video' || tag === 'script' || tag === 'style') {
+    return ''
+  }
+
+  if (tag === 'br') {
+    return ' '
+  }
+
+  return [...node.childNodes].map((child) => dailyQtNodeText(child)).join('')
+}
+
+function dailyQtSectionText(nodes) {
+  return nodes
+    .map((node) => dailyQtNodeText(node).replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Preview text for the latest post. Template headings stay out of the excerpt. */
+export function getDailyQtExcerpt(html) {
+  if (!html || typeof DOMParser === 'undefined') {
+    return ''
+  }
+
+  const doc = new DOMParser().parseFromString(String(html), 'text/html')
+  const sections = []
+  let current = { title: '', nodes: [] }
+
+  ;[...doc.body.children].forEach((node) => {
+    if (/^H[1-4]$/.test(node.tagName)) {
+      sections.push(current)
+      current = { title: (node.textContent || '').replace(/\s+/g, ' ').trim(), nodes: [] }
+      return
+    }
+    current.nodes.push(node)
+  })
+  sections.push(current)
+
+  const sectionText = (title) => sections
+    .filter((section) => section.title === title)
+    .map((section) => dailyQtSectionText(section.nodes))
+    .find(Boolean) || ''
+
+  const preferred = sectionText('오늘의 말씀')
+    || sectionText('말씀 묵상')
+    || sectionText('성경 구절')
+
+  if (preferred) {
+    return preferred
+  }
+
+  const other = sections
+    .filter((section) => !DAILY_QT_TEMPLATE_HEADINGS.has(section.title))
+    .map((section) => dailyQtSectionText(section.nodes))
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  return other
 }
 
 export function plainTextFromDailyQtHtml(html) {

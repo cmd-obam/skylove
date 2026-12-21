@@ -254,6 +254,37 @@
   color: #5a7189;
 }
 
+.board-editor .tiptap blockquote.daily-qt-scripture {
+  margin: 1rem 0;
+  padding: 16px 20px;
+  border-left: 4px solid #4DA3ED;
+  border-radius: 8px;
+  background: #F3F8FD;
+  color: #26384A;
+  line-height: 1.8;
+}
+
+.board-editor .tiptap blockquote.daily-qt-scripture::before {
+  content: attr(data-reference);
+  display: block;
+  margin-bottom: 8px;
+  color: #245B98;
+  font-weight: 700;
+}
+
+.board-editor .tiptap blockquote.daily-qt-scripture:not([data-reference])::before {
+  content: attr(data-book) " " attr(data-chapter) "장 " attr(data-verse) "절";
+}
+
+.board-editor .tiptap blockquote.daily-qt-scripture:not([data-reference]):not([data-book])::before {
+  content: none;
+}
+
+.board-editor .tiptap blockquote.daily-qt-scripture.is-qt-scripture-flash {
+  outline: 2px solid #4DA3ED;
+  outline-offset: 2px;
+}
+
 .board-editor .tiptap pre,
 .board-editor__code-block {
   margin: 0.75rem 0;

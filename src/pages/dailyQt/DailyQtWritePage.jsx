@@ -5,6 +5,7 @@ import BoardRichEditor from '@/components/board/editor/BoardRichEditor'
 import BoardThumbnailField from '@/components/board/BoardThumbnailField'
 import Modal from '@/components/common/Modal'
 import { DAILY_QT_PATH, dailyQtDetailPath } from '@/data/dailyQt'
+import { NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from '@/data/bibleBooks'
 import { useAuth } from '@/contexts/AuthContext'
 import { useUnsavedLeaveGuard } from '@/hooks/useUnsavedLeaveGuard'
 import { useDailyQtAccess } from '@/hooks/useDailyQtAccess'
@@ -33,6 +34,7 @@ import {
   normalizeDailyQtTemplateSections,
   sanitizeDailyQtHtml,
 } from '@/utils/dailyQtHtml'
+import { findQtScriptureSlots, hasFilledQtScripture, validateScriptureInput } from '@/utils/dailyQtScripture'
 import { resizeThumbnailFile } from '@/utils/resizeImageFile'
 import './DailyQt.css'
 
@@ -114,6 +116,10 @@ function DailyQtWritePage({ mode = 'create' }) {
   const [insertChoiceOpen, setInsertChoiceOpen] = useState(false)
   const [pendingTemplate, setPendingTemplate] = useState('')
   const [scripture, setScripture] = useState({ book: '', chapter: '', verse: '', text: '' })
+  const [scriptureErrors, setScriptureErrors] = useState({})
+  const [scriptureMessage, setScriptureMessage] = useState('')
+  const [scriptureChoiceOpen, setScriptureChoiceOpen] = useState(false)
+  const [pendingScripture, setPendingScripture] = useState(null)
   const [templateBuilderOpen, setTemplateBuilderOpen] = useState(false)
   const [templateSections, setTemplateSections] = useState(() => (
     DEFAULT_DAILY_QT_TEMPLATE_SECTIONS.map((section) => ({ ...section }))
@@ -317,13 +323,58 @@ function DailyQtWritePage({ mode = 'create' }) {
     requestTemplate(extractDailyQtTemplateHtml(result.post.content))
   }
 
-  const insertScripture = () => {
+  const revealScripture = (reference) => {
     const editor = editorRef.current
-    if (!editor) {
+    const block = [...(editor?.view?.dom?.querySelectorAll('blockquote.daily-qt-scripture') || [])]
+      .find((element) => element.getAttribute('data-reference') === reference)
+    if (!block) {
       return
     }
-    editor.chain().focus().insertQtScripture(scripture).run()
-    setContent(editor.getHTML())
+    block.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    block.classList.add('is-qt-scripture-flash')
+    window.setTimeout(() => block.classList.remove('is-qt-scripture-flash'), 1500)
+  }
+
+  const applyScripture = (value, mode) => {
+    const editor = editorRef.current
+    setScriptureMessage('')
+    if (!editor) {
+      setScriptureMessage('본문 편집기를 불러오지 못했습니다.')
+      return
+    }
+
+    const inserted = editor.chain().focus().insertQtScripture({ ...value, mode }).run()
+    const html = editor.getHTML()
+    const applied = inserted && html.includes(`data-reference="${value.reference}"`) && editor.getText().includes(value.text.split('\n')[0])
+    setContent(html)
+    if (!applied) {
+      setScriptureMessage('성경 구절을 본문에 넣지 못했습니다.')
+      return
+    }
+
+    setScriptureMessage('성경 구절이 본문에 추가되었습니다.')
+    window.requestAnimationFrame(() => revealScripture(value.reference))
+  }
+
+  const insertScripture = () => {
+    const checked = validateScriptureInput(scripture)
+    setScriptureErrors(checked.errors)
+    setScriptureMessage('')
+    if (!checked.ok) {
+      return
+    }
+
+    const editor = editorRef.current
+    if (editor && hasFilledQtScripture(editor.state.doc)) {
+      const emptySlot = findQtScriptureSlots(editor.state.doc).some((slot) => slot.empty)
+      if (!emptySlot) {
+        setPendingScripture(checked.value)
+        setScriptureChoiceOpen(true)
+        return
+      }
+    }
+
+    applyScripture(checked.value, 'fill')
   }
 
   const save = async (nextStatus) => {
@@ -483,18 +534,43 @@ function DailyQtWritePage({ mode = 'create' }) {
 
               <div className="daily-qt-scripture-form">
                 <p className="daily-qt-section-title">성경 구절 블록</p>
-                <div className="daily-qt-form__row">
+                <div className="daily-qt-scripture-form__ref">
                   <label>
-                    책
-                    <input value={scripture.book} onChange={(event) => setScripture((current) => ({ ...current, book: event.target.value }))} />
+                    성경
+                    <select
+                      value={scripture.book}
+                      onChange={(event) => setScripture((current) => ({ ...current, book: event.target.value }))}
+                    >
+                      <option value="">성경 선택</option>
+                      <optgroup label="구약성경">
+                        {OLD_TESTAMENT_BOOKS.map((book) => (
+                          <option key={book.name} value={book.name}>{book.name}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="신약성경">
+                        {NEW_TESTAMENT_BOOKS.map((book) => (
+                          <option key={book.name} value={book.name}>{book.name}</option>
+                        ))}
+                      </optgroup>
+                    </select>
+                    {scriptureErrors.book ? <span className="daily-qt-field-error">{scriptureErrors.book}</span> : null}
                   </label>
                   <label>
                     장
-                    <input value={scripture.chapter} onChange={(event) => setScripture((current) => ({ ...current, chapter: event.target.value }))} />
+                    <input
+                      inputMode="numeric"
+                      value={scripture.chapter}
+                      onChange={(event) => setScripture((current) => ({ ...current, chapter: event.target.value }))}
+                    />
+                    {scriptureErrors.chapter ? <span className="daily-qt-field-error">{scriptureErrors.chapter}</span> : null}
                   </label>
                   <label>
                     절
-                    <input value={scripture.verse} onChange={(event) => setScripture((current) => ({ ...current, verse: event.target.value }))} />
+                    <input
+                      value={scripture.verse}
+                      onChange={(event) => setScripture((current) => ({ ...current, verse: event.target.value }))}
+                    />
+                    {scriptureErrors.verse ? <span className="daily-qt-field-error">{scriptureErrors.verse}</span> : null}
                   </label>
                 </div>
                 <label>
@@ -504,10 +580,12 @@ function DailyQtWritePage({ mode = 'create' }) {
                     value={scripture.text}
                     onChange={(event) => setScripture((current) => ({ ...current, text: event.target.value }))}
                   />
+                  {scriptureErrors.text ? <span className="daily-qt-field-error">{scriptureErrors.text}</span> : null}
                 </label>
                 <button type="button" className="daily-qt-secondary-button" onClick={insertScripture}>
                   성경 구절 넣기
                 </button>
+                {scriptureMessage ? <p className="daily-qt-notice">{scriptureMessage}</p> : null}
               </div>
 
               <div>
@@ -700,6 +778,35 @@ function DailyQtWritePage({ mode = 'create' }) {
           </button>
           <button type="button" className="daily-qt-primary-button" onClick={insertCustomTemplate}>
             저장하고 본문에 넣기
+          </button>
+        </div>
+      </Modal>
+
+      <Modal isOpen={scriptureChoiceOpen} title="기존 성경 구절이 있습니다." onClose={() => setScriptureChoiceOpen(false)}>
+        <p>기존 성경 구절이 있습니다.</p>
+        <div className="daily-qt-form__actions">
+          <button
+            type="button"
+            className="daily-qt-primary-button"
+            onClick={() => {
+              applyScripture(pendingScripture, 'replace')
+              setScriptureChoiceOpen(false)
+            }}
+          >
+            기존 구절 교체
+          </button>
+          <button
+            type="button"
+            className="daily-qt-secondary-button"
+            onClick={() => {
+              applyScripture(pendingScripture, 'append')
+              setScriptureChoiceOpen(false)
+            }}
+          >
+            구절 추가
+          </button>
+          <button type="button" className="daily-qt-secondary-button" onClick={() => setScriptureChoiceOpen(false)}>
+            취소
           </button>
         </div>
       </Modal>

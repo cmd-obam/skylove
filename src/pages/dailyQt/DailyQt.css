@@ -183,10 +183,20 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 100%;
+}
+
+.daily-qt-featured__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .daily-qt-featured__title {
   margin: 0;
+  min-width: 0;
+  flex: 1 1 auto;
   color: #1f3a5f;
   font-size: 1.35rem;
   font-weight: 700;
@@ -209,8 +219,14 @@
   font-size: 0.9rem;
 }
 
+.daily-qt-featured__author {
+  flex: 0 0 auto;
+  margin: 0;
+  white-space: nowrap;
+}
+
 .daily-qt-featured__excerpt {
-  margin: 0.75rem 0 1rem;
+  margin: 0.45rem 0 0.75rem;
   color: #3d5470;
   font-size: 0.975rem;
   line-height: 1.7;
@@ -552,8 +568,7 @@
   border-radius: 8px;
 }
 
-.daily-qt-detail__content blockquote,
-.daily-qt-detail__content .daily-qt-scripture {
+.daily-qt-detail__content blockquote {
   margin: 1rem 0;
   padding: 0.85rem 1rem;
   border-left: 4px solid #4da6ff;
@@ -562,17 +577,39 @@
   color: #1f3a5f;
 }
 
-.daily-qt-detail__content .daily-qt-scripture::before {
-  content: attr(data-book) " " attr(data-chapter) ":" attr(data-verse);
+.daily-qt-detail__content .daily-qt-scripture,
+.daily-qt-preview .daily-qt-scripture {
+  margin: 1rem 0;
+  padding: 16px 20px;
+  border-left: 4px solid #4DA3ED;
+  border-radius: 8px;
+  background: #F3F8FD;
+  color: #26384A;
+  line-height: 1.8;
+}
+
+.daily-qt-detail__content .daily-qt-scripture::before,
+.daily-qt-preview .daily-qt-scripture::before {
+  content: attr(data-reference);
   display: block;
-  margin-bottom: 0.4rem;
-  color: #5a7189;
-  font-size: 0.9rem;
+  margin-bottom: 8px;
+  color: #245B98;
   font-weight: 700;
 }
 
-.daily-qt-detail__content .daily-qt-scripture:not([data-book]):not([data-chapter]):not([data-verse])::before {
+.daily-qt-detail__content .daily-qt-scripture:not([data-reference])::before,
+.daily-qt-preview .daily-qt-scripture:not([data-reference])::before {
+  content: attr(data-book) " " attr(data-chapter) "장 " attr(data-verse) "절";
+}
+
+.daily-qt-detail__content .daily-qt-scripture:not([data-reference]):not([data-book])::before,
+.daily-qt-preview .daily-qt-scripture:not([data-reference]):not([data-book])::before {
   content: none;
+}
+
+.daily-qt-scripture.is-qt-scripture-flash {
+  outline: 2px solid #4DA3ED;
+  outline-offset: 2px;
 }
 
 .daily-qt-help,
@@ -673,6 +710,30 @@
   border: 1px solid #dce5ef;
   border-radius: 8px;
   font-family: inherit;
+}
+
+.daily-qt-scripture-form__ref {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.daily-qt-scripture-form__ref label,
+.daily-qt-scripture-form__ref select,
+.daily-qt-scripture-form__ref input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.daily-qt-scripture-form__ref select,
+.daily-qt-scripture-form__ref input {
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+
+.daily-qt-scripture-form .daily-qt-field-error {
+  font-weight: 500;
 }
 
 .daily-qt-preview {
@@ -803,6 +864,16 @@
 
   .daily-qt-form__row {
     grid-template-columns: 1fr;
+  }
+
+  .daily-qt-scripture-form__ref {
+    gap: 8px;
+  }
+
+  .daily-qt-scripture-form__ref select,
+  .daily-qt-scripture-form__ref input {
+    padding: 0 0.45rem;
+    font-size: 0.875rem;
   }
 
 }

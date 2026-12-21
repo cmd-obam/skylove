@@ -23,6 +23,7 @@ import {
   unpairImageRow,
 } from '@/components/board/editor/boardImageCommands'
 import { moveBoardYoutube } from '@/components/board/editor/boardYoutubeCommands'
+import { placeQtScripture } from '@/utils/dailyQtScripture'
 
 const FontSize = TextStyle.extend({
   addAttributes() {
@@ -332,11 +333,38 @@ const BlockFormat = Extension.create({
   },
 })
 
+const BoardBlockquote = Node.create({
+  name: 'blockquote',
+  group: 'block',
+  content: 'block+',
+  defining: true,
+
+  parseHTML() {
+    return [{
+      tag: 'blockquote',
+      getAttrs: (element) => (element.classList?.contains('daily-qt-scripture') ? false : null),
+    }]
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ['blockquote', mergeAttributes(HTMLAttributes), 0]
+  },
+
+  addCommands() {
+    return {
+      setBlockquote: () => ({ commands }) => commands.wrapIn(this.name),
+      toggleBlockquote: () => ({ commands }) => commands.toggleWrap(this.name),
+      unsetBlockquote: () => ({ commands }) => commands.lift(this.name),
+    }
+  },
+})
+
 const QtScripture = Node.create({
   name: 'qtScripture',
   group: 'block',
-  content: 'inline*',
+  content: 'paragraph+',
   defining: true,
+  priority: 1000,
 
   addAttributes() {
     return {
@@ -355,11 +383,19 @@ const QtScripture = Node.create({
         parseHTML: (element) => element.getAttribute('data-verse') || '',
         renderHTML: (attributes) => (attributes.verse ? { 'data-verse': attributes.verse } : {}),
       },
+      reference: {
+        default: '',
+        parseHTML: (element) => element.getAttribute('data-reference') || '',
+        renderHTML: (attributes) => (attributes.reference ? { 'data-reference': attributes.reference } : {}),
+      },
     }
   },
 
   parseHTML() {
-    return [{ tag: 'blockquote.daily-qt-scripture' }]
+    return [{
+      tag: 'blockquote',
+      getAttrs: (element) => (element.classList?.contains('daily-qt-scripture') ? null : false),
+    }]
   },
 
   renderHTML({ HTMLAttributes }) {
@@ -369,13 +405,9 @@ const QtScripture = Node.create({
   addCommands() {
     return {
       insertQtScripture:
-        ({ book = '', chapter = '', verse = '', text = '' } = {}) =>
-        ({ commands }) =>
-          commands.insertContent({
-            type: this.name,
-            attrs: { book, chapter, verse },
-            content: text ? [{ type: 'text', text }] : [],
-          }),
+        (payload = {}) =>
+        ({ editor }) =>
+          placeQtScripture(editor, payload, payload.mode || 'fill'),
     }
   },
 })
@@ -384,6 +416,7 @@ export function createBoardEditorExtensions({ placeholder } = {}) {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3, 4] },
+      blockquote: false,
       horizontalRule: false,
       codeBlock: {
         HTMLAttributes: {
@@ -396,6 +429,7 @@ export function createBoardEditorExtensions({ placeholder } = {}) {
     Color,
     Highlight.configure({ multicolor: true }),
     BlockFormat,
+    BoardBlockquote,
     QtScripture,
     TextAlign.configure({
       types: ['heading', 'paragraph'],
