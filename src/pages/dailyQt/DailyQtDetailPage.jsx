@@ -17,7 +17,6 @@ import {
 } from '@/services/dailyQt/posts'
 import { recordDailyQtParticipation } from '@/services/dailyQt/participants'
 import { createDailyQtSignedUrl } from '@/services/dailyQt/storage'
-import qtMainImage from '@/assets/images/qt/main.png'
 import { hydrateDailyQtHtml } from '@/utils/dailyQtHtml'
 import './DailyQt.css'
 
@@ -44,7 +43,7 @@ function DailyQtDetailPage() {
   const { canWrite } = useDailyQtAccess()
   const [post, setPost] = useState(null)
   const [html, setHtml] = useState('')
-  const [thumbnail, setThumbnail] = useState(qtMainImage)
+  const [thumbnail, setThumbnail] = useState(null)
   const [adjacent, setAdjacent] = useState({ prev: null, next: null })
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
@@ -89,7 +88,7 @@ function DailyQtDetailPage() {
           new Date(result.post.publishedAt) <= new Date())
 
       const [image, hydrated, adjacentResult, viewResult] = await Promise.all([
-        resolveDailyQtThumbnail(result.post, qtMainImage),
+        resolveDailyQtThumbnail(result.post),
         hydrateDailyQtHtml(result.post.content, createDailyQtSignedUrl),
         fetchDailyQtAdjacent(result.post),
         isPublished ? incrementDailyQtView(result.post.id) : Promise.resolve({ success: false }),
@@ -155,7 +154,7 @@ function DailyQtDetailPage() {
                 <span>작성일 {formatCreatedAt(post.createdAt)}</span>
                 <span>조회수 {post.viewCount}</span>
               </div>
-              <img className="daily-qt-detail__thumb" src={thumbnail} alt="" />
+              {thumbnail ? <img className="daily-qt-detail__thumb" src={thumbnail} alt="" /> : null}
               <div
                 className="daily-qt-detail__content"
                 dangerouslySetInnerHTML={{ __html: html }}

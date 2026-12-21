@@ -376,10 +376,10 @@ export async function deleteDailyQtPost(post) {
   return { success: true }
 }
 
-export async function resolveDailyQtThumbnail(post, fallbackUrl) {
+export async function resolveDailyQtThumbnail(post) {
   if (!post?.thumbnailPath) {
-    return fallbackUrl
+    return null
   }
 
-  return (await createDailyQtSignedUrl(post.thumbnailPath)) || fallbackUrl
+  return (await createDailyQtSignedUrl(post.thumbnailPath)) || null
 }

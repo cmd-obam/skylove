@@ -19,7 +19,6 @@ import {
   resolveDailyQtThumbnail,
 } from '@/services/dailyQt/posts'
 import { fetchTodayDailyQtParticipants } from '@/services/dailyQt/participants'
-import qtMainImage from '@/assets/images/qt/main.png'
 import { getKoreaDateString } from '@/utils/koreaDateTime'
 import { plainTextFromDailyQtHtml } from '@/utils/dailyQtHtml'
 import { AUTOCOMPLETE_OFF } from '@/constants/autocomplete'
@@ -50,7 +49,7 @@ function DailyQtPage() {
   const [draftQuery, setDraftQuery] = useState(query)
   const [draftField, setDraftField] = useState(searchField)
   const [featured, setFeatured] = useState(null)
-  const [featuredImage, setFeaturedImage] = useState(qtMainImage)
+  const [featuredImage, setFeaturedImage] = useState(null)
   const [posts, setPosts] = useState([])
   const [total, setTotal] = useState(0)
   const [drafts, setDrafts] = useState([])
@@ -110,12 +109,12 @@ function DailyQtPage() {
       setLoading(false)
 
       if (featuredResult.post) {
-        const image = await resolveDailyQtThumbnail(featuredResult.post, qtMainImage)
+        const image = await resolveDailyQtThumbnail(featuredResult.post)
         if (!cancelled) {
           setFeaturedImage(image)
         }
       } else {
-        setFeaturedImage(qtMainImage)
+        setFeaturedImage(null)
       }
     }
 
@@ -246,14 +245,16 @@ function DailyQtPage() {
               {loading ? (
                 <p className="daily-qt-empty">게시글을 불러오는 중입니다.</p>
               ) : featured ? (
-                <article className="daily-qt-featured">
-                  <Link to={detailTo(featured.id)} className="daily-qt-featured__image-link">
-                    <img
-                      className="daily-qt-featured__image"
-                      src={featuredImage}
-                      alt=""
-                    />
-                  </Link>
+                <article className={`daily-qt-featured${featuredImage ? '' : ' daily-qt-featured--text'}`}>
+                  {featuredImage ? (
+                    <Link to={detailTo(featured.id)} className="daily-qt-featured__image-link">
+                      <img
+                        className="daily-qt-featured__image"
+                        src={featuredImage}
+                        alt=""
+                      />
+                    </Link>
+                  ) : null}
                   <div className="daily-qt-featured__body">
                     <h3 className="daily-qt-featured__title">
                       <Link to={detailTo(featured.id)}>{featured.title}</Link>

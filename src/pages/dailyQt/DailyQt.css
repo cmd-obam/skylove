@@ -165,6 +165,10 @@
   gap: 1.25rem;
 }
 
+.daily-qt-featured--text {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .daily-qt-featured__image-link,
 .daily-qt-featured__image {
   display: block;
