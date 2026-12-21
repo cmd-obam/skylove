@@ -90,7 +90,7 @@ function DailyQtWritePage({ mode = 'create' }) {
   const navigate = useNavigate()
   const { id } = useParams()
   const { profile, user, effectiveUserId } = useAuth()
-  const { canWrite, loading: accessLoading } = useDailyQtAccess()
+  const { canWrite, loading: accessLoading, status: accessStatus } = useDailyQtAccess()
   const isEdit = mode === 'edit'
   const postId = useMemo(() => (isEdit ? id : crypto.randomUUID()), [id, isEdit])
   const userId = effectiveUserId ?? user?.id ?? 'guest'
@@ -392,7 +392,7 @@ function DailyQtWritePage({ mode = 'create' }) {
   const previewThumb = thumbnail?.previewUrl || thumbnail?.existingUrl || ''
   const previewHtml = sanitizeDailyQtHtml(content)
 
-  if (accessLoading) {
+  if ((accessLoading || accessStatus === 'checking') && !canWrite) {
     return (
       <div className="daily-qt-page">
         <DailyQtHero />
@@ -405,7 +405,7 @@ function DailyQtWritePage({ mode = 'create' }) {
     )
   }
 
-  if (!canWrite) {
+  if (!canWrite && accessStatus !== 'revalidating') {
     return (
       <div className="daily-qt-page">
         <DailyQtHero />

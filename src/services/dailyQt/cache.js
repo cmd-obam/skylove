@@ -2,6 +2,8 @@ const accessListeners = new Set()
 
 let accessCache = null
 let accessPromise = null
+let accessGeneration = 0
+let accessUserId = null
 const signedUrlCache = new Map()
 
 export function getDailyQtAccessCache() {
@@ -10,6 +12,7 @@ export function getDailyQtAccessCache() {
 
 export function setDailyQtAccessCache(value) {
   accessCache = value
+  accessUserId = value?.userId ?? accessUserId
   accessListeners.forEach((listener) => listener(value))
 }
 
@@ -19,6 +22,14 @@ export function getDailyQtAccessPromise() {
 
 export function setDailyQtAccessPromise(promise) {
   accessPromise = promise
+}
+
+export function getDailyQtAccessGeneration() {
+  return accessGeneration
+}
+
+export function getDailyQtAccessUserId() {
+  return accessUserId
 }
 
 export function subscribeDailyQtAccess(listener) {
@@ -47,9 +58,24 @@ export function setCachedSignedUrl(path, url, ttlMs = 50 * 60 * 1000) {
   })
 }
 
+export function markDailyQtAccessRevalidating(userId) {
+  if (!accessCache || accessCache.userId !== userId || !accessCache.canAccess) {
+    return accessCache
+  }
+
+  const next = {
+    ...accessCache,
+    status: 'revalidating',
+  }
+  setDailyQtAccessCache(next)
+  return next
+}
+
 export function clearDailyQtCache() {
+  accessGeneration += 1
   accessCache = null
   accessPromise = null
+  accessUserId = null
   signedUrlCache.clear()
-  accessListeners.forEach((listener) => listener(null))
+  accessListeners.forEach((listener) => listener({ cleared: true, generation: accessGeneration }))
 }

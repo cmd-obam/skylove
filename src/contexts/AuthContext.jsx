@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { fetchProfileByUserId } from '@/services/auth/profile'
 import { recoverSessionFromAuthUrl } from '@/services/auth/authCallbackSession'
@@ -7,6 +7,7 @@ import { clearAuthSession, setAuthSession } from '@/utils/auth'
 import { markBrowserSession } from '@/utils/browserSession'
 import { logAuthContextProfileDebug } from '@/utils/authRoleDebug'
 import { clearDailyQtCache } from '@/services/dailyQt/cache'
+import { revalidateDailyQtAccess } from '@/services/dailyQt/access'
 
 const AuthContext = createContext(null)
 
@@ -59,29 +60,64 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const userIdRef = useRef(null)
+  const profileRef = useRef(null)
 
-  const applySession = useCallback(async (nextSession) => {
-    setSession(nextSession)
+  const applySession = useCallback(async (nextSession, event = 'SIGNED_IN') => {
+    const nextUserId = nextSession?.user?.id ?? null
+    const previousUserId = userIdRef.current
 
-    if (!nextSession?.user) {
+    if (!nextUserId) {
+      userIdRef.current = null
+      profileRef.current = null
+      setSession(null)
       setProfile(null)
       clearAuthSession()
       clearDailyQtCache()
       return
     }
 
-    clearDailyQtCache()
+    const sameUser = previousUserId === nextUserId
+    setSession(nextSession)
+
+    if (!sameUser) {
+      if (previousUserId) {
+        profileRef.current = null
+        setProfile(null)
+      }
+      clearDailyQtCache()
+      userIdRef.current = nextUserId
+    }
+
+    if (sameUser && profileRef.current && event !== 'USER_UPDATED') {
+      markBrowserSession()
+      void revalidateDailyQtAccess(nextUserId)
+      return
+    }
+
     const nextProfile = await loadProfile(nextSession.user)
 
+    if (userIdRef.current !== nextUserId) {
+      return
+    }
+
     if (!nextProfile) {
+      if (sameUser && profileRef.current) {
+        void revalidateDailyQtAccess(nextUserId)
+        return
+      }
+
+      profileRef.current = null
       setProfile(null)
       clearAuthSession()
       return
     }
 
+    profileRef.current = nextProfile
     setProfile(nextProfile)
     markBrowserSession()
     logAuthContextProfileDebug(nextProfile)
+    void revalidateDailyQtAccess(nextUserId)
   }, [])
 
   useEffect(() => {
@@ -107,7 +143,7 @@ export function AuthProvider({ children }) {
         return
       }
 
-      await applySession(initialSession)
+      await applySession(initialSession, 'INITIAL_SESSION')
       setLoading(false)
     }
 
@@ -131,13 +167,11 @@ export function AuthProvider({ children }) {
         }
 
         if (event === 'SIGNED_OUT') {
-          setSession(null)
-          setProfile(null)
-          clearAuthSession()
+          void applySession(null, 'SIGNED_OUT')
           return
         }
 
-        void applySession(nextSession)
+        void applySession(nextSession, event)
       })
     })
 

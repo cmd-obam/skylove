@@ -704,6 +704,10 @@
   width: auto;
 }
 
+.daily-qt-shell .daily-qt-primary-button {
+  width: auto;
+}
+
 .daily-qt-form {
   display: flex;
   flex-direction: column;
