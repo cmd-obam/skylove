@@ -7,6 +7,8 @@ import './LocationHero.css'
 const LOCATION_PATH = '/about/location'
 
 const HEADLINE_LINES = ['하늘사랑감리교회는', '언제나 여러분을 기다리고 있습니다.']
+const MOBILE_HEADLINE_LINES = ['하늘사랑감리교회로', '오시는 길']
+const MOBILE_BODY_LINES = ['언제나 여러분을', '기다리고 있습니다.']
 
 function LocationHero() {
   const { title } = getPageMeta(LOCATION_PATH)
@@ -27,8 +29,15 @@ function LocationHero() {
         style={{ '--location-hero-bg': `url(${heroBannerImage})` }}
       >
         <div className="location-hero__content">
-          <p className="location-hero__headline">
+          <p className="location-hero__headline location-hero__headline--desktop">
             {HEADLINE_LINES.map((line) => (
+              <span key={line} className="location-hero__headline-line">
+                {line}
+              </span>
+            ))}
+          </p>
+          <p className="location-hero__headline location-hero__headline--mobile">
+            {MOBILE_HEADLINE_LINES.map((line) => (
               <span key={line} className="location-hero__headline-line">
                 {line}
               </span>
@@ -36,6 +45,13 @@ function LocationHero() {
           </p>
           <span className="location-hero__divider" aria-hidden="true" />
           <p className="location-hero__welcome">Welcome to Heavenly Love Church</p>
+          <p className="location-hero__body">
+            {MOBILE_BODY_LINES.map((line) => (
+              <span key={line} className="location-hero__body-line">
+                {line}
+              </span>
+            ))}
+          </p>
         </div>
       </MobileBannerExpand>
     </div>
