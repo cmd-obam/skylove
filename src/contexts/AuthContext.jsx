@@ -6,6 +6,7 @@ import { isMissingProfileError } from '@/lib/supabaseErrorLog'
 import { clearAuthSession, setAuthSession } from '@/utils/auth'
 import { markBrowserSession } from '@/utils/browserSession'
 import { logAuthContextProfileDebug } from '@/utils/authRoleDebug'
+import { clearDailyQtCache } from '@/services/dailyQt/cache'
 
 const AuthContext = createContext(null)
 
@@ -65,9 +66,11 @@ export function AuthProvider({ children }) {
     if (!nextSession?.user) {
       setProfile(null)
       clearAuthSession()
+      clearDailyQtCache()
       return
     }
 
+    clearDailyQtCache()
     const nextProfile = await loadProfile(nextSession.user)
 
     if (!nextProfile) {

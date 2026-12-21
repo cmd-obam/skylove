@@ -3,14 +3,21 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { getVisibleMenuItems } from '@/data/menu'
 import { useSuperAdmin } from '@/hooks/useSuperAdmin'
+import { useDailyQtAccess } from '@/hooks/useDailyQtAccess'
 import './SitemapModal.css'
 
 function SitemapModal({ isOpen, onClose }) {
   const { isLoggedIn, profile } = useAuth()
   const { isSuperAdmin } = useSuperAdmin()
+  const { canAccess: canAccessDailyQt, loading: dailyQtAccessLoading } = useDailyQtAccess()
   const visibleMenuItems = useMemo(
-    () => getVisibleMenuItems({ isSuperAdmin, isLoggedIn, profile }),
-    [isLoggedIn, isSuperAdmin, profile],
+    () => getVisibleMenuItems({
+      isSuperAdmin,
+      isLoggedIn,
+      profile,
+      canAccessDailyQt: !dailyQtAccessLoading && canAccessDailyQt,
+    }),
+    [canAccessDailyQt, dailyQtAccessLoading, isLoggedIn, isSuperAdmin, profile],
   )
   useEffect(() => {
     if (!isOpen) {

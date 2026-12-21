@@ -113,7 +113,8 @@
 }
 
 .site-header__link:hover,
-.site-header__link:focus-visible {
+.site-header__link:focus-visible,
+.site-header__link--current {
   color: var(--color-sub);
 }
 
@@ -317,6 +318,7 @@
 
 .site-header__drawer-trigger:hover,
 .site-header__drawer-trigger:focus-visible,
+.site-header__drawer-link--current,
 .site-header__drawer-link:hover,
 .site-header__drawer-link:focus-visible {
   color: var(--color-primary);

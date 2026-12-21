@@ -1,6 +1,10 @@
-function canSeeMenuItem(item, { isSuperAdmin, isLoggedIn, superAdminGate, canPlayGiftThief }) {
+function canSeeMenuItem(item, { isSuperAdmin, isLoggedIn, superAdminGate, canPlayGiftThief, canAccessDailyQt }) {
   if (item?.requiresAuth && !isLoggedIn) {
     return false
+  }
+
+  if (item?.requiresDailyQtAccess) {
+    return Boolean(canAccessDailyQt)
   }
 
   if (item?.requiresGiftThief) {
@@ -32,9 +36,10 @@ export function filterVisibleMenuItems(
     isLoggedIn = false,
     superAdminGate = true,
     canPlayGiftThief = false,
+    canAccessDailyQt = false,
   } = {},
 ) {
-  const context = { isSuperAdmin, isLoggedIn, superAdminGate, canPlayGiftThief }
+  const context = { isSuperAdmin, isLoggedIn, superAdminGate, canPlayGiftThief, canAccessDailyQt }
 
   return (items ?? [])
     .filter((item) => canSeeMenuItem(item, context))

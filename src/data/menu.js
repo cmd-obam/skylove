@@ -9,6 +9,7 @@ import {
 } from '@/data/eventMenu'
 import { filterVisibleMenuItems } from '@/data/menuVisibility'
 import { PRAYER_MENU_ITEM } from '@/data/prayerMenu'
+import { DAILY_QT_MENU_ITEM } from '@/data/dailyQt'
 import { canPlayGiftThief } from '@/services/auth/roles'
 
 export const AUTH_LINKS = [
@@ -120,6 +121,7 @@ export const MENU_ITEMS = [
       { title: '엘샤다이 찬양단', path: '/worship-word/el-shaddai' },
     ],
   },
+  DAILY_QT_MENU_ITEM,
   {
     title: '교회소식',
     path: '/church-news',
@@ -143,11 +145,13 @@ export function getVisibleMenuItems({
   isSuperAdmin = false,
   isLoggedIn = false,
   profile = null,
+  canAccessDailyQt = false,
 } = {}) {
   return filterVisibleMenuItems(MENU_ITEMS, {
     isSuperAdmin,
     isLoggedIn,
     canPlayGiftThief: Boolean(isLoggedIn && canPlayGiftThief(profile)),
+    canAccessDailyQt,
     superAdminGate: THANKSGIVING_GAME_SUPER_ADMIN_ONLY,
   })
 }

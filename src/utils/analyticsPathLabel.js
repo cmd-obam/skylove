@@ -41,6 +41,8 @@ const EXACT_PATH_LABELS = {
   '/worship-word/el-shaddai': '엘샤다이 찬양단 말씀',
   '/worship-word/sunday/write': '주일예배 등록',
   '/worship-word/el-shaddai/write': '엘샤다이 찬양단 등록',
+  '/daily-qt': '일일 큐티',
+  '/daily-qt/write': '일일 큐티 작성',
   '/church-news': '교회소식',
   '/church-news/pastor-story': '담임목사 이야기',
   '/church-news/album': '교회앨범',
@@ -66,6 +68,8 @@ const DYNAMIC_PATH_RULES = [
   { pattern: /^\/album\/edit\/[^/]+$/i, label: '교회앨범 수정' },
   { pattern: /^\/church-news\/pastor-story\/[^/]+$/i, label: '담임목사 이야기 상세' },
   { pattern: /^\/church-news\/album\/[^/]+$/i, label: '교회앨범 상세' },
+  { pattern: /^\/daily-qt\/[^/]+\/edit$/i, label: '일일 큐티 수정' },
+  { pattern: /^\/daily-qt\/[^/]+$/i, label: '일일 큐티 상세' },
   { pattern: /^\/church-news\/[^/]+$/i, label: '교회소식 상세' },
 ]
 

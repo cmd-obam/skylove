@@ -16,6 +16,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useCmsAdmin } from '@/hooks/useCmsAdmin'
 import { canManagePrayers } from '@/services/auth/roles'
 import { useSuperAdmin } from '@/hooks/useSuperAdmin'
+import { useDailyQtAccess } from '@/hooks/useDailyQtAccess'
 import useBodyScrollLock from '@/hooks/useBodyScrollLock'
 import './SiteHeader.css'
 
@@ -61,10 +62,16 @@ function SiteHeader() {
   const { isLoggedIn, profile, signOut } = useAuth()
   const { isSuperAdmin } = useSuperAdmin()
   const { isCmsAdmin } = useCmsAdmin()
+  const { canAccess: canAccessDailyQt, loading: dailyQtAccessLoading } = useDailyQtAccess()
   const prayerManager = isLoggedIn && canManagePrayers(profile)
   const visibleMenuItems = useMemo(
-    () => getVisibleMenuItems({ isSuperAdmin, isLoggedIn, profile }),
-    [isLoggedIn, isSuperAdmin, profile],
+    () => getVisibleMenuItems({
+      isSuperAdmin,
+      isLoggedIn,
+      profile,
+      canAccessDailyQt: !dailyQtAccessLoading && canAccessDailyQt,
+    }),
+    [canAccessDailyQt, dailyQtAccessLoading, isLoggedIn, isSuperAdmin, profile],
   )
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeMenu, setActiveMenu] = useState(null)
@@ -236,7 +243,19 @@ function SiteHeader() {
                       />
                     </>
                   ) : (
-                    <Link to={item.path} className="site-header__link">
+                    <Link
+                      to={item.path}
+                      className={`site-header__link${
+                        pathname === item.path || pathname.startsWith(`${item.path}/`)
+                          ? ' site-header__link--current'
+                          : ''
+                      }`}
+                      aria-current={
+                        pathname === item.path || pathname.startsWith(`${item.path}/`)
+                          ? 'page'
+                          : undefined
+                      }
+                    >
                       {item.title}
                     </Link>
                   )}
@@ -398,7 +417,16 @@ function SiteHeader() {
                 ) : (
                   <Link
                     to={item.path}
-                    className="site-header__drawer-link"
+                    className={`site-header__drawer-link${
+                      pathname === item.path || pathname.startsWith(`${item.path}/`)
+                        ? ' site-header__drawer-link--current'
+                        : ''
+                    }`}
+                    aria-current={
+                      pathname === item.path || pathname.startsWith(`${item.path}/`)
+                        ? 'page'
+                        : undefined
+                    }
                     onClick={closeMobileMenu}
                   >
                     {item.title}

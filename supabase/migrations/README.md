@@ -152,3 +152,13 @@ supabase/apply_intercessory_prayer.sql
 실행 후 중보기도 메뉴는 로그인한 회원에게만, 이벤트 메뉴는 최고관리자에게만 동작합니다.
 
 관리자 권한은 최고관리자 회원관리 화면에서 바꿉니다. `089_restrict_profile_role_update.sql` 적용 이후에는 `profiles.role` 직접 UPDATE가 일반 세션에서 거절됩니다.
+
+## 일일 큐티 (095)
+
+Supabase SQL Editor에서 아래 파일 전체를 한 번 실행하세요.
+
+```
+supabase/migrations/095_daily_qt.sql
+```
+
+기존 게시판·중보기도·이벤트 테이블은 바꾸지 않습니다. 적용 전에는 일일 큐티 메뉴와 게시글이 열리지 않습니다. 현재 접근 모드는 `review`이며 최고관리자만 열람·작성할 수 있습니다.
