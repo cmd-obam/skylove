@@ -2,7 +2,15 @@ import { useRef, useState } from 'react'
 import { FiImage, FiX } from 'react-icons/fi'
 import { BOARD_IMAGE_ACCEPT, validateBoardImageFile } from '@/utils/boardFileValidation'
 
-function BoardThumbnailField({ value, onChange, disabled = false }) {
+function BoardThumbnailField({
+  value,
+  onChange,
+  disabled = false,
+  accept = BOARD_IMAGE_ACCEPT,
+  validateFile = validateBoardImageFile,
+  label = '대표이미지',
+  hint = '본문 이미지 우상단 "대표" 체크 또는 직접 업로드. 미지정 시 본문 첫 이미지가 사용됩니다.',
+}) {
   const inputRef = useRef(null)
   const [error, setError] = useState('')
 
@@ -10,15 +18,12 @@ function BoardThumbnailField({ value, onChange, disabled = false }) {
     inputRef.current?.click()
   }
 
-  const handleChange = (event) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-
+  const applyFile = (file) => {
     if (!file) {
       return
     }
 
-    const validation = validateBoardImageFile(file)
+    const validation = validateFile(file)
     if (!validation.success) {
       setError(validation.message)
       return
@@ -34,6 +39,20 @@ function BoardThumbnailField({ value, onChange, disabled = false }) {
     })
   }
 
+  const handleChange = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    applyFile(file)
+  }
+
+  const handleDrop = (event) => {
+    event.preventDefault()
+    if (disabled) {
+      return
+    }
+    applyFile(event.dataTransfer?.files?.[0])
+  }
+
   const handleClear = () => {
     if (value?.previewUrl?.startsWith('blob:')) {
       URL.revokeObjectURL(value.previewUrl)
@@ -46,13 +65,14 @@ function BoardThumbnailField({ value, onChange, disabled = false }) {
   const preview = value?.previewUrl || value?.existingUrl || null
 
   return (
-    <div className="board-thumb-field">
+    <div
+      className="board-thumb-field"
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={handleDrop}
+    >
       <div className="board-thumb-field__header">
-        <p className="board-thumb-field__label">대표이미지</p>
-        <p className="board-thumb-field__hint">
-          본문 이미지 우상단 &quot;대표&quot; 체크 또는 직접 업로드. 미지정 시 본문 첫 이미지가
-          사용됩니다.
-        </p>
+        <p className="board-thumb-field__label">{label}</p>
+        <p className="board-thumb-field__hint">{hint}</p>
       </div>
 
       {preview ? (
@@ -94,7 +114,7 @@ function BoardThumbnailField({ value, onChange, disabled = false }) {
       <input
         ref={inputRef}
         type="file"
-        accept={BOARD_IMAGE_ACCEPT}
+        accept={accept}
         className="board-thumb-field__input"
         onChange={handleChange}
         disabled={disabled}

@@ -20,7 +20,8 @@ import {
 } from '@/services/dailyQt/posts'
 import { fetchTodayDailyQtParticipants } from '@/services/dailyQt/participants'
 import { getKoreaDateString } from '@/utils/koreaDateTime'
-import { getDailyQtExcerpt } from '@/utils/dailyQtHtml'
+import { getDailyMeditationExcerpt } from '@/utils/dailyQtHtml'
+import qtDefaultImage from '@/assets/images/qt/main.png'
 import { AUTOCOMPLETE_OFF } from '@/constants/autocomplete'
 import './DailyQt.css'
 
@@ -50,6 +51,7 @@ function DailyQtPage() {
   const [draftField, setDraftField] = useState(searchField)
   const [featured, setFeatured] = useState(null)
   const [featuredImage, setFeaturedImage] = useState(null)
+  const [featuredIsToday, setFeaturedIsToday] = useState(false)
   const [posts, setPosts] = useState([])
   const [total, setTotal] = useState(0)
   const [drafts, setDrafts] = useState([])
@@ -64,7 +66,7 @@ function DailyQtPage() {
   const [dateNotice, setDateNotice] = useState('')
 
   useEffect(() => {
-    document.title = '일일 큐티 | 하늘사랑교회'
+    document.title = '매일 묵상 | 하늘사랑교회'
     return () => {
       document.title = '하늘사랑교회'
     }
@@ -103,6 +105,7 @@ function DailyQtPage() {
       }
 
       setFeatured(featuredResult.post)
+      setFeaturedIsToday(Boolean(featuredResult.isToday))
       setPosts(listResult.posts ?? [])
       setTotal(listResult.total ?? 0)
       setDrafts(draftResult.posts ?? [])
@@ -111,7 +114,7 @@ function DailyQtPage() {
       if (featuredResult.post) {
         const image = await resolveDailyQtThumbnail(featuredResult.post)
         if (!cancelled) {
-          setFeaturedImage(image)
+          setFeaturedImage(image || qtDefaultImage)
         }
       } else {
         setFeaturedImage(null)
@@ -204,7 +207,7 @@ function DailyQtPage() {
     const matches = monthPosts.filter((post) => post.qtDate === dateKey)
 
     if (matches.length === 0) {
-      setDateNotice('해당 날짜에 등록된 큐티가 없습니다.')
+      setDateNotice('해당 날짜에 등록된 묵상 글이 없습니다.')
       updateParams({ page: 1, date: dateKey })
       return
     }
@@ -234,7 +237,7 @@ function DailyQtPage() {
             {canWrite ? (
               <Link to={DAILY_QT_WRITE_PATH} className="daily-qt-write-button">
                 <FiEdit3 aria-hidden="true" />
-                일일 큐티 작성하기
+                매일 묵상 작성하기
               </Link>
             ) : null}
           </div>
@@ -245,16 +248,14 @@ function DailyQtPage() {
               {loading ? (
                 <p className="daily-qt-empty">게시글을 불러오는 중입니다.</p>
               ) : featured ? (
-                <article className={`daily-qt-featured${featuredImage ? '' : ' daily-qt-featured--text'}`}>
-                  {featuredImage ? (
-                    <Link to={detailTo(featured.id)} className="daily-qt-featured__image-link">
-                      <img
-                        className="daily-qt-featured__image"
-                        src={featuredImage}
-                        alt=""
-                      />
-                    </Link>
-                  ) : null}
+                <article className="daily-qt-featured">
+                  <Link to={detailTo(featured.id)} className="daily-qt-featured__image-link">
+                    <img
+                      className="daily-qt-featured__image"
+                      src={featuredImage || qtDefaultImage}
+                      alt="매일 묵상"
+                    />
+                  </Link>
                   <div className="daily-qt-featured__body">
                     <div className="daily-qt-featured__heading">
                       <h3 className="daily-qt-featured__title">
@@ -263,21 +264,21 @@ function DailyQtPage() {
                       <p className="daily-qt-featured__author">{featured.authorName}</p>
                     </div>
                     <p className="daily-qt-featured__excerpt">
-                      {getDailyQtExcerpt(featured.content) || '본문 미리보기가 없습니다.'}
+                      {getDailyMeditationExcerpt(featured) || '본문 미리보기가 없습니다.'}
                     </p>
                     <div className="daily-qt-featured__footer">
                       <time className="daily-qt-featured__date" dateTime={featured.qtDate}>
                         {formatQtDate(featured.qtDate)}
                       </time>
                       <Link to={detailTo(featured.id)} className="daily-qt-primary-button">
-                        일일 큐티 시작하기
+                        {featuredIsToday ? '오늘의 묵상 읽기' : '최근 묵상 읽기'}
                         <FiArrowRight aria-hidden="true" />
                       </Link>
                     </div>
                   </div>
                 </article>
               ) : (
-                <p className="daily-qt-empty">아직 등록된 일일 큐티가 없습니다.</p>
+                <p className="daily-qt-empty">아직 등록된 묵상 글이 없습니다.</p>
               )}
             </section>
 
@@ -299,7 +300,7 @@ function DailyQtPage() {
             ) : null}
 
             <section className="daily-qt-card" aria-labelledby="daily-qt-list-title">
-              <h2 id="daily-qt-list-title" className="daily-qt-section-title">일일 큐티 목록</h2>
+              <h2 id="daily-qt-list-title" className="daily-qt-section-title">매일 묵상 목록</h2>
               <form className="daily-qt-search" onSubmit={handleSearch} autoComplete="off">
                 <label className="visually-hidden" htmlFor="daily-qt-search-field">검색 범위</label>
                 <select
@@ -333,7 +334,7 @@ function DailyQtPage() {
                 <p className="daily-qt-empty">목록을 불러오는 중입니다.</p>
               ) : posts.length === 0 ? (
                 <p className="daily-qt-empty">
-                  {selectedDate ? '해당 날짜에 등록된 큐티가 없습니다.' : '등록된 게시글이 없습니다.'}
+                  {selectedDate ? '해당 날짜에 등록된 묵상 글이 없습니다.' : '등록된 묵상 글이 없습니다.'}
                 </p>
               ) : (
                 <>

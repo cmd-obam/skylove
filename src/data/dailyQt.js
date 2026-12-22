@@ -6,7 +6,7 @@ export const DAILY_QT_MEDIA_BUCKET = 'daily-qt-media'
 export const DAILY_QT_MEDIA_PREFIX = 'qt-media:'
 
 export const DAILY_QT_MENU_ITEM = {
-  title: '일일 큐티',
+  title: '매일 묵상',
   path: DAILY_QT_PATH,
   requiresDailyQtAccess: true,
 }

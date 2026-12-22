@@ -4,12 +4,12 @@ import HomeWorship from '@/components/sections/HomeWorship'
 import HomeStory from '@/components/sections/HomeStory'
 import Gallery from '@/components/sections/Gallery'
 import HomeLocation from '@/components/sections/HomeLocation'
-import ChristmasPromoPopup from '@/components/home/ChristmasPromoPopup'
+import HomePromoPopups from '@/components/home/HomePromoPopups'
 
 function Home() {
   return (
     <>
-      <ChristmasPromoPopup />
+      <HomePromoPopups />
       <Hero />
       <HomeWelcome />
       <HomeWorship />

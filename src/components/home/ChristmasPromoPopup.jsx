@@ -30,7 +30,7 @@ function readPromoOpen() {
   })
 }
 
-function ChristmasPromoDialog({ onDismiss }) {
+function ChristmasPromoDialog({ onDismiss, embedded = false }) {
   const [index, setIndex] = useState(0)
   const [hideToday, setHideToday] = useState(false)
   const dragRef = useRef(null)
@@ -45,7 +45,9 @@ function ChristmasPromoDialog({ onDismiss }) {
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    if (!embedded) {
+      document.body.style.overflow = 'hidden'
+    }
     const onKey = (event) => {
       if (event.key === 'Escape') {
         onDismiss(hideToday)
@@ -57,10 +59,12 @@ function ChristmasPromoDialog({ onDismiss }) {
     }
     window.addEventListener('keydown', onKey)
     return () => {
-      document.body.style.overflow = previousOverflow
+      if (!embedded) {
+        document.body.style.overflow = previousOverflow
+      }
       window.removeEventListener('keydown', onKey)
     }
-  }, [hideToday, onDismiss])
+  }, [embedded, hideToday, onDismiss])
 
   const show = (step) => {
     setIndex((current) => nextPromoSlide(current, SLIDES.length, step))
@@ -87,9 +91,7 @@ function ChristmasPromoDialog({ onDismiss }) {
     show(dx < 0 ? 1 : -1)
   }
 
-  return (
-    <div className="xmas-promo" role="presentation">
-      <div className="xmas-promo__backdrop" />
+  const panel = (
       <div
         className="xmas-promo__panel"
         role="dialog"
@@ -179,26 +181,42 @@ function ChristmasPromoDialog({ onDismiss }) {
           </div>
         </div>
       </div>
+  )
+
+  if (embedded) {
+    return panel
+  }
+
+  return (
+    <div className="xmas-promo" role="presentation">
+      <div className="xmas-promo__backdrop" />
+      {panel}
     </div>
   )
 }
 
-function ChristmasPromoPopup() {
-  const [open, setOpen] = useState(readPromoOpen)
+function ChristmasPromoPopup({ open: openProp, onDismiss, embedded = false }) {
+  const controlled = typeof openProp === 'boolean'
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(readPromoOpen)
+  const open = controlled ? openProp : uncontrolledOpen
   const dismiss = useCallback((hideToday) => {
     if (hideToday) {
       window.localStorage.setItem(PROMO_HIDE_DATE_KEY, seoulDateKey(new Date()))
     } else {
       window.localStorage.removeItem(PROMO_HIDE_DATE_KEY)
     }
-    setOpen(false)
-  }, [])
+    if (controlled) {
+      onDismiss?.(hideToday)
+      return
+    }
+    setUncontrolledOpen(false)
+  }, [controlled, onDismiss])
 
   if (!open) {
     return null
   }
 
-  return <ChristmasPromoDialog onDismiss={dismiss} />
+  return <ChristmasPromoDialog onDismiss={dismiss} embedded={embedded} />
 }
 
 export default ChristmasPromoPopup

@@ -5,13 +5,11 @@ import BoardRichEditor from '@/components/board/editor/BoardRichEditor'
 import BoardThumbnailField from '@/components/board/BoardThumbnailField'
 import Modal from '@/components/common/Modal'
 import { DAILY_QT_PATH, dailyQtDetailPath } from '@/data/dailyQt'
-import { NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from '@/data/bibleBooks'
 import { useAuth } from '@/contexts/AuthContext'
 import { useUnsavedLeaveGuard } from '@/hooks/useUnsavedLeaveGuard'
 import { useDailyQtAccess } from '@/hooks/useDailyQtAccess'
 import {
   createDailyQtPost,
-  fetchDailyQtFeaturedPost,
   fetchDailyQtPost,
   updateDailyQtPost,
 } from '@/services/dailyQt/posts'
@@ -23,42 +21,17 @@ import {
   koreaDateTimeToIso,
 } from '@/utils/koreaDateTime'
 import {
-  DAILY_QT_TEMPLATE_HTML,
-  DAILY_QT_TEMPLATE_SECTION_TYPES,
-  DEFAULT_DAILY_QT_TEMPLATE_SECTIONS,
-  buildDailyQtTemplateHtml,
-  createDailyQtTemplateSection,
-  extractDailyQtTemplateHtml,
   hydrateDailyQtHtml,
   isDailyQtHtmlEmpty,
-  normalizeDailyQtTemplateSections,
   sanitizeDailyQtHtml,
 } from '@/utils/dailyQtHtml'
-import { findQtScriptureSlots, hasFilledQtScripture, validateScriptureInput } from '@/utils/dailyQtScripture'
 import { resizeThumbnailFile } from '@/utils/resizeImageFile'
 import './DailyQt.css'
 
+const MEDITATION_IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'
+
 function draftKey(userId, postId) {
   return `daily-qt-autosave:${userId || 'guest'}:${postId || 'new'}`
-}
-
-function customTemplateKey(userId) {
-  return `daily-qt-custom-template:${userId || 'guest'}`
-}
-
-function readCustomTemplate(userId) {
-  try {
-    const raw = window.localStorage.getItem(customTemplateKey(userId))
-    if (!raw) {
-      return null
-    }
-    const parsed = JSON.parse(raw)
-    const sections = normalizeDailyQtTemplateSections(parsed?.sections)
-    const html = buildDailyQtTemplateHtml(sections)
-    return html ? { sections, html } : null
-  } catch {
-    return null
-  }
 }
 
 function readDraft(key) {
@@ -88,6 +61,20 @@ function isPastSchedule(date, time) {
   return new Date(iso).getTime() <= Date.now()
 }
 
+function validateMeditationImage(file) {
+  const type = String(file?.type || '').toLowerCase()
+  const name = String(file?.name || '').toLowerCase()
+  const allowed = type === 'image/jpeg' || type === 'image/png' || type === 'image/webp'
+    || /\.(jpe?g|png|webp)$/.test(name)
+  if (!allowed) {
+    return { success: false, message: 'JPG, JPEG, PNG, WEBP 이미지만 등록할 수 있습니다.' }
+  }
+  if (file.size > 25 * 1024 * 1024) {
+    return { success: false, message: '이미지 용량은 25MB 이하여야 합니다.' }
+  }
+  return { success: true }
+}
+
 function DailyQtWritePage({ mode = 'create' }) {
   const navigate = useNavigate()
   const { id } = useParams()
@@ -100,6 +87,7 @@ function DailyQtWritePage({ mode = 'create' }) {
   const scheduleDefault = useMemo(() => nextDayFiveAm(), [])
   const [title, setTitle] = useState('')
   const [qtDate, setQtDate] = useState(getKoreaDateString())
+  const [scriptureText, setScriptureText] = useState('')
   const [content, setContent] = useState('')
   const [thumbnail, setThumbnail] = useState(null)
   const [status, setStatus] = useState('published')
@@ -108,35 +96,35 @@ function DailyQtWritePage({ mode = 'create' }) {
   const [previousPost, setPreviousPost] = useState(null)
   const [loading, setLoading] = useState(isEdit)
   const [saving, setSaving] = useState(false)
+  const [uploadStatus, setUploadStatus] = useState('')
   const [message, setMessage] = useState('')
   const [autosaveAt, setAutosaveAt] = useState('')
   const [restoreDraft, setRestoreDraft] = useState(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewMode, setPreviewMode] = useState('desktop')
-  const [insertChoiceOpen, setInsertChoiceOpen] = useState(false)
-  const [pendingTemplate, setPendingTemplate] = useState('')
-  const [scripture, setScripture] = useState({ book: '', chapter: '', verse: '', text: '' })
-  const [scriptureErrors, setScriptureErrors] = useState({})
-  const [scriptureMessage, setScriptureMessage] = useState('')
-  const [scriptureChoiceOpen, setScriptureChoiceOpen] = useState(false)
-  const [pendingScripture, setPendingScripture] = useState(null)
-  const [templateBuilderOpen, setTemplateBuilderOpen] = useState(false)
-  const [templateSections, setTemplateSections] = useState(() => (
-    DEFAULT_DAILY_QT_TEMPLATE_SECTIONS.map((section) => ({ ...section }))
-  ))
-  const [savedTemplate, setSavedTemplate] = useState(null)
-  const [templateMessage, setTemplateMessage] = useState('')
   const editorRef = useRef(null)
+  const scriptureRef = useRef(null)
   const baselineRef = useRef('')
   const readyRef = useRef(false)
-
   const [hydrated, setHydrated] = useState(false)
-  const snapshot = JSON.stringify({ title, qtDate, content, status, scheduleDate, scheduleTime, thumbnail: Boolean(thumbnail) })
+  const snapshot = JSON.stringify({
+    title,
+    qtDate,
+    scriptureText,
+    content,
+    status,
+    scheduleDate,
+    scheduleTime,
+    thumbnail: Boolean(thumbnail),
+  })
   const isDirty = hydrated && !restoreDraft && snapshot !== baselineRef.current
   const titleMissing = !title.trim()
+  const scriptureMissing = !scriptureText.trim()
   const bodyMissing = isDailyQtHtmlEmpty(content)
+  const requireScripture = !isEdit || Boolean(previousPost?.scriptureText)
   const scheduleInvalid = status === 'scheduled' && isPastSchedule(scheduleDate, scheduleTime)
   const canSubmit = !saving && !titleMissing && !bodyMissing && Boolean(qtDate) && !scheduleInvalid
+    && (!requireScripture || !scriptureMissing)
 
   const {
     isLeaveModalOpen,
@@ -147,11 +135,20 @@ function DailyQtWritePage({ mode = 'create' }) {
   } = useUnsavedLeaveGuard({ isDirty })
 
   useEffect(() => {
-    document.title = `${isEdit ? '일일 큐티 수정' : '일일 큐티 작성'} | 하늘사랑교회`
+    document.title = `${isEdit ? '매일 묵상 수정' : '매일 묵상 작성'} | 하늘사랑교회`
     return () => {
       document.title = '하늘사랑교회'
     }
   }, [isEdit])
+
+  useEffect(() => {
+    const field = scriptureRef.current
+    if (!field) {
+      return
+    }
+    field.style.height = 'auto'
+    field.style.height = `${field.scrollHeight}px`
+  }, [scriptureText, hydrated])
 
   useEffect(() => {
     let cancelled = false
@@ -170,6 +167,7 @@ function DailyQtWritePage({ mode = 'create' }) {
         setPreviousPost(post)
         setTitle(post.title)
         setQtDate(post.qtDate)
+        setScriptureText(post.scriptureText || '')
         setStatus(post.status === 'draft' ? 'published' : post.status)
         setContent(await hydrateDailyQtHtml(post.content, createDailyQtSignedUrl))
         if (post.publishedAt && post.status === 'scheduled') {
@@ -184,11 +182,9 @@ function DailyQtWritePage({ mode = 'create' }) {
       }
 
       const saved = readDraft(storageKey)
-      if (saved?.content || saved?.title) {
+      if (saved?.content || saved?.title || saved?.scriptureText) {
         setRestoreDraft(saved)
       }
-
-      setSavedTemplate(readCustomTemplate(userId))
 
       setLoading(false)
       readyRef.current = true
@@ -199,7 +195,7 @@ function DailyQtWritePage({ mode = 'create' }) {
     return () => {
       cancelled = true
     }
-  }, [id, isEdit, storageKey, userId])
+  }, [id, isEdit, storageKey])
 
   useEffect(() => {
     if (!hydrated || restoreDraft || baselineRef.current) {
@@ -219,6 +215,7 @@ function DailyQtWritePage({ mode = 'create' }) {
       const payload = {
         title,
         qtDate,
+        scriptureText,
         content,
         status,
         scheduleDate,
@@ -230,158 +227,22 @@ function DailyQtWritePage({ mode = 'create' }) {
     }, 800)
 
     return () => window.clearTimeout(timer)
-  }, [content, isDirty, loading, qtDate, restoreDraft, scheduleDate, scheduleTime, status, storageKey, title])
+  }, [content, isDirty, loading, qtDate, restoreDraft, scheduleDate, scheduleTime, scriptureText, status, storageKey, title])
 
   const handleEditorReady = useCallback((editor) => {
     editorRef.current = editor
   }, [])
 
-  const applyTemplate = (html, place) => {
-    const editor = editorRef.current
-    if (!editor) {
-      setContent((current) => `${current || ''}${html}`)
-      return
-    }
-
-    if (isDailyQtHtmlEmpty(editor.getHTML()) || place === 'replace') {
-      editor.commands.setContent(html)
-    } else if (place === 'end') {
-      editor.chain().focus('end').insertContent(html).run()
-    } else {
-      editor.chain().focus().insertContent(html).run()
-    }
-    setContent(editor.getHTML())
-  }
-
-  const requestTemplate = (html) => {
-    if (isDailyQtHtmlEmpty(content)) {
-      applyTemplate(html, 'replace')
-      return
-    }
-    setPendingTemplate(html)
-    setInsertChoiceOpen(true)
-  }
-
-  const openTemplateBuilder = () => {
-    const saved = readCustomTemplate(userId)
-    setTemplateSections(
-      saved?.sections
-        || DEFAULT_DAILY_QT_TEMPLATE_SECTIONS.map((section) => ({ ...section })),
-    )
-    setTemplateMessage('')
-    setTemplateBuilderOpen(true)
-  }
-
-  const updateTemplateSection = (id, patch) => {
-    setTemplateSections((current) => current.map((section) => (
-      section.id === id ? { ...section, ...patch } : section
-    )))
-  }
-
-  const moveTemplateSection = (index, delta) => {
-    setTemplateSections((current) => {
-      const target = index + delta
-      if (target < 0 || target >= current.length) {
-        return current
-      }
-      const next = [...current]
-      const [moved] = next.splice(index, 1)
-      next.splice(target, 0, moved)
-      return next
-    })
-  }
-
-  const saveCustomTemplate = () => {
-    const sections = normalizeDailyQtTemplateSections(templateSections)
-    const html = buildDailyQtTemplateHtml(sections)
-    if (!html) {
-      setTemplateMessage('양식에 넣을 항목을 하나 이상 남겨 주세요.')
-      return ''
-    }
-    window.localStorage.setItem(customTemplateKey(userId), JSON.stringify({ sections }))
-    setSavedTemplate({ sections, html })
-    setTemplateSections(sections)
-    setTemplateMessage('만든 양식을 저장했습니다.')
-    return html
-  }
-
-  const insertCustomTemplate = () => {
-    const html = saveCustomTemplate()
-    if (!html) {
-      return
-    }
-    setTemplateBuilderOpen(false)
-    requestTemplate(html)
-  }
-
-  const loadRecentTemplate = async () => {
-    const result = await fetchDailyQtFeaturedPost()
-    if (!result.success || !result.post?.content) {
-      setMessage('불러올 최근 큐티가 없습니다.')
-      return
-    }
-    requestTemplate(extractDailyQtTemplateHtml(result.post.content))
-  }
-
-  const revealScripture = (reference) => {
-    const editor = editorRef.current
-    const block = [...(editor?.view?.dom?.querySelectorAll('blockquote.daily-qt-scripture') || [])]
-      .find((element) => element.getAttribute('data-reference') === reference)
-    if (!block) {
-      return
-    }
-    block.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    block.classList.add('is-qt-scripture-flash')
-    window.setTimeout(() => block.classList.remove('is-qt-scripture-flash'), 1500)
-  }
-
-  const applyScripture = (value, mode) => {
-    const editor = editorRef.current
-    setScriptureMessage('')
-    if (!editor) {
-      setScriptureMessage('본문 편집기를 불러오지 못했습니다.')
-      return
-    }
-
-    const inserted = editor.chain().focus().insertQtScripture({ ...value, mode }).run()
-    const html = editor.getHTML()
-    const applied = inserted && html.includes(`data-reference="${value.reference}"`) && editor.getText().includes(value.text.split('\n')[0])
-    setContent(html)
-    if (!applied) {
-      setScriptureMessage('성경 구절을 본문에 넣지 못했습니다.')
-      return
-    }
-
-    setScriptureMessage('성경 구절이 본문에 추가되었습니다.')
-    window.requestAnimationFrame(() => revealScripture(value.reference))
-  }
-
-  const insertScripture = () => {
-    const checked = validateScriptureInput(scripture)
-    setScriptureErrors(checked.errors)
-    setScriptureMessage('')
-    if (!checked.ok) {
-      return
-    }
-
-    const editor = editorRef.current
-    if (editor && hasFilledQtScripture(editor.state.doc)) {
-      const emptySlot = findQtScriptureSlots(editor.state.doc).some((slot) => slot.empty)
-      if (!emptySlot) {
-        setPendingScripture(checked.value)
-        setScriptureChoiceOpen(true)
-        return
-      }
-    }
-
-    applyScripture(checked.value, 'fill')
-  }
-
   const save = async (nextStatus) => {
     if (saving) return
 
-    if (!title.trim() || !qtDate || isDailyQtHtmlEmpty(content)) {
-      setMessage('제목과 본문을 입력해 주세요.')
+    if (nextStatus !== 'draft' && (!title.trim() || !qtDate || isDailyQtHtmlEmpty(content) || (requireScripture && !scriptureText.trim()))) {
+      setMessage(requireScripture ? '제목, 성경 말씀, 묵상 내용을 입력해 주세요.' : '제목과 묵상 내용을 입력해 주세요.')
+      return
+    }
+
+    if (!qtDate) {
+      setMessage('묵상 날짜를 선택해 주세요.')
       return
     }
 
@@ -398,23 +259,28 @@ function DailyQtWritePage({ mode = 'create' }) {
 
     setSaving(true)
     setMessage('')
+    setUploadStatus('')
 
     let thumbnailPath = thumbnail ? (thumbnail.existingPath || previousPost?.thumbnailPath || null) : null
     if (thumbnail?.file) {
+      setUploadStatus('대표 이미지를 올리는 중입니다.')
       const resized = await resizeThumbnailFile(thumbnail.file)
       const uploaded = await uploadDailyQtImage(postId, resized)
       if (!uploaded.success) {
         setSaving(false)
-        setMessage(uploaded.message)
+        setUploadStatus('')
+        setMessage(uploaded.message || '대표 이미지 업로드에 실패했습니다.')
         return
       }
       thumbnailPath = uploaded.path
+      setUploadStatus('대표 이미지를 올렸습니다.')
     }
 
     const payload = {
       id: postId,
       title: title.trim(),
       content,
+      scriptureText,
       thumbnailPath,
       qtDate,
       status: nextStatus,
@@ -462,8 +328,8 @@ function DailyQtWritePage({ mode = 'create' }) {
         <DailyQtHero />
         <div className="daily-qt-shell">
           <section className="daily-qt-card">
-            <h1 className="daily-qt-section-title">일일 큐티 작성</h1>
-            <p className="daily-qt-notice">일일 큐티는 회원이 읽을 수 있습니다. 글 작성, 수정, 삭제는 최고관리자와 담임목사만 할 수 있습니다.</p>
+            <h1 className="daily-qt-section-title">매일 묵상 작성</h1>
+            <p className="daily-qt-notice">매일 묵상 글은 최고관리자만 작성하고 수정할 수 있습니다.</p>
             <div className="daily-qt-form__actions">
               <Link to={DAILY_QT_PATH} className="daily-qt-secondary-button">목록으로</Link>
             </div>
@@ -478,9 +344,9 @@ function DailyQtWritePage({ mode = 'create' }) {
       <DailyQtHero />
       <div className="daily-qt-shell">
         <section className="daily-qt-card">
-          <h1 className="daily-qt-section-title">{isEdit ? '일일 큐티 수정' : '일일 큐티 작성'}</h1>
+          <h1 className="daily-qt-section-title">{isEdit ? '매일 묵상 수정' : '매일 묵상 작성'}</h1>
           <p className="daily-qt-help">
-            임시저장한 글은 <Link to={DAILY_QT_PATH}>일일 큐티 목록</Link>의 임시저장 · 예약 게시글에서 이어 쓸 수 있습니다.
+            임시저장한 글은 <Link to={DAILY_QT_PATH}>매일 묵상 목록</Link>의 임시저장 · 예약 게시글에서 이어 쓸 수 있습니다.
           </p>
           {loading ? (
             <p className="daily-qt-empty">게시글을 불러오는 중입니다.</p>
@@ -493,14 +359,19 @@ function DailyQtWritePage({ mode = 'create' }) {
               }}
             >
               <label>
-                게시글 제목 <span className="daily-qt-required">필수</span>
-                <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} />
+                제목 <span className="daily-qt-required">필수</span>
+                <input
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  maxLength={200}
+                  placeholder="묵상 제목을 입력해주세요."
+                />
               </label>
               {titleMissing ? <p className="daily-qt-field-error">제목을 입력해 주세요.</p> : null}
 
               <div className="daily-qt-form__row">
                 <label>
-                  큐티 날짜
+                  묵상 날짜
                   <input type="date" value={qtDate} onChange={(event) => setQtDate(event.target.value)} />
                 </label>
                 <label>
@@ -511,109 +382,57 @@ function DailyQtWritePage({ mode = 'create' }) {
 
               <div>
                 <p className="daily-qt-section-title">대표 이미지</p>
-                <p className="daily-qt-help">대표 이미지는 목록과 상세 화면 맨 위에 보이는 사진입니다. 본문 이미지는 아래 편집기에서 넣습니다. 자동 임시저장에는 대표 이미지 파일이 포함되지 않습니다.</p>
-                <BoardThumbnailField value={thumbnail} onChange={setThumbnail} disabled={saving} />
+                <p className="daily-qt-help">게시글마다 대표 이미지 1장을 등록할 수 있습니다. 등록하지 않아도 됩니다.</p>
+                <BoardThumbnailField
+                  value={thumbnail}
+                  onChange={setThumbnail}
+                  disabled={saving}
+                  accept={MEDITATION_IMAGE_ACCEPT}
+                  validateFile={validateMeditationImage}
+                  label="대표 이미지"
+                  hint="JPG, JPEG, PNG, WEBP 파일 1장을 선택하거나 끌어다 놓으세요."
+                />
+                {uploadStatus ? <p className="daily-qt-help">{uploadStatus}</p> : null}
               </div>
 
-              <div className="daily-qt-template-actions">
-                <button type="button" className="daily-qt-secondary-button" onClick={() => requestTemplate(DAILY_QT_TEMPLATE_HTML)}>
-                  큐티 기본 양식 넣기
-                </button>
-                <button type="button" className="daily-qt-secondary-button" onClick={loadRecentTemplate}>
-                  최근 큐티 양식 불러오기
-                </button>
-                <button type="button" className="daily-qt-secondary-button" onClick={openTemplateBuilder}>
-                  큐티 양식 만들기
-                </button>
-                {savedTemplate?.html ? (
-                  <button type="button" className="daily-qt-secondary-button" onClick={() => requestTemplate(savedTemplate.html)}>
-                    만든 양식 넣기
-                  </button>
-                ) : null}
-              </div>
-
-              <div className="daily-qt-scripture-form">
-                <p className="daily-qt-section-title">성경 구절 블록</p>
-                <div className="daily-qt-scripture-form__ref">
-                  <label>
-                    성경
-                    <select
-                      value={scripture.book}
-                      onChange={(event) => setScripture((current) => ({ ...current, book: event.target.value }))}
-                    >
-                      <option value="">성경 선택</option>
-                      <optgroup label="구약성경">
-                        {OLD_TESTAMENT_BOOKS.map((book) => (
-                          <option key={book.name} value={book.name}>{book.name}</option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="신약성경">
-                        {NEW_TESTAMENT_BOOKS.map((book) => (
-                          <option key={book.name} value={book.name}>{book.name}</option>
-                        ))}
-                      </optgroup>
-                    </select>
-                    {scriptureErrors.book ? <span className="daily-qt-field-error">{scriptureErrors.book}</span> : null}
-                  </label>
-                  <label>
-                    장
-                    <input
-                      inputMode="numeric"
-                      value={scripture.chapter}
-                      onChange={(event) => setScripture((current) => ({ ...current, chapter: event.target.value }))}
-                    />
-                    {scriptureErrors.chapter ? <span className="daily-qt-field-error">{scriptureErrors.chapter}</span> : null}
-                  </label>
-                  <label>
-                    절
-                    <input
-                      value={scripture.verse}
-                      onChange={(event) => setScripture((current) => ({ ...current, verse: event.target.value }))}
-                    />
-                    {scriptureErrors.verse ? <span className="daily-qt-field-error">{scriptureErrors.verse}</span> : null}
-                  </label>
-                </div>
-                <label>
-                  본문
-                  <textarea
-                    rows={3}
-                    value={scripture.text}
-                    onChange={(event) => setScripture((current) => ({ ...current, text: event.target.value }))}
-                  />
-                  {scriptureErrors.text ? <span className="daily-qt-field-error">{scriptureErrors.text}</span> : null}
-                </label>
-                <button type="button" className="daily-qt-secondary-button" onClick={insertScripture}>
-                  성경 구절 넣기
-                </button>
-                {scriptureMessage ? <p className="daily-qt-notice">{scriptureMessage}</p> : null}
-              </div>
+              <label>
+                성경 말씀 {requireScripture ? <span className="daily-qt-required">필수</span> : null}
+                <textarea
+                  ref={scriptureRef}
+                  className="daily-qt-scripture-input"
+                  rows={4}
+                  value={scriptureText}
+                  onChange={(event) => setScriptureText(event.target.value)}
+                  placeholder={'시편 23편 1절\n여호와는 나의 목자시니 내게 부족함이 없으리로다.'}
+                />
+              </label>
 
               <div>
                 <p className="daily-qt-section-title">
-                  게시글 본문 <span className="daily-qt-required">필수</span>
+                  묵상 내용 <span className="daily-qt-required">필수</span>
                 </p>
-                {bodyMissing ? <p className="daily-qt-field-error">본문을 입력해 주세요. 빈 문단만 있으면 등록할 수 없습니다.</p> : null}
+                {bodyMissing ? <p className="daily-qt-field-error">묵상 내용을 입력해 주세요.</p> : null}
                 <BoardRichEditor
                   value={content}
                   onChange={setContent}
                   disabled={saving}
                   stickyToolbar
                   showCharacterCount
-                  placeholder="말씀과 묵상을 자유롭게 작성해 주세요."
-                  onUploadImage={(file) => uploadDailyQtImage(postId, file)}
+                  hideMediaTools
+                  placeholder="오늘의 묵상 내용을 작성해주세요."
                   onEditorReady={handleEditorReady}
                 />
               </div>
 
               <fieldset className="daily-qt-status">
-                <legend>공개 상태</legend>
+                <legend>게시 설정</legend>
                 <label>
                   <input type="radio" name="daily-qt-status" checked={status === 'published'} onChange={() => setStatus('published')} />
-                  즉시 공개
+                  즉시 게시
                 </label>
                 <label>
                   <input type="radio" name="daily-qt-status" checked={status === 'scheduled'} onChange={() => setStatus('scheduled')} />
-                  예약 공개
+                  예약 게시
                 </label>
               </fieldset>
               {status === 'scheduled' ? (
@@ -636,14 +455,14 @@ function DailyQtWritePage({ mode = 'create' }) {
               ) : null}
               {message ? <p className="daily-qt-notice">{message}</p> : null}
               <div className="daily-qt-form__actions">
-                <button type="submit" className="daily-qt-primary-button" disabled={!canSubmit}>
-                  {saving ? '저장 중...' : '등록하기'}
-                </button>
-                <button type="button" className="daily-qt-secondary-button" disabled={saving || titleMissing || bodyMissing} onClick={() => save('draft')}>
-                  임시저장
-                </button>
                 <button type="button" className="daily-qt-secondary-button" onClick={() => setPreviewOpen(true)}>
                   미리보기
+                </button>
+                <button type="button" className="daily-qt-secondary-button" disabled={saving} onClick={() => save('draft')}>
+                  임시저장
+                </button>
+                <button type="submit" className="daily-qt-primary-button" disabled={!canSubmit}>
+                  {saving ? '저장 중...' : isEdit ? '수정하기' : '등록하기'}
                 </button>
                 <button
                   type="button"
@@ -685,6 +504,7 @@ function DailyQtWritePage({ mode = 'create' }) {
             onClick={() => {
               setTitle(restoreDraft.title || '')
               setQtDate(restoreDraft.qtDate || getKoreaDateString())
+              setScriptureText(restoreDraft.scriptureText || '')
               setContent(restoreDraft.content || '')
               setStatus(restoreDraft.status === 'scheduled' ? 'scheduled' : 'published')
               setScheduleDate(restoreDraft.scheduleDate || scheduleDefault.date)
@@ -694,131 +514,6 @@ function DailyQtWritePage({ mode = 'create' }) {
             }}
           >
             복원
-          </button>
-        </div>
-      </Modal>
-
-      <Modal isOpen={templateBuilderOpen} title="큐티 양식 만들기" onClose={() => setTemplateBuilderOpen(false)}>
-        <p className="daily-qt-help">항목 이름과 순서를 정해 양식을 만듭니다. 저장한 양식은 이 브라우저에만 남고, 본문 내용은 넣지 않습니다.</p>
-        <div className="daily-qt-template-builder">
-          {templateSections.map((section, index) => (
-            <div key={section.id} className="daily-qt-template-builder__row">
-              <label>
-                종류
-                <select
-                  value={section.type}
-                  onChange={(event) => updateTemplateSection(section.id, { type: event.target.value })}
-                >
-                  {DAILY_QT_TEMPLATE_SECTION_TYPES.map((item) => (
-                    <option key={item.value} value={item.value}>{item.label}</option>
-                  ))}
-                </select>
-              </label>
-              {section.type === 'heading' || section.type === 'scripture' ? (
-                <label>
-                  항목 이름
-                  <input
-                    value={section.title}
-                    maxLength={80}
-                    onChange={(event) => updateTemplateSection(section.id, { title: event.target.value })}
-                  />
-                </label>
-              ) : (
-                <p className="daily-qt-help">{section.type === 'quote' ? '빈 인용문' : section.type === 'divider' ? '구분선' : '빈 문단'}</p>
-              )}
-              <div className="daily-qt-template-builder__controls">
-                <button type="button" className="daily-qt-secondary-button" onClick={() => moveTemplateSection(index, -1)} disabled={index === 0}>
-                  위로
-                </button>
-                <button type="button" className="daily-qt-secondary-button" onClick={() => moveTemplateSection(index, 1)} disabled={index === templateSections.length - 1}>
-                  아래로
-                </button>
-                <button
-                  type="button"
-                  className="daily-qt-secondary-button"
-                  onClick={() => setTemplateSections((current) => current.filter((item) => item.id !== section.id))}
-                  disabled={templateSections.length <= 1}
-                >
-                  삭제
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="daily-qt-template-actions">
-          <button
-            type="button"
-            className="daily-qt-secondary-button"
-            onClick={() => setTemplateSections((current) => [...current, createDailyQtTemplateSection('heading')])}
-          >
-            항목 추가
-          </button>
-          <button
-            type="button"
-            className="daily-qt-secondary-button"
-            onClick={() => {
-              setTemplateSections(DEFAULT_DAILY_QT_TEMPLATE_SECTIONS.map((section) => ({ ...section })))
-              setTemplateMessage('기본 양식 항목으로 되돌렸습니다.')
-            }}
-          >
-            기본 항목으로 되돌리기
-          </button>
-        </div>
-        <div className="daily-qt-template-preview">
-          <p className="daily-qt-section-title">양식 미리보기</p>
-          <div
-            className="daily-qt-detail__content"
-            dangerouslySetInnerHTML={{ __html: sanitizeDailyQtHtml(buildDailyQtTemplateHtml(templateSections)) }}
-          />
-        </div>
-        {templateMessage ? <p className="daily-qt-notice">{templateMessage}</p> : null}
-        <div className="daily-qt-form__actions">
-          <button type="button" className="daily-qt-secondary-button" onClick={saveCustomTemplate}>
-            양식 저장
-          </button>
-          <button type="button" className="daily-qt-primary-button" onClick={insertCustomTemplate}>
-            저장하고 본문에 넣기
-          </button>
-        </div>
-      </Modal>
-
-      <Modal isOpen={scriptureChoiceOpen} title="기존 성경 구절이 있습니다." onClose={() => setScriptureChoiceOpen(false)}>
-        <p>기존 성경 구절이 있습니다.</p>
-        <div className="daily-qt-form__actions">
-          <button
-            type="button"
-            className="daily-qt-primary-button"
-            onClick={() => {
-              applyScripture(pendingScripture, 'replace')
-              setScriptureChoiceOpen(false)
-            }}
-          >
-            기존 구절 교체
-          </button>
-          <button
-            type="button"
-            className="daily-qt-secondary-button"
-            onClick={() => {
-              applyScripture(pendingScripture, 'append')
-              setScriptureChoiceOpen(false)
-            }}
-          >
-            구절 추가
-          </button>
-          <button type="button" className="daily-qt-secondary-button" onClick={() => setScriptureChoiceOpen(false)}>
-            취소
-          </button>
-        </div>
-      </Modal>
-
-      <Modal isOpen={insertChoiceOpen} title="양식 넣기" onClose={() => setInsertChoiceOpen(false)}>
-        <p>이미 작성한 본문이 있습니다. 덮어쓰지 않고 어디에 넣을지 선택해 주세요.</p>
-        <div className="daily-qt-form__actions">
-          <button type="button" className="daily-qt-secondary-button" onClick={() => { applyTemplate(pendingTemplate, 'cursor'); setInsertChoiceOpen(false) }}>
-            커서 위치에 넣기
-          </button>
-          <button type="button" className="daily-qt-primary-button" onClick={() => { applyTemplate(pendingTemplate, 'end'); setInsertChoiceOpen(false) }}>
-            본문 끝에 추가
           </button>
         </div>
       </Modal>
@@ -834,11 +529,12 @@ function DailyQtWritePage({ mode = 'create' }) {
         </div>
         <article className={`daily-qt-preview daily-qt-preview--${previewMode}`}>
           <h1 className="daily-qt-detail__title">{title || '제목 없음'}</h1>
-          <div className="daily-qt-detail__meta">
-            <span>큐티 날짜 {qtDate}</span>
-            <span>작성자 {getPublicDisplayName(profile)}</span>
-          </div>
-          {previewThumb ? <img className="daily-qt-detail__thumb" src={previewThumb} alt="" /> : null}
+          <p className="daily-qt-detail__meta">
+            <span>{getPublicDisplayName(profile)}</span>
+            <span>묵상 날짜 {qtDate}</span>
+          </p>
+          {previewThumb ? <img className="daily-qt-detail__thumb" src={previewThumb} alt="대표 이미지" /> : null}
+          {scriptureText.trim() ? <blockquote className="daily-qt-scripture-text">{scriptureText}</blockquote> : null}
           <div className="daily-qt-detail__content" dangerouslySetInnerHTML={{ __html: previewHtml }} />
         </article>
       </Modal>

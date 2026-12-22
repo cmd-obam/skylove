@@ -1,0 +1,229 @@
+.daily-meditation-promo {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(0.75rem, env(safe-area-inset-top))
+    max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom))
+    max(0.75rem, env(safe-area-inset-left));
+}
+
+.daily-meditation-promo__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 12, 24, 0.68);
+}
+
+.daily-meditation-promo__panel {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 92vw);
+  overflow: hidden;
+  border: 1px solid rgba(77, 163, 237, 0.55);
+  border-radius: 18px;
+  background: #f7fbff;
+  box-shadow: 0 22px 54px rgba(4, 10, 22, 0.5);
+}
+
+.daily-meditation-promo__close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 2;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #1f3a5f;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.daily-meditation-promo__link {
+  position: relative;
+  display: block;
+  min-height: 220px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.daily-meditation-promo__image {
+  display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  object-position: 78% center;
+}
+
+.daily-meditation-promo__shade {
+  position: absolute;
+  inset: 0 0 3.4rem;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.55) 46%, rgba(255, 255, 255, 0) 72%);
+  pointer-events: none;
+}
+
+.daily-meditation-promo__copy {
+  position: absolute;
+  inset: 0 42% 3.4rem 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.1rem 1rem 1.1rem 1.15rem;
+}
+
+.daily-meditation-promo__eyebrow {
+  color: #5a7189;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.daily-meditation-promo__title {
+  margin-top: 0.35rem;
+  color: #1f3a5f;
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
+.daily-meditation-promo__subtitle {
+  margin-top: 0.45rem;
+  color: #3d5368;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.daily-meditation-promo__cta {
+  align-self: flex-start;
+  margin-top: 0.85rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: #1f3a5f;
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.daily-meditation-promo__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: #fff;
+}
+
+.daily-meditation-promo__hide {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #3d5368;
+  font-size: 0.88rem;
+}
+
+.daily-meditation-promo__dismiss {
+  border: 0;
+  background: transparent;
+  color: #1f3a5f;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.home-promo {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(0.75rem, env(safe-area-inset-top))
+    max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom))
+    max(0.75rem, env(safe-area-inset-left));
+}
+
+.home-promo__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 12, 24, 0.68);
+}
+
+.home-promo__stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: min(1080px, 96vw);
+  max-height: 94dvh;
+}
+
+.home-promo__stage .xmas-promo__panel,
+.home-promo__stage .daily-meditation-promo__panel {
+  width: min(500px, 46vw);
+  max-height: 90dvh;
+}
+
+.home-promo__nav {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .home-promo__stage {
+    width: min(520px, 94vw);
+  }
+
+  .home-promo__stage .xmas-promo__panel,
+  .home-promo__stage .daily-meditation-promo__panel {
+    width: 100%;
+  }
+
+  .home-promo__stage.is-switching .home-promo__slide {
+    display: none;
+  }
+
+  .home-promo__stage.is-switching .home-promo__slide.is-current {
+    display: block;
+    width: 100%;
+  }
+
+  .home-promo__nav {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.7rem;
+    color: #fff;
+  }
+
+  .home-promo__nav button {
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 999px;
+    background: rgba(16, 36, 60, 0.72);
+    color: #fff;
+    font-size: 1.2rem;
+  }
+
+  .daily-meditation-promo__image {
+    height: 210px;
+  }
+
+  .daily-meditation-promo__copy {
+    inset: 0 34% 3.4rem 0;
+  }
+
+  .daily-meditation-promo__title {
+    font-size: 1.4rem;
+  }
+}

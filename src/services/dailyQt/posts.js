@@ -24,7 +24,7 @@ function fail(error, fallback = '요청을 처리하지 못했습니다.') {
   if (missingSchema(error)) {
     return {
       success: false,
-      message: '일일 큐티 데이터베이스가 아직 적용되지 않았습니다. Supabase SQL을 실행해 주세요.',
+      message: '매일 묵상 데이터베이스가 아직 적용되지 않았습니다. Supabase SQL을 실행해 주세요.',
     }
   }
 
@@ -53,6 +53,7 @@ export function mapDailyQtPost(row) {
     id: row.id,
     title: row.title,
     content: row.content,
+    scriptureText: row.scripture_text || '',
     thumbnailPath: row.thumbnail_path,
     contentImagePaths: Array.isArray(row.content_image_paths) ? row.content_image_paths : [],
     qtDate: row.qt_date,
@@ -77,19 +78,18 @@ function visibleFilter(query) {
     .lte('published_at', new Date().toISOString())
 }
 
-export async function fetchDailyQtFeaturedPost() {
-  const access = await fetchDailyQtAccess()
-  if (!access.canAccess) {
-    return { success: false, message: PERMISSION_DENIED, post: null }
-  }
-
-  await publishDue()
-
-  const { data, error } = await visibleFilter(
+async function fetchLatestVisiblePost(date = '') {
+  let request = visibleFilter(
     supabase
       .from('daily_qt_posts')
       .select('*'),
   )
+
+  if (date) {
+    request = request.eq('qt_date', date)
+  }
+
+  const { data, error } = await request
     .order('qt_date', { ascending: false })
     .order('published_at', { ascending: false })
     .limit(1)
@@ -100,6 +100,34 @@ export async function fetchDailyQtFeaturedPost() {
   }
 
   return { success: true, post: mapDailyQtPost(data) }
+}
+
+export async function fetchDailyQtFeaturedPost() {
+  const access = await fetchDailyQtAccess()
+  if (!access.canAccess) {
+    return { success: false, message: PERMISSION_DENIED, post: null, isToday: false }
+  }
+
+  await publishDue()
+
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+
+  const todayResult = await fetchLatestVisiblePost(today)
+  if (!todayResult.success) {
+    return { ...todayResult, isToday: false }
+  }
+
+  if (todayResult.post) {
+    return { success: true, post: todayResult.post, isToday: true }
+  }
+
+  const latestResult = await fetchLatestVisiblePost()
+  return { ...latestResult, isToday: false }
 }
 
 export async function fetchDailyQtPosts({
@@ -134,9 +162,9 @@ export async function fetchDailyQtPosts({
 
   if (keyword) {
     if (searchField === 'content') {
-      request = request.ilike('content', `%${keyword}%`)
+      request = request.or(`content.ilike."%${keyword}%",scripture_text.ilike."%${keyword}%"`)
     } else if (searchField === 'all') {
-      request = request.or(`title.ilike."%${keyword}%",content.ilike."%${keyword}%"`)
+      request = request.or(`title.ilike."%${keyword}%",content.ilike."%${keyword}%",scripture_text.ilike."%${keyword}%"`)
     } else {
       request = request.ilike('title', `%${keyword}%`)
     }
@@ -146,6 +174,36 @@ export async function fetchDailyQtPosts({
     .order('qt_date', { ascending: false })
     .order('published_at', { ascending: false })
     .range(from, to)
+
+  if (error && keyword && /scripture_text/i.test(String(error.message || ''))) {
+    let fallback = visibleFilter(
+      supabase
+        .from('daily_qt_posts')
+        .select('*', { count: 'exact' }),
+    )
+    if (date) {
+      fallback = fallback.eq('qt_date', date)
+    }
+    if (searchField === 'content') {
+      fallback = fallback.ilike('content', `%${keyword}%`)
+    } else if (searchField === 'all') {
+      fallback = fallback.or(`title.ilike."%${keyword}%",content.ilike."%${keyword}%"`)
+    } else {
+      fallback = fallback.ilike('title', `%${keyword}%`)
+    }
+    const retry = await fallback
+      .order('qt_date', { ascending: false })
+      .order('published_at', { ascending: false })
+      .range(from, to)
+    if (retry.error) {
+      return { ...fail(retry.error), posts: [], total: 0 }
+    }
+    return {
+      success: true,
+      posts: (retry.data ?? []).map(mapDailyQtPost),
+      total: retry.count ?? 0,
+    }
+  }
 
   if (error) {
     return { ...fail(error), posts: [], total: 0 }
@@ -288,6 +346,7 @@ function normalizePayload(payload) {
   return {
     title: String(payload.title || '').trim(),
     content,
+    scripture_text: String(payload.scriptureText || '').trim() || null,
     thumbnail_path: payload.thumbnailPath || null,
     content_image_paths: contentImagePaths,
     qt_date: payload.qtDate,
@@ -303,8 +362,15 @@ export async function createDailyQtPost(payload) {
   }
 
   const row = normalizePayload(payload)
-  if (!row.title || !row.qt_date || !row.content) {
-    return { success: false, message: '제목, 큐티 날짜, 본문을 입력해 주세요.' }
+  if (row.status === 'draft') {
+    if (!row.qt_date) {
+      return { success: false, message: '묵상 날짜를 선택해 주세요.' }
+    }
+    if (!row.title) {
+      row.title = '제목 없음'
+    }
+  } else if (!row.title || !row.qt_date || !row.content) {
+    return { success: false, message: '제목, 묵상 날짜, 묵상 내용을 입력해 주세요.' }
   }
 
   const { data, error } = await supabase
@@ -330,6 +396,9 @@ export async function updateDailyQtPost(postId, payload, previousPost = null) {
   }
 
   const row = normalizePayload(payload)
+  if (row.status === 'draft' && !row.title) {
+    row.title = '제목 없음'
+  }
   const { data, error } = await supabase
     .from('daily_qt_posts')
     .update(row)

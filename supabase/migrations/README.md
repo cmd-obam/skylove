@@ -153,7 +153,7 @@ supabase/apply_intercessory_prayer.sql
 
 관리자 권한은 최고관리자 회원관리 화면에서 바꿉니다. `089_restrict_profile_role_update.sql` 적용 이후에는 `profiles.role` 직접 UPDATE가 일반 세션에서 거절됩니다.
 
-## 일일 큐티 (095)
+## 매일 묵상 (095)
 
 Supabase SQL Editor에서 아래 파일 전체를 한 번 실행하세요.
 
@@ -161,4 +161,4 @@ Supabase SQL Editor에서 아래 파일 전체를 한 번 실행하세요.
 supabase/migrations/095_daily_qt.sql
 ```
 
-기존 게시판·중보기도·이벤트 테이블은 바꾸지 않습니다. 적용 전에는 일일 큐티 메뉴와 게시글이 열리지 않습니다. 현재 접근 모드는 `review`이며 최고관리자만 열람·작성할 수 있습니다.
+기존 게시판·중보기도·이벤트 테이블은 바꾸지 않습니다. 적용 전에는 매일 묵상 메뉴와 게시글이 열리지 않습니다. 검수 단계 권한은 `099_daily_meditation_review.sql`을 실행한 뒤 적용됩니다. 최고관리자는 열람·작성할 수 있고, 담임목사는 열람만 할 수 있습니다.

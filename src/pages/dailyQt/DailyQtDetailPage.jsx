@@ -26,16 +26,6 @@ function formatQtDate(value) {
   return year && month && day ? `${year}.${month}.${day}` : value
 }
 
-function formatCreatedAt(value) {
-  if (!value) return ''
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(value))
-}
-
 function DailyQtDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -54,7 +44,7 @@ function DailyQtDetailPage() {
   const listPath = fromQuery ? `${DAILY_QT_PATH}?${fromQuery}` : DAILY_QT_PATH
 
   useEffect(() => {
-    document.title = `${post?.title ? `${post.title} | ` : ''}일일 큐티 | 하늘사랑교회`
+    document.title = `${post?.title ? `${post.title} | ` : ''}매일 묵상 | 하늘사랑교회`
     return () => {
       document.title = '하늘사랑교회'
     }
@@ -148,13 +138,13 @@ function DailyQtDetailPage() {
           ) : (
             <>
               <h1 className="daily-qt-detail__title">{post.title}</h1>
-              <div className="daily-qt-detail__meta">
-                <span>큐티 날짜 {formatQtDate(post.qtDate)}</span>
-                <span>작성자 {post.authorName}</span>
-                <span>작성일 {formatCreatedAt(post.createdAt)}</span>
+              <p className="daily-qt-detail__meta">
+                <span>{post.authorName}</span>
+                <span>묵상 날짜 {formatQtDate(post.qtDate)}</span>
                 <span>조회수 {post.viewCount}</span>
-              </div>
-              {thumbnail ? <img className="daily-qt-detail__thumb" src={thumbnail} alt="" /> : null}
+              </p>
+              {thumbnail ? <img className="daily-qt-detail__thumb" src={thumbnail} alt={`${post.title} 대표 이미지`} /> : null}
+              {post.scriptureText ? <blockquote className="daily-qt-scripture-text">{post.scriptureText}</blockquote> : null}
               <div
                 className="daily-qt-detail__content"
                 dangerouslySetInnerHTML={{ __html: html }}

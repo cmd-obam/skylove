@@ -26,6 +26,7 @@ function BoardRichEditor({
   disabled = false,
   stickyToolbar = false,
   showCharacterCount = false,
+  hideMediaTools = false,
   onEditorReady,
 }) {
   const fileInputRef = useRef(null)
@@ -253,6 +254,7 @@ function BoardRichEditor({
           onInsertImage={handleInsertImageClick}
           onInsertVideo={handleInsertVideoClick}
           uploading={uploading}
+          hideMediaTools={hideMediaTools}
         />
         <EditorContent editor={editor} />
         <input

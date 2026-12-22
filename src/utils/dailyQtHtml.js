@@ -325,6 +325,15 @@ export function getDailyQtExcerpt(html) {
   return other
 }
 
+/** New meditation posts preview the meditation body. Older QT posts keep the previous excerpt. */
+export function getDailyMeditationExcerpt(post) {
+  if (String(post?.scriptureText || '').trim()) {
+    return plainTextFromDailyQtHtml(post?.content)
+  }
+
+  return getDailyQtExcerpt(post?.content)
+}
+
 export function plainTextFromDailyQtHtml(html) {
   return String(html || '')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
