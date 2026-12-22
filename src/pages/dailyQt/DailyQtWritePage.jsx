@@ -463,7 +463,7 @@ function DailyQtWritePage({ mode = 'create' }) {
         <div className="daily-qt-shell">
           <section className="daily-qt-card">
             <h1 className="daily-qt-section-title">일일 큐티 작성</h1>
-            <p className="daily-qt-notice">일일 큐티는 읽기만 할 수 있습니다. 작성 권한이 있는 관리자만 글을 등록할 수 있습니다.</p>
+            <p className="daily-qt-notice">일일 큐티는 회원이 읽을 수 있습니다. 글 작성, 수정, 삭제는 최고관리자와 담임목사만 할 수 있습니다.</p>
             <div className="daily-qt-form__actions">
               <Link to={DAILY_QT_PATH} className="daily-qt-secondary-button">목록으로</Link>
             </div>
