@@ -152,6 +152,27 @@ export const CLERGY_GROUPS = [
         photoUrl: kimNamyeonPhoto,
         sortOrder: 4,
       },
+      {
+        id: 'clergy-choi-seongmin',
+        name: '최성민',
+        role: '집사',
+        photoUrl: choiSeongminPhoto,
+        sortOrder: 5,
+      },
+      {
+        id: 'clergy-kim-hyemi',
+        name: '김혜미',
+        role: '집사',
+        photoUrl: kimHyemiPhoto,
+        sortOrder: 6,
+      },
+      {
+        id: 'clergy-kim-hyeju',
+        name: '김혜주',
+        role: '집사',
+        photoUrl: kimHyejuPhoto,
+        sortOrder: 7,
+      },
     ],
   },
 ]
