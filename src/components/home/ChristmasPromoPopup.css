@@ -62,13 +62,98 @@
   object-fit: contain;
   object-position: center;
   opacity: 0;
+  visibility: hidden;
+  z-index: 0;
   pointer-events: none;
-  transition: opacity var(--xmas-fade, 300ms) ease;
+  transition:
+    opacity var(--xmas-fade, 300ms) ease,
+    visibility 0s linear var(--xmas-fade, 300ms);
   user-select: none;
 }
 
 .xmas-promo__slide--active {
   opacity: 1;
+  visibility: visible;
+  z-index: 1;
+  transition:
+    opacity var(--xmas-fade, 300ms) ease,
+    visibility 0s linear 0s;
+}
+
+.xmas-promo__panel--meditation {
+  width: min(500px, 92vw);
+  background: #f4f9fd;
+  border-color: rgba(77, 163, 237, 0.7);
+}
+
+.xmas-promo__panel--meditation .xmas-promo__frame {
+  height: min(460px, 68dvh);
+  background: #f4f9fd;
+}
+
+.xmas-promo__meditation {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.85rem;
+  padding: 2.6rem 1.1rem 1.6rem;
+  background: #f4f9fd;
+  box-sizing: border-box;
+}
+
+.xmas-promo__meditation-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 46%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.xmas-promo__meditation-copy {
+  text-align: center;
+  color: #1f3a5f;
+}
+
+.xmas-promo__meditation-eyebrow {
+  margin: 0;
+  color: #5a7189;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.xmas-promo__meditation-title {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
+.xmas-promo__meditation-subtitle {
+  margin: 0.45rem 0 0;
+  color: #3d5368;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.xmas-promo__join--meditation {
+  border-color: #2f6fad;
+  background: #1f3a5f;
+  color: #fff;
+}
+
+.xmas-promo__panel--meditation .xmas-promo__actions {
+  background: #f4f9fd;
+}
+
+.xmas-promo__panel--meditation .xmas-promo__hide {
+  color: #1f3a5f;
+}
+
+.xmas-promo__panel--meditation .xmas-promo__dismiss {
+  border-color: #2f6fad;
+  color: #1f3a5f;
 }
 
 .xmas-promo__close,
