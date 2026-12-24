@@ -81,79 +81,173 @@
 }
 
 .xmas-promo__panel--meditation {
-  width: min(500px, 92vw);
-  background: #f4f9fd;
-  border-color: rgba(77, 163, 237, 0.7);
+  width: min(460px, 92vw);
+  background: #fbf6ee;
+  border: 1px solid rgba(196, 168, 122, 0.45);
+  border-radius: 20px !important;
+  box-shadow: 0 18px 40px rgba(48, 36, 22, 0.22);
+  animation: meditation-pop 260ms ease;
 }
 
 .xmas-promo__panel--meditation .xmas-promo__frame {
-  height: min(460px, 68dvh);
-  background: #f4f9fd;
+  height: auto;
+  background: #fbf6ee;
+}
+
+.xmas-promo__panel--meditation .xmas-promo__meditation.xmas-promo__slide {
+  position: relative;
+  inset: auto;
+  height: auto;
 }
 
 .xmas-promo__meditation {
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 0.85rem;
-  padding: 2.6rem 1.1rem 1.6rem;
-  background: #f4f9fd;
+  background: #fbf6ee;
   box-sizing: border-box;
+}
+
+.xmas-promo__meditation-visual {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #efe4d4;
 }
 
 .xmas-promo__meditation-image {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 46%;
-  object-fit: contain;
+  height: 100%;
+  object-fit: cover;
   object-position: center;
 }
 
+.xmas-promo__meditation-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 42%;
+  background: linear-gradient(180deg, rgba(251, 246, 238, 0) 0%, #fbf6ee 100%);
+  pointer-events: none;
+}
+
 .xmas-promo__meditation-copy {
+  padding: 0.15rem 1.25rem 0.35rem;
   text-align: center;
   color: #1f3a5f;
 }
 
+.xmas-promo__meditation-date {
+  margin: 0 0 0.35rem;
+  color: #7a6a58;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
 .xmas-promo__meditation-eyebrow {
   margin: 0;
-  color: #5a7189;
-  font-size: 0.75rem;
+  color: #6d7f90;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
 }
 
 .xmas-promo__meditation-title {
   display: block;
-  margin-top: 0.35rem;
-  font-size: 1.7rem;
-  line-height: 1.2;
+  margin-top: 0.2rem;
+  color: #16324f;
+  font-size: 1.85rem;
+  line-height: 1.15;
 }
 
 .xmas-promo__meditation-subtitle {
-  margin: 0.45rem 0 0;
-  color: #3d5368;
+  margin: 0.2rem 0 0;
+  color: #4d5d6c;
   font-size: 0.95rem;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
-.xmas-promo__join--meditation {
-  border-color: #2f6fad;
-  background: #1f3a5f;
-  color: #fff;
+.xmas-promo__panel--meditation .xmas-promo__close {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.82);
+  color: #1f3a5f;
+  box-shadow: 0 4px 12px rgba(32, 24, 16, 0.16);
 }
 
 .xmas-promo__panel--meditation .xmas-promo__actions {
-  background: #f4f9fd;
+  gap: 0.55rem;
+  padding: 0.7rem 1rem 0.9rem;
+  background: #fbf6ee;
 }
 
-.xmas-promo__panel--meditation .xmas-promo__hide {
-  color: #1f3a5f;
+.xmas-promo__panel--meditation .xmas-promo__hide,
+.xmas-promo__panel--meditation .xmas-promo__dismiss {
+  color: #4d5d6c;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.xmas-promo__panel--meditation .xmas-promo__hide input {
+  accent-color: #1f4e79;
 }
 
 .xmas-promo__panel--meditation .xmas-promo__dismiss {
-  border-color: #2f6fad;
+  min-height: 40px;
+  border-color: rgba(31, 58, 95, 0.35);
   color: #1f3a5f;
+}
+
+.xmas-promo__join--live.xmas-promo__join--meditation {
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px !important;
+  background: #1f4e79;
+  color: #fff;
+}
+
+.xmas-promo__join-arrow {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+@keyframes meditation-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-promo__panel--meditation {
+    animation: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .xmas-promo__meditation-visual {
+    max-height: 32dvh;
+  }
+
+  .xmas-promo__meditation-title {
+    font-size: 1.6rem;
+  }
+
+  .xmas-promo__meditation-copy {
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
 }
 
 .xmas-promo__close,

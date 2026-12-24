@@ -20,8 +20,11 @@ import {
   clampPromoSlideIndex,
   isHomePromoHiddenToday,
 } from '@/data/homePromoSlides'
+import { useAuth } from '@/contexts/AuthContext'
 import { useDailyQtAccess } from '@/hooks/useDailyQtAccess'
 import { fetchDailyQtFeaturedPost } from '@/services/dailyQt/posts'
+import { buildLoginRedirectPath } from '@/utils/loginRedirect'
+import { formatSeoulMeditationDate } from '@/data/homePromoSlides'
 import './ChristmasPromoPopup.css'
 
 const SLIDE_IMAGES = {
@@ -43,10 +46,11 @@ function readHiddenToday() {
 }
 
 function HomePromoPopups() {
+  const { isLoggedIn, loading: authLoading } = useAuth()
   const { canAccess, loading, status } = useDailyQtAccess()
   const accessReady = !loading && status !== 'checking'
   const christmasActive = giftThiefPromoPhase(new Date()) !== 'closed'
-  const meditationActive = accessReady && canAccess
+  const meditationActive = true
   const slides = buildHomePromoSlides({ christmasActive, meditationActive })
   const [hiddenToday, setHiddenToday] = useState(readHiddenToday)
   const [dismissed, setDismissed] = useState(false)
@@ -58,36 +62,43 @@ function HomePromoPopups() {
   const safeIndex = clampPromoSlideIndex(index, slideCount)
   const current = slides[safeIndex] || null
   const multi = slideCount > 1
-  const open = !hiddenToday && !dismissed && slideCount > 0 && (christmasActive || accessReady)
+  const open = !hiddenToday && !dismissed && slideCount > 0
 
   useEffect(() => {
     setIndex((currentIndex) => clampPromoSlideIndex(currentIndex, slideCount))
   }, [slideCount])
 
   useEffect(() => {
-    if (!meditationActive) {
+    if (!isLoggedIn || !accessReady || !canAccess) {
+      setMeditationPath(DAILY_QT_PATH)
       return undefined
     }
 
     let cancelled = false
 
     async function load() {
-      const result = await fetchDailyQtFeaturedPost()
-      if (cancelled) {
-        return
+      try {
+        const result = await fetchDailyQtFeaturedPost()
+        if (cancelled) {
+          return
+        }
+        if (result.isToday && result.post?.id) {
+          setMeditationPath(dailyQtDetailPath(result.post.id))
+          return
+        }
+      } catch {
+        // Keep the list path when the featured post cannot be loaded.
       }
-      if (result.post?.id) {
-        setMeditationPath(dailyQtDetailPath(result.post.id))
-        return
+      if (!cancelled) {
+        setMeditationPath(DAILY_QT_PATH)
       }
-      setMeditationPath(DAILY_QT_PATH)
     }
 
     load()
     return () => {
       cancelled = true
     }
-  }, [meditationActive])
+  }, [accessReady, canAccess, isLoggedIn])
 
   const dismiss = useCallback((persistHide) => {
     const today = seoulDateKey(new Date())
@@ -174,14 +185,20 @@ function HomePromoPopups() {
 
   const frameSlide = christmasActive ? slides.find((slide) => slide.type === 'christmas') : current
   const ctaIsMeditation = current.type === 'meditation'
-  const ctaPath = ctaIsMeditation ? meditationPath : GIFT_THIEF_PATH
-  const ctaLabel = ctaIsMeditation ? '매일 묵상 바로가기' : '이벤트 참여하기'
+  const guestMeditation = ctaIsMeditation && !authLoading && !isLoggedIn
+  const ctaPath = ctaIsMeditation
+    ? (guestMeditation ? buildLoginRedirectPath(DAILY_QT_PATH) : meditationPath)
+    : GIFT_THIEF_PATH
+  const ctaLabel = ctaIsMeditation
+    ? (guestMeditation ? '로그인하고 매일 묵상 보기' : '매일 묵상 바로가기')
+    : '이벤트 참여하기'
+  const meditationDate = formatSeoulMeditationDate(new Date())
 
   return (
     <div className="xmas-promo" role="presentation">
       <div className="xmas-promo__backdrop" />
       <div
-        className={`xmas-promo__panel${christmasActive ? '' : ' xmas-promo__panel--meditation'}`}
+        className={`xmas-promo__panel${ctaIsMeditation ? ' xmas-promo__panel--meditation' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={ctaIsMeditation ? '매일 묵상' : GIFT_THIEF_TITLE}
@@ -216,13 +233,17 @@ function HomePromoPopups() {
                   className={active ? 'xmas-promo__slide xmas-promo__meditation xmas-promo__slide--active' : 'xmas-promo__slide xmas-promo__meditation'}
                   aria-hidden={active ? undefined : true}
                 >
-                  <img
-                    className="xmas-promo__meditation-image"
-                    src={SLIDE_IMAGES[slide.imageKey]}
-                    alt={slide.alt}
-                    draggable="false"
-                  />
+                  <div className="xmas-promo__meditation-visual">
+                    <img
+                      className="xmas-promo__meditation-image"
+                      src={SLIDE_IMAGES[slide.imageKey]}
+                      alt={slide.alt}
+                      draggable="false"
+                    />
+                    <span className="xmas-promo__meditation-fade" aria-hidden="true" />
+                  </div>
                   <div className="xmas-promo__meditation-copy">
+                    <p className="xmas-promo__meditation-date">{meditationDate}</p>
                     <p className="xmas-promo__meditation-eyebrow">DAILY MEDITATION</p>
                     <strong className="xmas-promo__meditation-title">매일 묵상</strong>
                     <p className="xmas-promo__meditation-subtitle">하루의 시작을 하나님의 말씀과 함께</p>
@@ -283,9 +304,16 @@ function HomePromoPopups() {
           <Link
             className={`xmas-promo__join xmas-promo__join--live${ctaIsMeditation ? ' xmas-promo__join--meditation' : ''}`}
             to={ctaPath}
-            onClick={() => dismiss(hideToday)}
+            onClick={(event) => {
+              if (ctaIsMeditation && authLoading) {
+                event.preventDefault()
+                return
+              }
+              dismiss(hideToday)
+            }}
           >
-            {ctaLabel}
+            <span>{ctaLabel}</span>
+            {ctaIsMeditation ? <span className="xmas-promo__join-arrow" aria-hidden="true" /> : null}
           </Link>
           <div className="xmas-promo__row">
             <label className="xmas-promo__hide">

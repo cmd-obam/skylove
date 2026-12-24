@@ -66,3 +66,12 @@ export function clampPromoSlideIndex(index, count) {
 export function isHomePromoHiddenToday(hiddenDates = [], today = '') {
   return hiddenDates.some((value) => value && value === today)
 }
+
+export function formatSeoulMeditationDate(date = new Date()) {
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  }).format(date)
+}

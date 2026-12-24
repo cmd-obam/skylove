@@ -1,6 +1,7 @@
 import {
   buildHomePromoSlides,
   clampPromoSlideIndex,
+  formatSeoulMeditationDate,
   isHomePromoHiddenToday,
 } from '../src/data/homePromoSlides.js'
 import { nextPromoSlide } from '../src/data/giftThiefPromo.js'
@@ -11,10 +12,14 @@ function assert(condition, message) {
   }
 }
 
-const guestSlides = buildHomePromoSlides({ christmasActive: true, meditationActive: false })
-assert(guestSlides.length === 2, 'guest sees two christmas slides')
+const guestSlides = buildHomePromoSlides({ christmasActive: true, meditationActive: true })
+assert(guestSlides.length === 3, 'guest sees christmas slides and meditation')
 assert(guestSlides[0].id === 'christmas-event-01', 'first slide is christmas image 1')
 assert(guestSlides[1].id === 'christmas-event-02', 'second slide is christmas image 2')
+assert(guestSlides[2].id === 'daily-meditation', 'guest also sees the meditation slide')
+
+const christmasOnly = buildHomePromoSlides({ christmasActive: true, meditationActive: false })
+assert(christmasOnly.length === 2, 'christmas slides stay available without meditation')
 
 const adminSlides = buildHomePromoSlides({ christmasActive: true, meditationActive: true })
 assert(adminSlides.length === 3, 'admin sees three slides')
@@ -34,5 +39,9 @@ assert(nextPromoSlide(0, 3, -1) === 2, 'first slide wraps to the last')
 assert(clampPromoSlideIndex(4, 2) === 1, 'index clamps when the slide list shrinks')
 assert(isHomePromoHiddenToday(['2026-12-22'], '2026-12-22'), 'today hide key suppresses the popup')
 assert(!isHomePromoHiddenToday(['2026-12-21'], '2026-12-22'), 'yesterday hide key does not suppress today')
+assert(
+  formatSeoulMeditationDate(new Date('2026-12-24T03:00:00+09:00')) === '12월 24일 목요일',
+  'meditation date uses the Seoul calendar day',
+)
 
 console.log('home promo slide checks passed')
