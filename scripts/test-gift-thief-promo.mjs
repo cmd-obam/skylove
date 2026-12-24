@@ -6,6 +6,7 @@ import test from 'node:test'
 import {
   GIFT_THIEF_OPEN_LABEL,
   GIFT_THIEF_TITLE,
+  giftThiefPlayOpen,
   giftThiefPromoPhase,
   giftThiefRankingOpen,
   nextPromoSlide,
@@ -32,6 +33,9 @@ test('홍보는 12월 10일부터이고 랭킹은 12월 18일부터 23일까지�
   assert.equal(giftThiefRankingOpen(atSeoul('2026-12-18', '00:00:00')), true)
   assert.equal(giftThiefRankingOpen(atSeoul('2026-12-23', '23:59:59')), true)
   assert.equal(giftThiefRankingOpen(atSeoul('2026-12-24', '00:00:00')), false)
+  assert.equal(giftThiefPlayOpen(atSeoul('2026-12-17', '23:59:59')), true)
+  assert.equal(giftThiefPlayOpen(atSeoul('2026-12-23', '23:59:59')), true)
+  assert.equal(giftThiefPlayOpen(atSeoul('2026-12-24', '00:00:00')), false)
   assert.equal(new Intl.DateTimeFormat('en-CA', { timeZone: SEOUL }).resolvedOptions().timeZone, SEOUL)
 })
 

@@ -43,7 +43,7 @@ test('추수게임은 최고관리자만, 나도 산타크로스가 되어는 �
     })),
     [
       { title: '추수게임', path: '/thanksgiving-game', requiresSuperAdmin: true, requiresGiftThief: undefined },
-      { title: '나도 산타크로스가 되어', path: '/gift-thief', requiresSuperAdmin: undefined, requiresGiftThief: true },
+      { title: '나도 산타크로스가 되어 랭킹', path: '/gift-thief', requiresSuperAdmin: undefined, requiresGiftThief: true },
     ],
   )
 
@@ -81,7 +81,7 @@ test('로그인한 회원은 나도 산타크로스가 되어를 본다', () => 
   assert.deepEqual(titlesFor({ isLoggedIn: true, isSuperAdmin: false, canPlayGiftThief: true }), [
     { title: '새가족 안내', children: ['새가족 안내'] },
     { title: '중보기도', children: ['중보기도'] },
-    { title: '이벤트', children: ['나도 산타크로스가 되어'] },
+    { title: '이벤트', children: ['나도 산타크로스가 되어 랭킹'] },
   ])
 })
 
@@ -89,6 +89,6 @@ test('최고관리자는 중보기도와 이벤트 하위 메뉴를 모두 본�
   assert.deepEqual(titlesFor({ isLoggedIn: true, isSuperAdmin: true, canPlayGiftThief: true }), [
     { title: '새가족 안내', children: ['새가족 안내'] },
     { title: '중보기도', children: ['중보기도'] },
-    { title: '이벤트', children: ['추수게임', '나도 산타크로스가 되어'] },
+    { title: '이벤트', children: ['추수게임', '나도 산타크로스가 되어 랭킹'] },
   ])
 })

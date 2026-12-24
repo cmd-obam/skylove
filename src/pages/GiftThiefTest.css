@@ -278,6 +278,31 @@ body.gt-game-active .gt-stage--session {
   letter-spacing: 0.08em;
 }
 
+.gt-page--ranking .gt-column {
+  width: min(100%, 58rem);
+}
+
+.gt-ranking-page {
+  margin-top: 1.35rem;
+  overflow: hidden;
+  border: 1px solid rgba(16, 32, 51, 0.18);
+  border-radius: 16px;
+  background: #102033;
+  box-shadow: 0 12px 32px rgba(31, 58, 95, 0.08);
+}
+
+.gt-ranking-page .gt-rank {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  min-height: 28rem;
+  padding: 1rem 1.05rem 1.15rem;
+}
+
+.gt-ranking-page .gt-rank__list {
+  max-height: min(32rem, 62dvh);
+}
+
 .gt-ranking-layer {
   position: absolute;
   inset: 0;

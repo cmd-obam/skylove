@@ -5,7 +5,7 @@ import { GIFT_THIEF_TITLE } from './giftThiefPromo.js'
  * Set EVENT_MENU_ENABLED to false to hide the Event nav item.
  * Pages and stored game data stay in place.
  * Thanksgiving stays super_admin only while THANKSGIVING_GAME_SUPER_ADMIN_ONLY
- * is true. Gift thief is open to every logged-in member.
+ * is true. Gift thief ranking is open to every logged-in member.
  */
 export const EVENT_MENU_ENABLED = true
 
@@ -25,7 +25,7 @@ export const EVENT_MENU_ITEM = {
       requiresSuperAdmin: true,
     },
     {
-      title: GIFT_THIEF_TITLE,
+      title: `${GIFT_THIEF_TITLE} 랭킹`,
       path: GIFT_THIEF_PATH,
       requiresGiftThief: true,
     },

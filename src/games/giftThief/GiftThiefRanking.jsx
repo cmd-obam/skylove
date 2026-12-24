@@ -78,6 +78,7 @@ function GiftThiefRanking({
   coins = null,
   gifts = 0,
   record = null,
+  page = false,
 }) {
   const [attempt, setAttempt] = useState(0)
   const [status, setStatus] = useState('loading')
@@ -126,17 +127,19 @@ function GiftThiefRanking({
   const boardReady = status === 'ready' || status === 'empty'
 
   return (
-    <section className="gt-rank" aria-label={`${GIFT_THIEF_TITLE} 랭킹`}>
-      <header className="gt-rank__header">
-        <h2 className="gt-rank__title">{GIFT_THIEF_TITLE} 랭킹</h2>
-        {onClose ? (
-          <button type="button" className="gt-rank__close" aria-label="닫기" onClick={onClose}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        ) : null}
-      </header>
+    <section className={page ? 'gt-rank gt-rank--page' : 'gt-rank'} aria-label={`${GIFT_THIEF_TITLE} 랭킹`}>
+      {page && !onClose ? null : (
+        <header className="gt-rank__header">
+          <h2 className="gt-rank__title">{GIFT_THIEF_TITLE} 랭킹</h2>
+          {onClose ? (
+            <button type="button" className="gt-rank__close" aria-label="닫기" onClick={onClose}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          ) : null}
+        </header>
+      )}
       {showRun && score ? (
         <p className="gt-rank__summary">
           <span>순위 {rankLabel}</span>

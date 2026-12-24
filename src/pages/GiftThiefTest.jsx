@@ -4,7 +4,12 @@ import GiftThiefGuide from '@/games/giftThief/GiftThiefGuide'
 import GiftThiefRanking from '@/games/giftThief/GiftThiefRanking'
 import GiftThiefStory from '@/games/giftThief/GiftThiefStory'
 import mainScreenUrl from '@/games/giftThief/Main Screen.png'
-import { GIFT_THIEF_TITLE, applyGiftThiefPageMeta } from '@/data/giftThiefPromo'
+import {
+  GIFT_THIEF_ENDED_NOTICE,
+  GIFT_THIEF_TITLE,
+  applyGiftThiefPageMeta,
+  giftThiefPlayOpen,
+} from '@/data/giftThiefPromo'
 import {
   PAUSE_MESSAGE,
   ROTATE_MESSAGE,
@@ -267,6 +272,9 @@ function GiftThiefTest() {
   }, [phase])
 
   const handleStart = async () => {
+    if (!giftThiefPlayOpen()) {
+      return
+    }
     const stage = stageRef.current
     const nextHandheld = detectHandheld()
     const fullscreenResult = await requestStageFullscreen(stage)
@@ -315,6 +323,7 @@ function GiftThiefTest() {
     userExitRef.current = false
   }
 
+  const playOpen = giftThiefPlayOpen()
   const screenName = resolveGiftThiefScreen({
     phase,
     handheld,
@@ -333,6 +342,25 @@ function GiftThiefTest() {
   ]
     .filter(Boolean)
     .join(' ')
+
+  if (!playOpen) {
+    return (
+      <div className="gt-page gt-page--ranking">
+        <div className="gt-column">
+          <div className="gt-page__intro">
+            <p className="gt-kicker">이벤트</p>
+            <h1 className="gt-title">{GIFT_THIEF_TITLE} 랭킹</h1>
+            <p className="gt-notice" role="status">
+              {GIFT_THIEF_ENDED_NOTICE}
+            </p>
+          </div>
+          <div className="gt-ranking-page">
+            <GiftThiefRanking page />
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className={`gt-page${handheld ? ' gt-page--handheld' : ' gt-page--desktop'}`}>

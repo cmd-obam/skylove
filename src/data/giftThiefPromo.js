@@ -49,6 +49,15 @@ export function giftThiefRankingOpen(date = new Date()) {
   return giftThiefPromoPhase(date) === 'open'
 }
 
+/** Play stays open through the preview and ranking days. After that, ranking only. */
+export function giftThiefPlayOpen(date = new Date()) {
+  const phase = giftThiefPromoPhase(date)
+  return phase === 'preview' || phase === 'open'
+}
+
+export const GIFT_THIEF_ENDED_NOTICE =
+  '미니게임이 종료되어 랭킹만 확인할 수 있습니다.'
+
 export function shouldShowGiftThiefPromo({
   pathname = '/',
   now = new Date(),

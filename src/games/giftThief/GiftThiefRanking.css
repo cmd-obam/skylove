@@ -219,6 +219,10 @@
   list-style: none;
 }
 
+.gt-rank--page .gt-rank__list {
+  max-height: min(32rem, 62dvh);
+}
+
 .gt-rank__row {
   min-height: 36px;
   padding: 0 0.1rem;
