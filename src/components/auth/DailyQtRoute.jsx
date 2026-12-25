@@ -1,18 +1,28 @@
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import AccessDeniedModal from '@/components/auth/AccessDeniedModal'
+import LoginRequiredModal from '@/components/auth/LoginRequiredModal'
+import { useAuth } from '@/contexts/AuthContext'
 import { useDailyQtAccess } from '@/hooks/useDailyQtAccess'
+import { buildLoginRedirectPath } from '@/utils/loginRedirect'
 import { useCallback } from 'react'
 import '@/pages/dailyQt/DailyQt.css'
 
 function DailyQtRoute({ children }) {
+  const { isLoggedIn, loading: authLoading } = useAuth()
   const { status, canAccess, retry, message } = useDailyQtAccess()
   const navigate = useNavigate()
+  const location = useLocation()
+  const returnPath = `${location.pathname}${location.search}${location.hash}`
 
   const goHome = useCallback(() => {
     navigate('/', { replace: true })
   }, [navigate])
 
-  if (status === 'checking' || (status === 'revalidating' && !canAccess)) {
+  const goToLogin = useCallback(() => {
+    navigate(buildLoginRedirectPath(returnPath), { replace: true })
+  }, [navigate, returnPath])
+
+  if (authLoading || status === 'checking' || (status === 'revalidating' && !canAccess)) {
     return (
       <div className="daily-qt-page">
         <div className="daily-qt-shell">
@@ -22,6 +32,10 @@ function DailyQtRoute({ children }) {
         </div>
       </div>
     )
+  }
+
+  if (!isLoggedIn) {
+    return <LoginRequiredModal isOpen onLogin={goToLogin} />
   }
 
   if (status === 'error') {

@@ -12,11 +12,14 @@ function assert(condition, message) {
   }
 }
 
-const guestSlides = buildHomePromoSlides({ christmasActive: true, meditationActive: true })
-assert(guestSlides.length === 3, 'guest sees christmas slides and meditation')
+const guestSlides = buildHomePromoSlides({ christmasActive: true, meditationActive: false })
+assert(guestSlides.length === 2, 'guest does not see the meditation slide')
 assert(guestSlides[0].id === 'christmas-event-01', 'first slide is christmas image 1')
 assert(guestSlides[1].id === 'christmas-event-02', 'second slide is christmas image 2')
-assert(guestSlides[2].id === 'daily-meditation', 'guest also sees the meditation slide')
+
+const memberSlides = buildHomePromoSlides({ christmasActive: true, meditationActive: true })
+assert(memberSlides.length === 3, 'logged-in member sees christmas slides and meditation')
+assert(memberSlides[2].id === 'daily-meditation', 'member also sees the meditation slide')
 
 const christmasOnly = buildHomePromoSlides({ christmasActive: true, meditationActive: false })
 assert(christmasOnly.length === 2, 'christmas slides stay available without meditation')

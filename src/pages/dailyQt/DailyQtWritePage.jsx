@@ -329,7 +329,7 @@ function DailyQtWritePage({ mode = 'create' }) {
         <div className="daily-qt-shell">
           <section className="daily-qt-card">
             <h1 className="daily-qt-section-title">매일 묵상 작성</h1>
-            <p className="daily-qt-notice">매일 묵상 글은 최고관리자만 작성하고 수정할 수 있습니다.</p>
+            <p className="daily-qt-notice">매일 묵상 글은 담임목사와 최고관리자만 작성하고 수정할 수 있습니다.</p>
             <div className="daily-qt-form__actions">
               <Link to={DAILY_QT_PATH} className="daily-qt-secondary-button">목록으로</Link>
             </div>

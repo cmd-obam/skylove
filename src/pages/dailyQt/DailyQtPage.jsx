@@ -232,15 +232,15 @@ function DailyQtPage() {
     <div className="daily-qt-page">
       <DailyQtHero />
       <div className="daily-qt-shell">
-        <div className="daily-qt-layout">
-          <div className="daily-qt-write-slot">
-            {canWrite ? (
+        <div className={`daily-qt-layout${canWrite ? '' : ' daily-qt-layout--reader'}`}>
+          {canWrite ? (
+            <div className="daily-qt-write-slot">
               <Link to={DAILY_QT_WRITE_PATH} className="daily-qt-write-button">
                 <FiEdit3 aria-hidden="true" />
                 매일 묵상 작성하기
               </Link>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
 
           <div className="daily-qt-main">
             <section className="daily-qt-card" aria-labelledby="daily-qt-featured-title">

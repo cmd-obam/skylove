@@ -50,7 +50,7 @@ function HomePromoPopups() {
   const { canAccess, loading, status } = useDailyQtAccess()
   const accessReady = !loading && status !== 'checking'
   const christmasActive = giftThiefPromoPhase(new Date()) !== 'closed'
-  const meditationActive = true
+  const meditationActive = Boolean(isLoggedIn && accessReady && canAccess)
   const slides = buildHomePromoSlides({ christmasActive, meditationActive })
   const [hiddenToday, setHiddenToday] = useState(readHiddenToday)
   const [dismissed, setDismissed] = useState(false)
@@ -82,7 +82,7 @@ function HomePromoPopups() {
         if (cancelled) {
           return
         }
-        if (result.isToday && result.post?.id) {
+        if (result.post?.id) {
           setMeditationPath(dailyQtDetailPath(result.post.id))
           return
         }

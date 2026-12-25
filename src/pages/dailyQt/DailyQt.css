@@ -89,6 +89,11 @@
   align-items: start;
 }
 
+.daily-qt-layout--reader {
+  grid-template-areas:
+    "participants main calendar";
+}
+
 .daily-qt-write-slot { grid-area: write; }
 .daily-qt-main { grid-area: main; }
 .daily-qt-calendar-slot { grid-area: calendar; }
@@ -835,6 +840,13 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "write"
+      "main"
+      "calendar"
+      "participants";
+  }
+
+  .daily-qt-layout--reader {
+    grid-template-areas:
       "main"
       "calendar"
       "participants";

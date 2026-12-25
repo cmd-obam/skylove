@@ -54,6 +54,7 @@ import MemberRoute from '@/components/auth/MemberRoute'
 import GiftThiefRoute from '@/components/auth/GiftThiefRoute'
 import SuperAdminRoute from '@/components/auth/SuperAdminRoute'
 import DailyQtRoute from '@/components/auth/DailyQtRoute'
+import DailyQtWriteRoute from '@/components/auth/DailyQtWriteRoute'
 import DailyQtPage from '@/pages/dailyQt/DailyQtPage'
 import DailyQtDetailPage from '@/pages/dailyQt/DailyQtDetailPage'
 import DailyQtWritePage, { DailyQtEditPage } from '@/pages/dailyQt/DailyQtWritePage'
@@ -162,8 +163,10 @@ function App() {
             </Route>
             <Route element={<DailyQtRoute />}>
               <Route path="/daily-qt" element={<DailyQtPage />} />
-              <Route path="/daily-qt/write" element={<DailyQtWritePage />} />
-              <Route path="/daily-qt/:id/edit" element={<DailyQtEditPage />} />
+              <Route element={<DailyQtWriteRoute />}>
+                <Route path="/daily-qt/write" element={<DailyQtWritePage />} />
+                <Route path="/daily-qt/:id/edit" element={<DailyQtEditPage />} />
+              </Route>
               <Route path="/daily-qt/:id" element={<DailyQtDetailPage />} />
             </Route>
             <Route path="/login" element={<Auth />} />

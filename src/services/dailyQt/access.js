@@ -66,7 +66,7 @@ function mapAccess(row, userId) {
   const canAccess = row.can_access === true
   return {
     userId,
-    mode: row.mode === 'public' ? 'public' : 'review',
+    mode: row.mode === 'public' || row.mode === 'members' ? row.mode : 'review',
     canAccess,
     canWrite: row.can_write === true,
     canReadDrafts: row.can_read_drafts === true,
