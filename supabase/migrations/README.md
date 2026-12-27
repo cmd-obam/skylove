@@ -172,3 +172,13 @@ supabase/migrations/100_daily_qt_members_mode.sql
 ```
 
 적용 후 로그인한 회원은 공개된 매일 묵상을 읽을 수 있습니다. 작성과 관리는 최고관리자와 담임목사만 할 수 있습니다. 비회원은 게시글과 이미지를 볼 수 없습니다. 기존 게시글 데이터는 바꾸지 않습니다.
+
+## 매일 묵상 이미지 설명 (101)
+
+Supabase SQL Editor에서 아래 파일 전체를 한 번 실행하세요.
+
+```
+supabase/migrations/101_daily_qt_image_description.sql
+```
+
+기존 게시글과 이미지는 바꾸지 않습니다. 적용 전에는 이미지 설명을 저장할 수 없습니다.

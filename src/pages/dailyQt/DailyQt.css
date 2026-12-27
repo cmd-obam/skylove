@@ -556,6 +556,40 @@
   object-fit: contain;
 }
 
+.daily-qt-detail__figure {
+  margin: 0 0 1.75rem;
+  padding: 0;
+}
+
+.daily-qt-detail__figure .daily-qt-detail__thumb {
+  margin-bottom: 0;
+}
+
+.daily-qt-image-description {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 12px 0 0;
+  color: #59636E;
+  font-size: 16px;
+  line-height: 1.7;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.daily-qt-preview--mobile .daily-qt-image-description {
+  font-size: 15px;
+}
+
+.daily-qt-form .daily-qt-image-description-input {
+  width: 100%;
+  min-height: 8.5rem;
+  padding: 0.7rem 0.85rem;
+  line-height: 1.7;
+  resize: vertical;
+  white-space: pre-wrap;
+}
+
 .daily-qt-scripture-text {
   margin: 0 0 1.75rem;
   padding: 1.25rem 1.5rem;
@@ -877,6 +911,10 @@
   .daily-qt-scripture-text {
     padding: 1rem 1.1rem;
     font-size: 17px;
+  }
+
+  .daily-qt-image-description {
+    font-size: 15px;
   }
 
   .daily-qt-hero__subtitle {

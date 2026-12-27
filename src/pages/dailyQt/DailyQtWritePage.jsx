@@ -88,6 +88,7 @@ function DailyQtWritePage({ mode = 'create' }) {
   const [title, setTitle] = useState('')
   const [qtDate, setQtDate] = useState(getKoreaDateString())
   const [scriptureText, setScriptureText] = useState('')
+  const [imageDescription, setImageDescription] = useState('')
   const [content, setContent] = useState('')
   const [thumbnail, setThumbnail] = useState(null)
   const [status, setStatus] = useState('published')
@@ -111,6 +112,7 @@ function DailyQtWritePage({ mode = 'create' }) {
     title,
     qtDate,
     scriptureText,
+    imageDescription,
     content,
     status,
     scheduleDate,
@@ -168,6 +170,7 @@ function DailyQtWritePage({ mode = 'create' }) {
         setTitle(post.title)
         setQtDate(post.qtDate)
         setScriptureText(post.scriptureText || '')
+        setImageDescription(post.imageDescription || '')
         setStatus(post.status === 'draft' ? 'published' : post.status)
         setContent(await hydrateDailyQtHtml(post.content, createDailyQtSignedUrl))
         if (post.publishedAt && post.status === 'scheduled') {
@@ -182,7 +185,7 @@ function DailyQtWritePage({ mode = 'create' }) {
       }
 
       const saved = readDraft(storageKey)
-      if (saved?.content || saved?.title || saved?.scriptureText) {
+      if (saved?.content || saved?.title || saved?.scriptureText || saved?.imageDescription) {
         setRestoreDraft(saved)
       }
 
@@ -216,6 +219,7 @@ function DailyQtWritePage({ mode = 'create' }) {
         title,
         qtDate,
         scriptureText,
+        imageDescription,
         content,
         status,
         scheduleDate,
@@ -227,7 +231,7 @@ function DailyQtWritePage({ mode = 'create' }) {
     }, 800)
 
     return () => window.clearTimeout(timer)
-  }, [content, isDirty, loading, qtDate, restoreDraft, scheduleDate, scheduleTime, scriptureText, status, storageKey, title])
+  }, [content, imageDescription, isDirty, loading, qtDate, restoreDraft, scheduleDate, scheduleTime, scriptureText, status, storageKey, title])
 
   const handleEditorReady = useCallback((editor) => {
     editorRef.current = editor
@@ -281,6 +285,7 @@ function DailyQtWritePage({ mode = 'create' }) {
       title: title.trim(),
       content,
       scriptureText,
+      imageDescription,
       thumbnailPath,
       qtDate,
       status: nextStatus,
@@ -396,6 +401,17 @@ function DailyQtWritePage({ mode = 'create' }) {
               </div>
 
               <label>
+                이미지 설명 (선택)
+                <textarea
+                  className="daily-qt-image-description-input"
+                  rows={5}
+                  value={imageDescription}
+                  onChange={(event) => setImageDescription(event.target.value)}
+                  placeholder="이미지에 대한 설명을 입력해주세요."
+                />
+              </label>
+
+              <label>
                 성경 말씀 {requireScripture ? <span className="daily-qt-required">필수</span> : null}
                 <textarea
                   ref={scriptureRef}
@@ -505,6 +521,7 @@ function DailyQtWritePage({ mode = 'create' }) {
               setTitle(restoreDraft.title || '')
               setQtDate(restoreDraft.qtDate || getKoreaDateString())
               setScriptureText(restoreDraft.scriptureText || '')
+              setImageDescription(restoreDraft.imageDescription || '')
               setContent(restoreDraft.content || '')
               setStatus(restoreDraft.status === 'scheduled' ? 'scheduled' : 'published')
               setScheduleDate(restoreDraft.scheduleDate || scheduleDefault.date)
@@ -533,7 +550,14 @@ function DailyQtWritePage({ mode = 'create' }) {
             <span>{getPublicDisplayName(profile)}</span>
             <span>묵상 날짜 {qtDate}</span>
           </p>
-          {previewThumb ? <img className="daily-qt-detail__thumb" src={previewThumb} alt="대표 이미지" /> : null}
+          {previewThumb ? (
+            <figure className="daily-qt-detail__figure">
+              <img className="daily-qt-detail__thumb" src={previewThumb} alt="대표 이미지" />
+              {imageDescription.trim() ? (
+                <figcaption className="daily-qt-image-description">{imageDescription}</figcaption>
+              ) : null}
+            </figure>
+          ) : null}
           {scriptureText.trim() ? <blockquote className="daily-qt-scripture-text">{scriptureText}</blockquote> : null}
           <div className="daily-qt-detail__content" dangerouslySetInnerHTML={{ __html: previewHtml }} />
         </article>

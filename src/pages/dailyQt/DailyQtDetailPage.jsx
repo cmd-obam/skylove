@@ -143,7 +143,14 @@ function DailyQtDetailPage() {
                 <span>묵상 날짜 {formatQtDate(post.qtDate)}</span>
                 <span>조회수 {post.viewCount}</span>
               </p>
-              {thumbnail ? <img className="daily-qt-detail__thumb" src={thumbnail} alt={`${post.title} 대표 이미지`} /> : null}
+              {thumbnail ? (
+                <figure className="daily-qt-detail__figure">
+                  <img className="daily-qt-detail__thumb" src={thumbnail} alt={`${post.title} 대표 이미지`} />
+                  {String(post.imageDescription || '').trim() ? (
+                    <figcaption className="daily-qt-image-description">{post.imageDescription}</figcaption>
+                  ) : null}
+                </figure>
+              ) : null}
               {post.scriptureText ? <blockquote className="daily-qt-scripture-text">{post.scriptureText}</blockquote> : null}
               <div
                 className="daily-qt-detail__content"
