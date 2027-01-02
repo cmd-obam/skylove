@@ -101,7 +101,7 @@ function ColorMenu({ label, value, colors, onChange }) {
   )
 }
 
-function BoardEditorToolbar({ editor, onInsertImage, onInsertVideo, uploading, hideMediaTools = false }) {
+function BoardEditorToolbar({ editor, onInsertImage, onInsertVideo, uploading, hideMediaTools = false, features = {} }) {
   const [linkOpen, setLinkOpen] = useState(false)
   const [linkUrl, setLinkUrl] = useState('https://')
   const [linkText, setLinkText] = useState('')
@@ -317,15 +317,21 @@ function BoardEditorToolbar({ editor, onInsertImage, onInsertVideo, uploading, h
         </ToolButton>
         {hideMediaTools ? null : (
           <>
-            <ToolButton title="본문 이미지 삽입" disabled={uploading} onClick={onInsertImage}>
-              <FiImage />
-            </ToolButton>
-            <ToolButton title="유튜브 주소로 영상 삽입" onClick={() => { setYoutubeOpen(true); setYoutubeError('') }}>
-              <FaYoutube />
-            </ToolButton>
-            <ToolButton title="컴퓨터 동영상 파일 올리기" disabled={uploading} onClick={onInsertVideo}>
-              <FiVideo />
-            </ToolButton>
+            {features.enableImage === false ? null : (
+              <ToolButton title="사진 추가" disabled={uploading} onClick={onInsertImage}>
+                <FiImage />
+              </ToolButton>
+            )}
+            {features.enableYoutube === false ? null : (
+              <ToolButton title="유튜브 영상 삽입" onClick={() => { setYoutubeOpen(true); setYoutubeError('') }}>
+                <FaYoutube />
+              </ToolButton>
+            )}
+            {features.enableVideo === false ? null : (
+              <ToolButton title="동영상 추가" disabled={uploading} onClick={onInsertVideo}>
+                <FiVideo />
+              </ToolButton>
+            )}
           </>
         )}
       </div>

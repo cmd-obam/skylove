@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import DailyQtHero from '@/components/dailyQt/DailyQtHero'
 import BoardRichEditor from '@/components/board/editor/BoardRichEditor'
+import { DAILY_QT_EDITOR_FEATURES } from '@/components/board/editor/boardEditorFeatures'
 import BoardThumbnailField from '@/components/board/BoardThumbnailField'
 import Modal from '@/components/common/Modal'
 import { DAILY_QT_PATH, dailyQtDetailPath } from '@/data/dailyQt'
@@ -435,6 +436,8 @@ function DailyQtWritePage({ mode = 'create' }) {
                   stickyToolbar
                   showCharacterCount
                   hideMediaTools
+                  features={DAILY_QT_EDITOR_FEATURES}
+                  sanitizeHtml={sanitizeDailyQtHtml}
                   placeholder="오늘의 묵상 내용을 작성해주세요."
                   onEditorReady={handleEditorReady}
                 />
@@ -494,7 +497,7 @@ function DailyQtWritePage({ mode = 'create' }) {
       </div>
 
       <Modal isOpen={isLeaveModalOpen} title="저장되지 않은 내용" onClose={cancelLeave}>
-        <p>저장되지 않은 내용이 사라집니다. 페이지를 나가시겠습니까?</p>
+        <p>작성 중인 내용이 있습니다. 저장하지 않고 이동하시겠습니까?</p>
         <div className="daily-qt-form__actions">
           <button type="button" className="daily-qt-secondary-button" onClick={cancelLeave}>계속 작성</button>
           <button type="button" className="daily-qt-primary-button" onClick={confirmLeave}>나가기</button>

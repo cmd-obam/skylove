@@ -1,4 +1,4 @@
-import { NodeSelection } from '@tiptap/pm/state'
+import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 
 function isSkippableGap(node) {
   return node.type.name === 'paragraph' && node.content.size === 0
@@ -316,12 +316,16 @@ export function insertBoardImageRow(state, dispatch, attrs = {}) {
   const paragraph = state.schema.nodes.paragraph.create()
 
   if (dispatch) {
-    const from = state.selection.from
     let tr = state.tr.replaceSelectionWith(row)
     const insertAt = tr.selection.from
-    tr = tr.insert(insertAt, paragraph)
+    const next = tr.doc.resolve(insertAt).nodeAfter
+    if (next?.type.name === 'paragraph') {
+      tr = tr.setSelection(TextSelection.create(tr.doc, insertAt + 1))
+    } else {
+      tr = tr.insert(insertAt, paragraph)
+      tr = tr.setSelection(TextSelection.create(tr.doc, insertAt + 1))
+    }
     dispatch(tr.scrollIntoView())
-    void from
   }
   return true
 }

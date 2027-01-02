@@ -48,6 +48,23 @@ export function readNodePos(getPos) {
   }
 }
 
+export function insertParagraphBetweenMedia(state, pos) {
+  const $pos = state.doc.resolve(pos)
+  const before = $pos.nodeBefore
+  const after = $pos.nodeAfter
+  if (!before || !after) {
+    return null
+  }
+
+  if (!MEDIA_BLOCK_TYPES.has(before.type.name) || !MEDIA_BLOCK_TYPES.has(after.type.name)) {
+    return null
+  }
+
+  const paragraph = state.schema.nodes.paragraph.create()
+  const tr = state.tr.insert(pos, paragraph)
+  return tr.setSelection(TextSelection.create(tr.doc, pos + 1))
+}
+
 export function focusOrInsertParagraphAfter(state, pos, text = '') {
   const target = mediaBlockPosition(state, pos)
   if (!target) {

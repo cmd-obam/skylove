@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { NodeViewWrapper } from '@tiptap/react'
-import BoardBlockTextSlot from '@/components/board/editor/BoardBlockTextSlot'
 import { readNodePos } from '@/components/board/editor/boardBlockGaps'
 import { resolveYouTubeMedia } from '@/utils/youtube'
 
@@ -84,6 +83,7 @@ function BoardYouTubeNodeView({ node, updateAttributes, deleteNode, editor, getP
       className={`board-editor-youtube${selected ? ' is-selected' : ''}`}
       data-youtube-id={videoId || undefined}
     >
+      {selected ? (
       <div className="board-editor-youtube__bar" contentEditable={false}>
         <span className="board-editor-youtube__handle" data-drag-handle title="끌어서 이동">
           이동
@@ -134,6 +134,7 @@ function BoardYouTubeNodeView({ node, updateAttributes, deleteNode, editor, getP
           삭제
         </button>
       </div>
+      ) : null}
       {message ? <p className="board-editor-youtube__message">{message}</p> : null}
       <div className="board-editor-youtube__preview">
         {media?.thumbnail ? (
@@ -142,7 +143,6 @@ function BoardYouTubeNodeView({ node, updateAttributes, deleteNode, editor, getP
           <span>유튜브 주소를 입력하면 미리보기가 나타납니다.</span>
         )}
       </div>
-      <BoardBlockTextSlot editor={editor} getPos={getPos} />
     </NodeViewWrapper>
   )
 }

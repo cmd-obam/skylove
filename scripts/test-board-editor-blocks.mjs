@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Schema } from '@tiptap/pm/model'
 import { EditorState, NodeSelection } from '@tiptap/pm/state'
-import { focusOrInsertParagraphAfter, readNodePos } from '../src/components/board/editor/boardBlockGaps.js'
+import { focusOrInsertParagraphAfter, insertParagraphBetweenMedia, readNodePos } from '../src/components/board/editor/boardBlockGaps.js'
 import { moveBoardYoutube } from '../src/components/board/editor/boardYoutubeCommands.js'
 
 const schema = new Schema({
@@ -127,6 +127,18 @@ test('an image inside a pair opens text after the pair', () => {
 
   assert.equal(blockNames(next.doc), 'row:2,p:사이,boardYoutube')
   assert.equal(next.doc.child(0).childCount, 2)
+})
+
+test('clicking between two images opens one paragraph', () => {
+  const doc = schema.nodes.doc.create(null, [
+    schema.nodes.image.create({ src: 'a.jpg' }),
+    schema.nodes.image.create({ src: 'b.jpg' }),
+  ])
+  const state = EditorState.create({ schema, doc })
+  const next = state.apply(insertParagraphBetweenMedia(state, 1))
+
+  assert.equal(blockNames(next.doc), 'image,p,image')
+  assert.equal(insertParagraphBetweenMedia(next, 1), null)
 })
 
 test('readNodePos ignores a position that is no longer mounted', () => {

@@ -110,6 +110,7 @@ function BoardPostWritePage({
   const [loadingPost, setLoadingPost] = useState(isEdit)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [editorBusy, setEditorBusy] = useState(false)
   const [schedulePanelOpen, setSchedulePanelOpen] = useState(false)
   const [scheduleDate, setScheduleDate] = useState(() => getKoreaDateString())
   const [scheduleTime, setScheduleTime] = useState('11:00')
@@ -458,6 +459,16 @@ function BoardPostWritePage({
       ? bulletinContent
       : sanitizeBoardHtml(content)
 
+    if (editorBusy) {
+      setError('이미지 업로드가 끝난 뒤 저장해 주세요.')
+      return
+    }
+
+    if (!bulletinMode && /(?:src|href)=["']blob:/i.test(String(content || ''))) {
+      setError('업로드가 끝나지 않은 이미지가 있습니다. 완료된 뒤 다시 저장해 주세요.')
+      return
+    }
+
     if (!trimmedTitle) {
       setError('제목을 입력해 주세요.')
       return
@@ -760,6 +771,8 @@ function BoardPostWritePage({
               thumbnailSrc={thumbnailState?.existingUrl || thumbnailState?.previewUrl || null}
               onSelectThumbnail={handleSelectContentThumbnail}
               disabled={submitting}
+              stickyToolbar
+              onBusyChange={setEditorBusy}
               placeholder={
                 isVideoWrite
                   ? '영상 설명을 입력해 주세요. (선택)'
@@ -912,7 +925,7 @@ function BoardPostWritePage({
               <button
                 type="submit"
                 className="church-news-board__search-button board-write-form__submit"
-                disabled={submitting}
+                disabled={submitting || editorBusy}
               >
                 {isEdit ? '수정' : '등록'}
               </button>
@@ -926,9 +939,9 @@ function BoardPostWritePage({
           <div className="member-management-modal__dialog" role="dialog" aria-modal="true">
             <h2 className="member-management-modal__title">페이지 이동</h2>
             <p className="member-management-modal__message">
-              페이지 이동 시 작성된 게시글은 저장되지 않으며 삭제됩니다.
+              작성 중인 내용이 있습니다.
               {'\n'}
-              정말 이동하시겠습니까?
+              저장하지 않고 이동하시겠습니까?
             </p>
             <div className="member-management-modal__actions">
               <button
